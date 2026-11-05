@@ -109,8 +109,26 @@ void write_event(const fragmentx::TraceRecordHeader& header, void* payload,
     write_failed.store(true, std::memory_order_relaxed);
 }
 
-void emit_alloc(void* ptr, std::size_t size, const void* site) noexcept {
-  if (trace_fd < 0 || !ptr || in_hook || in_allocator) return;
+void emit_alloc(void* ptr, std::size_t size, const void* site,
+                std::size_t alignment = alignof(std::max_align_t)) noexcept {
+  if (trace_fd < 0 || in_hook || in_allocator) return;
+  if (!ptr) {
+    in_hook = true;
+    fragmentx::TraceRecordHeader fail_header{};
+    fail_header.type = static_cast<uint8_t>(fragmentx::TraceRecordType::AllocationFailure);
+    fail_header.length = static_cast<uint16_t>(sizeof(fragmentx::AllocationFailurePayload));
+    fragmentx::AllocationFailurePayload failure{};
+    failure.requested_size = size;
+    failure.alignment = alignment;
+    failure.timestamp_ns = timestamp_ns(CLOCK_MONOTONIC_RAW);
+    failure.site_hash = hash_site(site);
+    failure.thread_id = thread_id();
+    failure.operation = static_cast<uint8_t>(fragmentx::TraceRecordType::Alloc);
+    uint64_t event = 0;
+    write_event(fail_header, &failure, sizeof(failure), event);
+    in_hook = false;
+    return;
+  }
   in_hook = true;
   fragmentx::TraceRecordHeader header{};
   header.type = static_cast<uint8_t>(fragmentx::TraceRecordType::Alloc);
@@ -122,6 +140,28 @@ void emit_alloc(void* ptr, std::size_t size, const void* site) noexcept {
   payload.timestamp_ns = timestamp_ns(CLOCK_MONOTONIC_RAW);
   payload.site_hash = hash_site(site);
   payload.thread_id = thread_id();
+  payload.alignment = alignment;
+  write_event(header, &payload, sizeof(payload), payload.event_id);
+  in_hook = false;
+}
+
+void emit_realloc(void* old_ptr, void* new_ptr, std::size_t size,
+                  const void* site, bool old_freed) noexcept {
+  if (trace_fd < 0 || in_hook || in_allocator) return;
+  in_hook = true;
+  fragmentx::TraceRecordHeader header{};
+  header.type = static_cast<uint8_t>(fragmentx::TraceRecordType::Realloc);
+  header.length = static_cast<uint16_t>(sizeof(fragmentx::ReallocPayload));
+  fragmentx::ReallocPayload payload{};
+  payload.old_address = reinterpret_cast<uint64_t>(old_ptr);
+  payload.new_address = reinterpret_cast<uint64_t>(new_ptr);
+  payload.requested_size = size;
+  payload.timestamp_ns = timestamp_ns(CLOCK_MONOTONIC_RAW);
+  payload.site_hash = hash_site(site);
+  payload.thread_id = thread_id();
+  payload.alignment = alignof(std::max_align_t);
+  if (new_ptr) payload.flags |= fragmentx::TRACE_REALLOC_SUCCEEDED;
+  if (old_freed) payload.flags |= fragmentx::TRACE_REALLOC_OLD_FREED;
   write_event(header, &payload, sizeof(payload), payload.event_id);
   in_hook = false;
 }
@@ -185,6 +225,13 @@ extern "C" __attribute__((constructor)) void fragmentx_capture_init() {
 extern "C" __attribute__((destructor)) void fragmentx_capture_fini() {
   if (trace_fd < 0) return;
   if (::getpid() == session_owner_pid && !write_failed.load(std::memory_order_relaxed)) {
+    fragmentx::TraceRecordHeader summary_header{};
+    summary_header.type = static_cast<uint8_t>(fragmentx::TraceRecordType::CaptureSummary);
+    summary_header.length = static_cast<uint16_t>(sizeof(fragmentx::CaptureSummaryPayload));
+    fragmentx::CaptureSummaryPayload summary{};
+    if (!write_all(&summary_header, sizeof(summary_header)) ||
+        !write_all(&summary, sizeof(summary)))
+      write_failed.store(true, std::memory_order_relaxed);
     fragmentx::TraceRecordHeader end{};
     end.type = static_cast<uint8_t>(fragmentx::TraceRecordType::EndOfTrace);
     (void)write_all(&end, sizeof(end));
@@ -239,12 +286,8 @@ extern "C" void* fragmentx_realloc(void* ptr, std::size_t size) {
   malloc_zone_t* zone = ptr ? ::malloc_zone_from_ptr(ptr) : ::malloc_default_zone();
   void* replacement = zone && zone->realloc ? zone->realloc(zone, ptr, size) : nullptr;
   in_allocator = false;
-  if (replacement) {
-    if (ptr) emit_free(ptr);
-    emit_alloc(replacement, size, __builtin_return_address(0));
-  } else if (size == 0) {
-    emit_free(ptr);
-  }
+  emit_realloc(ptr, replacement, size, __builtin_return_address(0),
+               ptr != nullptr && (replacement != nullptr || size == 0));
   return replacement;
 }
 extern "C" void* fragmentx_aligned_alloc(std::size_t alignment, std::size_t size) {
@@ -262,9 +305,12 @@ extern "C" int fragmentx_posix_memalign(void** ptr, std::size_t alignment,
   malloc_zone_t* zone = ::malloc_default_zone();
   void* result = zone && zone->memalign ? zone->memalign(zone, alignment, size) : nullptr;
   in_allocator = false;
-  if (!result) return ENOMEM;
+  if (!result) {
+    emit_alloc(nullptr, size, __builtin_return_address(0), alignment);
+    return ENOMEM;
+  }
   *ptr = result;
-  emit_alloc(result, size, __builtin_return_address(0));
+  emit_alloc(result, size, __builtin_return_address(0), alignment);
   return 0;
 }
 

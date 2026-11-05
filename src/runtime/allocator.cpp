@@ -13,11 +13,18 @@
 
 #include <cstdlib>
 #include <cstring>
-#include <chrono>
 #include <atomic>
-#include <thread>
+#include <algorithm>
+#include <array>
+#include <vector>
+#include <mutex>
+#include <shared_mutex>
 #if defined(_MSC_VER)
 #  include <intrin.h>
+#  include <malloc.h>
+#endif
+#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
+#  include <unistd.h>
 #endif
 
 #if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
@@ -40,25 +47,17 @@
 
 namespace fragmentx {
 
-// ─── Timestamp helper ────────────────────────────────────────────────────────
+namespace {
+constexpr std::size_t COUNTER_SHARD_COUNT = 64;
+std::atomic<uint64_t> next_allocator_instance{1};
 
-static uint64_t now_ns() noexcept {
-#if defined(FRAGMENTX_PLATFORM_LINUX)
-  struct timespec ts{};
-  ::clock_gettime(CLOCK_MONOTONIC_RAW, &ts);
-  return static_cast<uint64_t>(ts.tv_sec) * 1'000'000'000ULL
-       + static_cast<uint64_t>(ts.tv_nsec);
-#elif defined(FRAGMENTX_PLATFORM_MACOS)
-  struct timespec ts{};
-  ::clock_gettime(CLOCK_MONOTONIC_RAW, &ts);
-  return static_cast<uint64_t>(ts.tv_sec) * 1'000'000'000ULL
-       + static_cast<uint64_t>(ts.tv_nsec);
-#else
-  auto tp = std::chrono::steady_clock::now().time_since_epoch();
-  return static_cast<uint64_t>(
-      std::chrono::duration_cast<std::chrono::nanoseconds>(tp).count());
-#endif
+std::size_t current_counter_shard() noexcept {
+  static std::atomic<std::size_t> next{0};
+  thread_local const std::size_t index =
+      next.fetch_add(1, std::memory_order_relaxed) % COUNTER_SHARD_COUNT;
+  return index;
 }
+} // namespace
 
 // ─── Impl ────────────────────────────────────────────────────────────────────
 
@@ -68,6 +67,7 @@ struct Allocator::Impl {
   runtime::ArenaManager        arenas;
   runtime::AllocationRouter    router;
   runtime::MetadataStore       metadata;
+  mutable std::shared_mutex    lifecycle_mutex;
 
   // Arena IDs (created during init).
   uint32_t default_arena_id   = 0;
@@ -77,15 +77,174 @@ struct Allocator::Impl {
   // Per-thread cache (thread_local means one instance per thread per Impl).
   // We use a pointer to allow cleanup in destructors.
   static thread_local runtime::ThreadCache* tl_cache;
+  static thread_local uint64_t tl_cache_owner;
+  const uint64_t instance_id = next_allocator_instance.fetch_add(1, std::memory_order_relaxed);
+  std::mutex cache_registry_mutex;
+  std::vector<runtime::ThreadCache*> thread_caches;
+  std::vector<uint32_t> active_policy_arenas;
+  std::vector<uint32_t> retired_policy_arenas;
+  std::atomic<bool> has_retired_arenas{false};
 
-  // Statistics.
-  std::atomic<uint64_t> stat_allocs{0};
-  std::atomic<uint64_t> stat_frees{0};
-  std::atomic<uint64_t> stat_reallocs{0};
-  std::atomic<uint64_t> stat_requested_bytes{0};
-  std::atomic<uint64_t> stat_fallback_allocs{0};
-  std::atomic<uint64_t> stat_cache_hits{0};
-  std::atomic<uint64_t> stat_cache_misses{0};
+  // Cache-line-separated counters avoid one shared atomic cache line on every
+  // allocation. A thread uses one stable shard for the lifetime of the process.
+  struct alignas(128) CounterShard {
+    std::atomic<uint64_t> allocations{0};
+    std::atomic<uint64_t> frees{0};
+    std::atomic<uint64_t> reallocations{0};
+    std::atomic<uint64_t> requested_bytes{0};
+    std::atomic<uint64_t> fallback_allocations{0};
+    std::atomic<uint64_t> cache_hits{0};
+    std::atomic<uint64_t> cache_misses{0};
+    std::atomic<uint64_t> live_requested_bytes{0};
+    std::atomic<uint64_t> live_reserved_bytes{0};
+  };
+  static_assert(sizeof(CounterShard) == 128);
+  std::array<CounterShard, COUNTER_SHARD_COUNT> counter_shards{};
+
+  CounterShard& counters_for_current_thread() noexcept {
+    return counter_shards[current_counter_shard()];
+  }
+
+  void count_allocation(std::size_t size, std::size_t reserved) noexcept {
+    auto& counters = counters_for_current_thread();
+    counters.allocations.fetch_add(1, std::memory_order_relaxed);
+    counters.requested_bytes.fetch_add(size, std::memory_order_relaxed);
+    counters.live_requested_bytes.fetch_add(size, std::memory_order_relaxed);
+    counters.live_reserved_bytes.fetch_add(reserved, std::memory_order_relaxed);
+  }
+  void count_free(std::size_t size, std::size_t reserved) noexcept {
+    auto& counters = counters_for_current_thread();
+    counters.frees.fetch_add(1, std::memory_order_relaxed);
+    counters.live_requested_bytes.fetch_sub(size, std::memory_order_relaxed);
+    counters.live_reserved_bytes.fetch_sub(reserved, std::memory_order_relaxed);
+  }
+  void count_reallocation(std::size_t old_size = 0, std::size_t new_size = 0) noexcept {
+    auto& counters = counters_for_current_thread();
+    counters.reallocations.fetch_add(1, std::memory_order_relaxed);
+    if (new_size > old_size)
+      counters.live_requested_bytes.fetch_add(new_size - old_size, std::memory_order_relaxed);
+    else if (old_size > new_size)
+      counters.live_requested_bytes.fetch_sub(old_size - new_size, std::memory_order_relaxed);
+  }
+  void count_fallback() noexcept {
+    counters_for_current_thread().fallback_allocations.fetch_add(1, std::memory_order_relaxed);
+  }
+  void count_cache_hit() noexcept {
+    counters_for_current_thread().cache_hits.fetch_add(1, std::memory_order_relaxed);
+  }
+  void count_cache_miss() noexcept {
+    counters_for_current_thread().cache_misses.fetch_add(1, std::memory_order_relaxed);
+  }
+
+  void* allocate_fallback(std::size_t size, std::size_t alignment) noexcept {
+    const std::size_t effective = std::max(alignment, sizeof(void*));
+    void* ptr = nullptr;
+#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
+    if (::posix_memalign(&ptr, effective, size) != 0) return nullptr;
+    return ptr;
+#elif defined(FRAGMENTX_PLATFORM_WINDOWS)
+    return ::_aligned_malloc(size, effective);
+#else
+    const std::size_t rounded = (size + effective - 1) & ~(effective - 1);
+    return std::aligned_alloc(effective, rounded);
+#endif
+  }
+
+  void reclaim_retired_locked() {
+    auto it = retired_policy_arenas.begin();
+    while (it != retired_policy_arenas.end()) {
+      runtime::Arena* arena = arenas.get_arena(*it);
+      if (!arena || arena->live_allocations.load(std::memory_order_acquire) == 0) {
+        arenas.destroy_arena(*it);
+        it = retired_policy_arenas.erase(it);
+      } else {
+        ++it;
+      }
+    }
+    has_retired_arenas.store(!retired_policy_arenas.empty(), std::memory_order_release);
+  }
+
+  void reclaim_retired() {
+    if (!has_retired_arenas.load(std::memory_order_acquire)) return;
+    std::unique_lock lock(lifecycle_mutex);
+    reclaim_retired_locked();
+  }
+
+  bool install_policy(const AllocationPolicy& input) {
+    std::unique_lock lifecycle_lock(lifecycle_mutex);
+    if (!input.is_valid()) return false;
+    std::unordered_map<uint32_t, uint32_t> remap;
+    for (const auto& definition : input.arenas) {
+      if (definition.id == 0 || remap.contains(definition.id) ||
+          definition.config.type == ArenaType::Fallback) return false;
+      remap.emplace(definition.id, 0);
+    }
+    std::size_t reclaimable = 0;
+    for (uint32_t id : active_policy_arenas)
+      if (runtime::Arena* arena = arenas.get_arena(id);
+          !arena || arena->live_allocations.load(std::memory_order_acquire) == 0)
+        ++reclaimable;
+    const std::size_t retained_count = arenas.count() - reclaimable;
+    if (retained_count + input.arenas.size() > config.max_arenas) return false;
+    for (const auto& assignment : input.arena_assignments)
+      if (!remap.contains(assignment.arena_id)) return false;
+    for (const auto& override : input.size_class_overrides) {
+      if (!remap.contains(override.target_arena_id) ||
+          override.min_size > override.max_size ||
+          override.target_class < override.max_size ||
+          override.target_class == 0 ||
+          (override.target_class <= runtime::LARGE_ALLOC_THRESHOLD &&
+           runtime::SizeClassManager::round_up(override.target_class) != override.target_class)) return false;
+    }
+    remap.clear();
+    for (const auto& definition : input.arenas) {
+      ArenaConfig arena_config = definition.config;
+      if (arena_config.label.empty()) arena_config.label = definition.rationale;
+      const uint32_t runtime_id = arenas.create_arena(arena_config);
+      if (runtime_id == UINT32_MAX) {
+        for (const auto& [policy_id, created_id] : remap) {
+          (void)policy_id;
+          arenas.destroy_arena(created_id);
+        }
+        return false;
+      }
+      remap.emplace(definition.id, runtime_id);
+    }
+    AllocationPolicy executable = input;
+    for (auto& definition : executable.arenas)
+      definition.id = remap.at(definition.id);
+    for (auto& assignment : executable.arena_assignments) {
+      const auto it = remap.find(assignment.arena_id);
+      if (it == remap.end()) return false;
+      assignment.arena_id = it->second;
+    }
+    for (auto& override : executable.size_class_overrides) {
+      const auto it = remap.find(override.target_arena_id);
+      if (it == remap.end()) return false;
+      override.target_arena_id = it->second;
+    }
+    retired_policy_arenas.insert(retired_policy_arenas.end(),
+        active_policy_arenas.begin(), active_policy_arenas.end());
+    has_retired_arenas.store(!retired_policy_arenas.empty(), std::memory_order_release);
+    active_policy_arenas.clear();
+    for (const auto& definition : executable.arenas)
+      active_policy_arenas.push_back(definition.id);
+    router.load_policy(executable);
+    active_policy_name = input.name;
+    reclaim_retired_locked();
+    return true;
+  }
+
+  void clear_policy() {
+    std::unique_lock lifecycle_lock(lifecycle_mutex);
+    router.clear_policy();
+    retired_policy_arenas.insert(retired_policy_arenas.end(),
+        active_policy_arenas.begin(), active_policy_arenas.end());
+    has_retired_arenas.store(!retired_policy_arenas.empty(), std::memory_order_release);
+    active_policy_arenas.clear();
+    active_policy_name.clear();
+    reclaim_retired_locked();
+  }
 
   std::string active_policy_name;
 
@@ -113,23 +272,34 @@ struct Allocator::Impl {
     if (!cfg.policy_path.empty()) {
       auto opt = PolicyLoader::load(cfg.policy_path);
       if (opt) {
-        router.load_policy(*opt);
-        active_policy_name = opt->name;
+        (void)install_policy(*opt);
       }
     }
   }
 
+  ~Impl() {
+    for (auto* cache : thread_caches) delete cache;
+  }
+
   runtime::ThreadCache* get_thread_cache() {
-    if (!tl_cache) {
+    if (!tl_cache || tl_cache_owner != instance_id) {
       tl_cache = new runtime::ThreadCache{};
+      {
+        std::lock_guard<std::mutex> lock(cache_registry_mutex);
+        thread_caches.push_back(tl_cache);
+      }
+      tl_cache_owner = instance_id;
     }
     return tl_cache;
   }
 
   [[nodiscard]] void* do_allocate(std::size_t size, std::size_t alignment,
-                                   LifetimeHint hint) noexcept
+                                   LifetimeHint hint, uint64_t recorded_site = 0) noexcept
   {
+    std::shared_lock lifecycle_lock(lifecycle_mutex);
     if (size == 0) size = 1; // Guarantee unique non-null pointer.
+    if (alignment == 0) alignment = config.default_alignment;
+    if ((alignment & (alignment - 1)) != 0) return nullptr;
 
 #if defined(_MSC_VER)
     const void* return_address = _ReturnAddress();
@@ -138,21 +308,22 @@ struct Allocator::Impl {
 #else
     const void* return_address = nullptr;
 #endif
-    const uint64_t site_hash = site_hash_from_address(return_address);
+    const uint64_t site_hash = recorded_site ? recorded_site
+                                             : site_hash_from_address(return_address);
 
     auto decision = router.route(size, alignment, site_hash, hint);
 
     // Try thread-local cache first (small allocations only).
-    if (!decision.use_fallback
+    if (!decision.use_fallback && !router.has_policy()
+        && decision.arena_id == default_arena_id
         && decision.size_class_idx < runtime::NUM_SIZE_CLASSES)
     {
       auto* cache = get_thread_cache();
       void* cached = cache->per_class[decision.size_class_idx].pop();
       if (cached) {
         FX_UNPOISON(cached, decision.rounded_size);
-        stat_cache_hits.fetch_add(1, std::memory_order_relaxed);
-        stat_allocs.fetch_add(1, std::memory_order_relaxed);
-        stat_requested_bytes.fetch_add(size, std::memory_order_relaxed);
+        count_cache_hit();
+        count_allocation(size, decision.rounded_size);
         // Store metadata.
         runtime::AllocationRecord rec{};
         rec.ptr              = cached;
@@ -161,29 +332,21 @@ struct Allocator::Impl {
         rec.arena_id         = decision.arena_id;
         rec.size_class_index = decision.size_class_idx;
         rec.alignment        = alignment ? alignment : config.default_alignment;
-        rec.alloc_time_ns    = now_ns();
         metadata.insert(cached, rec);
+        if (runtime::Arena* owner = arenas.get_arena(decision.arena_id))
+          owner->live_allocations.fetch_add(1, std::memory_order_relaxed);
         return cached;
       }
-      stat_cache_misses.fetch_add(1, std::memory_order_relaxed);
+      count_cache_miss();
     }
 
     // Fall back to system allocator for very large requests or when flagged.
     if (decision.use_fallback || config.fallback_to_system) {
       if (decision.use_fallback) {
-        const std::size_t eff_align = alignment ? alignment : config.default_alignment;
-        void* ptr = nullptr;
-#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
-        if (::posix_memalign(&ptr, eff_align, size) != 0) ptr = nullptr;
-#elif defined(FRAGMENTX_PLATFORM_WINDOWS)
-        ptr = ::_aligned_malloc(size, eff_align);
-#else
-        ptr = std::aligned_alloc(eff_align, (size + eff_align - 1) & ~(eff_align - 1));
-#endif
+        void* ptr = allocate_fallback(size, alignment);
         if (ptr) {
-          stat_allocs.fetch_add(1, std::memory_order_relaxed);
-          stat_fallback_allocs.fetch_add(1, std::memory_order_relaxed);
-          stat_requested_bytes.fetch_add(size, std::memory_order_relaxed);
+          count_allocation(size, size);
+          count_fallback();
           runtime::AllocationRecord rec{};
           rec.ptr = ptr; rec.requested_size = size; rec.allocated_size = size;
           rec.arena_id = UINT32_MAX; // Sentinel: system-allocated.
@@ -198,35 +361,99 @@ struct Allocator::Impl {
     if (!arena) arena = arenas.get_arena(default_arena_id);
     if (!arena) return nullptr;
 
-    const std::size_t eff_align = alignment ? alignment : config.default_alignment;
+    const std::size_t eff_align = alignment;
     void* ptr = arena->allocate(decision.rounded_size, eff_align);
+    bool system_fallback = false;
 
     if (!ptr && config.fallback_to_system) {
       // Arena exhausted; use system malloc.
-      ptr = std::malloc(size);
+      ptr = allocate_fallback(size, eff_align);
       if (!ptr) return nullptr;
-      stat_fallback_allocs.fetch_add(1, std::memory_order_relaxed);
+      count_fallback();
+      system_fallback = true;
     }
 
     if (ptr) {
-      FX_UNPOISON(ptr, decision.rounded_size);
-      stat_allocs.fetch_add(1, std::memory_order_relaxed);
-      stat_requested_bytes.fetch_add(size, std::memory_order_relaxed);
+      const std::size_t actual_size = system_fallback ? size : decision.rounded_size;
+      FX_UNPOISON(ptr, actual_size);
+      count_allocation(size, actual_size);
       runtime::AllocationRecord rec{};
       rec.ptr              = ptr;
       rec.requested_size   = size;
-      rec.allocated_size   = decision.rounded_size;
-      rec.arena_id         = decision.arena_id;
-      rec.size_class_index = decision.size_class_idx;
+      rec.allocated_size   = actual_size;
+      rec.arena_id         = system_fallback ? UINT32_MAX : decision.arena_id;
+      rec.size_class_index = system_fallback ? runtime::NUM_SIZE_CLASSES : decision.size_class_idx;
       rec.alignment        = eff_align;
-      rec.alloc_time_ns    = now_ns();
       metadata.insert(ptr, rec);
+      if (!system_fallback)
+        arena->live_allocations.fetch_add(1, std::memory_order_relaxed);
     }
     return ptr;
+  }
+
+  void deallocate(void* ptr) noexcept {
+    if (!ptr) return;
+    {
+      std::shared_lock lifecycle_lock(lifecycle_mutex);
+      const auto rec = metadata.take(ptr);
+      if (!rec) { std::free(ptr); return; }
+      const uint32_t arena_id = rec->arena_id;
+      const uint32_t class_idx = rec->size_class_index;
+      const std::size_t alloc_sz = rec->allocated_size;
+      count_free(rec->requested_size, alloc_sz);
+      if (arena_id != UINT32_MAX) {
+        if (runtime::Arena* owner = arenas.get_arena(arena_id))
+          owner->live_allocations.fetch_sub(1, std::memory_order_relaxed);
+      }
+      if (arena_id == UINT32_MAX) {
+#if defined(FRAGMENTX_PLATFORM_WINDOWS)
+        ::_aligned_free(ptr);
+#else
+        std::free(ptr);
+#endif
+      } else if (class_idx < runtime::NUM_SIZE_CLASSES &&
+                 arena_id == default_arena_id && !router.has_policy()) {
+        auto* cache = get_thread_cache();
+        auto& pc = cache->per_class[class_idx];
+        if (!pc.full()) {
+          FX_POISON(ptr, alloc_sz);
+          pc.push(ptr);
+        } else {
+          runtime::Arena* arena = arenas.get_arena(arena_id);
+          if (arena) {
+            for (std::size_t i = 0; i < pc.count / 2; ++i) {
+              FX_UNPOISON(pc.slots[i], runtime::SIZE_CLASS_SIZES[class_idx]);
+              arena->deallocate(pc.slots[i], class_idx);
+            }
+            const std::size_t remaining = pc.count - pc.count / 2;
+            std::memmove(pc.slots.data(), pc.slots.data() + pc.count / 2,
+                         remaining * sizeof(void*));
+            pc.count = remaining;
+          }
+          FX_POISON(ptr, alloc_sz);
+          pc.push(ptr);
+        }
+      } else {
+        runtime::Arena* arena = arenas.get_arena(arena_id);
+        if (arena) {
+          if (arena->type == ArenaType::Region) {
+            FX_POISON(ptr, alloc_sz);
+          } else {
+            FX_UNPOISON(ptr, alloc_sz);
+          }
+          arena->deallocate(ptr, class_idx);
+        } else {
+          FX_POISON(ptr, alloc_sz);
+          std::free(ptr);
+        }
+      }
+    }
+    reclaim_retired();
   }
 };
 
 thread_local runtime::ThreadCache* Allocator::Impl::tl_cache = nullptr;
+thread_local uint64_t Allocator::Impl::tl_cache_owner = 0;
 
 // ─── Allocator public API ────────────────────────────────────────────────────
 
@@ -242,111 +469,58 @@ void* Allocator::allocate(std::size_t size, std::size_t alignment) noexcept {
   return impl_->do_allocate(size, alignment, LifetimeHint::Unknown);
 }
 
+void* Allocator::allocate_at_site(std::size_t size, uint64_t site_hash,
+                                  std::size_t alignment) noexcept {
+  return impl_->do_allocate(size, alignment, LifetimeHint::Unknown, site_hash);
+}
+
 void* Allocator::allocate_with_hint(std::size_t size, std::size_t alignment,
                                      LifetimeHint hint) noexcept {
   return impl_->do_allocate(size, alignment, hint);
 }
 
 void Allocator::deallocate(void* ptr) noexcept {
-  if (!ptr) return;
-
-  const runtime::AllocationRecord* rec = impl_->metadata.lookup(ptr);
-  if (!rec) {
-    // Unknown pointer; pass to system free as safety net.
-    std::free(ptr);
-    return;
-  }
-
-  const uint32_t arena_id    = rec->arena_id;
-  const uint32_t class_idx   = rec->size_class_index;
-  const std::size_t alloc_sz = rec->allocated_size;
-  impl_->metadata.remove(ptr);
-
-  // System-allocated fallback: free directly.
-  if (arena_id == UINT32_MAX) {
-#if defined(FRAGMENTX_PLATFORM_WINDOWS)
-    ::_aligned_free(ptr);
-#else
-    std::free(ptr);
-#endif
-    impl_->stat_frees.fetch_add(1, std::memory_order_relaxed);
-    return;
-  }
-
-  // Try thread-local cache first.
-  if (class_idx < runtime::NUM_SIZE_CLASSES) {
-    auto* cache = impl_->get_thread_cache();
-    auto& pc = cache->per_class[class_idx];
-    if (!pc.full()) {
-      FX_POISON(ptr, alloc_sz);
-      pc.push(ptr);
-      impl_->stat_frees.fetch_add(1, std::memory_order_relaxed);
-      return;
-    }
-    // Cache full: flush half to global arena, then push current block.
-    runtime::Arena* arena = impl_->arenas.get_arena(arena_id);
-    if (arena) {
-      for (std::size_t i = 0; i < pc.count / 2; ++i) {
-        arena->deallocate(pc.slots[i], class_idx);
-      }
-      std::size_t remaining = pc.count - pc.count / 2;
-      std::memmove(pc.slots.data(), pc.slots.data() + pc.count / 2,
-                   remaining * sizeof(void*));
-      pc.count = remaining;
-    }
-    FX_POISON(ptr, alloc_sz);
-    pc.push(ptr);
-  } else {
-    FX_POISON(ptr, alloc_sz);
-    runtime::Arena* arena = impl_->arenas.get_arena(arena_id);
-    if (arena) arena->deallocate(ptr, class_idx);
-    else std::free(ptr);
-  }
-  impl_->stat_frees.fetch_add(1, std::memory_order_relaxed);
+  impl_->deallocate(ptr);
 }
 
 void* Allocator::reallocate(void* ptr, std::size_t new_size) noexcept {
-  if (!ptr)     return allocate(new_size);
-  if (!new_size) { deallocate(ptr); return nullptr; }
+  return reallocate_at_site(ptr, new_size, 0, 0);
+}
 
-  const runtime::AllocationRecord* rec = impl_->metadata.lookup(ptr);
-  if (rec && rec->allocated_size >= new_size) {
-    // In-place resize: enough room in the existing block.
-    // Update metadata.
+void* Allocator::reallocate_at_site(void* ptr, std::size_t new_size,
+                                    uint64_t site_hash, std::size_t alignment) noexcept {
+  if (!ptr) return allocate_at_site(new_size, site_hash, alignment);
+  if (!new_size) { deallocate(ptr); return nullptr; }
+  const auto rec = impl_->metadata.lookup(ptr);
+  if (!rec) return nullptr;
+  const std::size_t effective_alignment = alignment ? alignment : rec->alignment;
+  if (rec->allocated_size >= new_size && effective_alignment <= rec->alignment) {
     runtime::AllocationRecord updated = *rec;
     updated.requested_size = new_size;
     impl_->metadata.insert(ptr, updated);
-    impl_->stat_reallocs.fetch_add(1, std::memory_order_relaxed);
+    impl_->count_reallocation(rec->requested_size, new_size);
     return ptr;
   }
-
-  // Allocate new block + copy.
-  const std::size_t old_size = rec ? rec->requested_size : new_size;
-  void* new_ptr = allocate(new_size);
+  void* new_ptr = allocate_at_site(new_size, site_hash, effective_alignment);
   if (!new_ptr) return nullptr;
-  std::memcpy(new_ptr, ptr, old_size < new_size ? old_size : new_size);
+  std::memcpy(new_ptr, ptr, std::min(rec->requested_size, new_size));
   deallocate(ptr);
-  impl_->stat_reallocs.fetch_add(1, std::memory_order_relaxed);
+  impl_->count_reallocation();
   return new_ptr;
 }
 
 bool Allocator::load_policy(const std::string& path) {
   auto opt = PolicyLoader::load(path);
   if (!opt) return false;
-  impl_->router.load_policy(*opt);
-  impl_->active_policy_name = opt->name;
-  return true;
+  return impl_->install_policy(*opt);
 }
 
 bool Allocator::apply_policy(const AllocationPolicy& policy) {
-  impl_->router.load_policy(policy);
-  impl_->active_policy_name = policy.name;
-  return true;
+  return impl_->install_policy(policy);
 }
 
 void Allocator::clear_policy() noexcept {
-  impl_->router.clear_policy();
-  impl_->active_policy_name.clear();
+  impl_->clear_policy();
 }
 
 bool Allocator::has_policy() const noexcept {
@@ -359,13 +533,17 @@ std::string Allocator::active_policy_name() const noexcept {
 
 AllocatorStatistics Allocator::statistics() const noexcept {
   AllocatorStatistics s;
-  s.total_allocations   = impl_->stat_allocs.load(std::memory_order_relaxed);
-  s.total_deallocations = impl_->stat_frees.load(std::memory_order_relaxed);
-  s.total_reallocations = impl_->stat_reallocs.load(std::memory_order_relaxed);
-  s.cache_hits          = impl_->stat_cache_hits.load(std::memory_order_relaxed);
-  s.cache_misses        = impl_->stat_cache_misses.load(std::memory_order_relaxed);
-  s.fallback_allocations= impl_->stat_fallback_allocs.load(std::memory_order_relaxed);
-  s.requested_bytes     = impl_->stat_requested_bytes.load(std::memory_order_relaxed);
+  for (const auto& counters : impl_->counter_shards) {
+    s.total_allocations += counters.allocations.load(std::memory_order_relaxed);
+    s.total_deallocations += counters.frees.load(std::memory_order_relaxed);
+    s.total_reallocations += counters.reallocations.load(std::memory_order_relaxed);
+    s.cache_hits += counters.cache_hits.load(std::memory_order_relaxed);
+    s.cache_misses += counters.cache_misses.load(std::memory_order_relaxed);
+    s.fallback_allocations += counters.fallback_allocations.load(std::memory_order_relaxed);
+    s.requested_bytes += counters.requested_bytes.load(std::memory_order_relaxed);
+    s.live_bytes += counters.live_requested_bytes.load(std::memory_order_relaxed);
+    s.reserved_bytes += counters.live_reserved_bytes.load(std::memory_order_relaxed);
+  }
 
   auto rs = impl_->regions.statistics();
   s.region_bytes_total    = rs.total_reserved;
@@ -373,23 +551,28 @@ AllocatorStatistics Allocator::statistics() const noexcept {
   s.regions_acquired      = rs.regions_acquired;
   s.regions_released      = rs.regions_released;
   s.active_arenas         = impl_->arenas.count();
+  s.metadata_bytes        = impl_->metadata.memory_usage_bytes();
 
-  if (s.requested_bytes > 0 && s.reserved_bytes > 0) {
+  if (s.reserved_bytes > s.live_bytes) {
     s.internal_fragmentation_ratio =
-        static_cast<double>(s.reserved_bytes - s.requested_bytes)
+        static_cast<double>(s.reserved_bytes - s.live_bytes)
       / static_cast<double>(s.reserved_bytes);
   }
   return s;
 }
 
 void Allocator::reset_statistics() noexcept {
-  impl_->stat_allocs.store(0, std::memory_order_relaxed);
-  impl_->stat_frees.store(0, std::memory_order_relaxed);
-  impl_->stat_reallocs.store(0, std::memory_order_relaxed);
-  impl_->stat_requested_bytes.store(0, std::memory_order_relaxed);
-  impl_->stat_fallback_allocs.store(0, std::memory_order_relaxed);
-  impl_->stat_cache_hits.store(0, std::memory_order_relaxed);
-  impl_->stat_cache_misses.store(0, std::memory_order_relaxed);
+  for (auto& counters : impl_->counter_shards) {
+    counters.allocations.store(0, std::memory_order_relaxed);
+    counters.frees.store(0, std::memory_order_relaxed);
+    counters.reallocations.store(0, std::memory_order_relaxed);
+    counters.requested_bytes.store(0, std::memory_order_relaxed);
+    counters.fallback_allocations.store(0, std::memory_order_relaxed);
+    counters.cache_hits.store(0, std::memory_order_relaxed);
+    counters.cache_misses.store(0, std::memory_order_relaxed);
+    // Keep live-byte counters intact; reset_statistics only resets cumulative
+    // activity counters and may be called while allocations are outstanding.
+  }
 }
 
 void Allocator::flush_thread_caches() noexcept {

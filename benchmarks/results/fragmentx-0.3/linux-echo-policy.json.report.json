@@ -1,0 +1,26 @@
+{
+  "fragmentx_version": "0.1.0",
+  "platform": "Linux",
+  "compiler": "13.3.0",
+  "build_type": "Debug",
+  "logical_cpu_count": 10,
+  "trace": "linux-echo-v1_2.fxtrace",
+  "trace_bytes": 693,
+  "repetitions": 5,
+  "baseline_allocator": "system malloc/free",
+  "baseline": {
+    "latency_ns_per_operation": 74.1111111111,
+    "throughput_operations_per_second": 13493253.3733,
+    "peak_live_requested_bytes": 4334,
+    "peak_reserved_bytes": 4384,
+    "internal_fragmentation": 0.15
+  },
+  "candidates": [
+    {"strategy": "LifetimeGrouped", "passed_constraints": false, "latency_ns_per_operation": 578.777777778, "allocation_latency_ns": 506, "deallocation_latency_ns": 792, "throughput_operations_per_second": 1727778.84431, "peak_live_requested_bytes": 4334, "peak_reserved_bytes": 4368, "peak_metadata_bytes": 3801152, "internal_fragmentation": 0.125, "reserved_region_slack_bytes": 301985520, "cost": 5.23813093453},
+    {"strategy": "CompatibilityGrouped", "passed_constraints": false, "latency_ns_per_operation": 3393.55555556, "allocation_latency_ns": 500.142857143, "deallocation_latency_ns": 25916, "throughput_operations_per_second": 294676.183616, "peak_live_requested_bytes": 4334, "peak_reserved_bytes": 4368, "peak_metadata_bytes": 3801152, "internal_fragmentation": 0.125, "reserved_region_slack_bytes": 234876656, "cost": 6.33333333333},
+    {"strategy": "ThreadAffinity", "passed_constraints": false, "latency_ns_per_operation": 2291.66666667, "allocation_latency_ns": 398.714285714, "deallocation_latency_ns": 17333, "throughput_operations_per_second": 436363.636364, "peak_live_requested_bytes": 4334, "peak_reserved_bytes": 4368, "peak_metadata_bytes": 3801152, "internal_fragmentation": 0.125, "reserved_region_slack_bytes": 234876656, "cost": 6.33333333333},
+    {"strategy": "SizeClassOptimized", "passed_constraints": false, "latency_ns_per_operation": 2592.77777778, "allocation_latency_ns": 458.428571429, "deallocation_latency_ns": 19541, "throughput_operations_per_second": 385686.736662, "peak_live_requested_bytes": 4334, "peak_reserved_bytes": 4576, "peak_metadata_bytes": 3801152, "internal_fragmentation": 0.504166666667, "reserved_region_slack_bytes": 301985312, "cost": 7.34444444444}
+  ],
+  "external_fragmentation_available": false,
+  "selected_strategy": ""
+}

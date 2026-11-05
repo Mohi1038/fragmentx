@@ -17,7 +17,7 @@ void* Arena::allocate(std::size_t size, std::size_t alignment) noexcept {
                                 : size;
 
   // Fast path: check per-arena free list.
-  if (class_idx < NUM_SIZE_CLASSES) {
+  if (type != ArenaType::Region && class_idx < NUM_SIZE_CLASSES) {
     if (void* recycled = free_lists.pop(class_idx)) {
       alloc_count.fetch_add(1, std::memory_order_relaxed);
       bytes_requested.fetch_add(size, std::memory_order_relaxed);
@@ -37,6 +37,7 @@ void* Arena::allocate(std::size_t size, std::size_t alignment) noexcept {
 
 void Arena::deallocate(void* ptr, uint32_t class_idx) noexcept {
   if (!ptr) return;
+  if (type == ArenaType::Region) return;
   if (class_idx < NUM_SIZE_CLASSES) {
     free_lists.push(class_idx, ptr);
     free_count.fetch_add(1, std::memory_order_relaxed);

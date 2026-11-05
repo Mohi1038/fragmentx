@@ -122,6 +122,17 @@ std::string PolicySerializer::to_json(const AllocationPolicy& policy, bool prett
   }
   ss << ind << "]" << nl;
 
+  ss << "," << nl << ind << "\"size_class_overrides\": [" << nl;
+  for (size_t i = 0; i < policy.size_class_overrides.size(); ++i) {
+    const auto& item = policy.size_class_overrides[i];
+    ss << ind << ind << "{\"min_size\": " << item.min_size
+       << ", \"max_size\": " << item.max_size
+       << ", \"target_class\": " << item.target_class
+       << ", \"target_arena_id\": " << item.target_arena_id << "}"
+       << (i + 1 < policy.size_class_overrides.size() ? "," : "") << nl;
+  }
+  ss << ind << "]" << nl;
+
   ss.put('}');
   ss << nl;
   return ss.str();
@@ -379,6 +390,54 @@ std::optional<AllocationPolicy> PolicyLoader::parse(std::string_view json_text) 
         pol.arena_assignments.push_back(asgn);
         cur = obj_end + 1;
       }
+    }
+  }
+
+  const size_t overrides_pos = json_text.find("\"size_class_overrides\"");
+  if (overrides_pos != std::string_view::npos) {
+    const size_t start_arr = json_text.find('[', overrides_pos);
+    const size_t end_arr = start_arr == std::string_view::npos
+        ? std::string_view::npos : json_text.find(']', start_arr);
+    if (end_arr == std::string_view::npos) {
+      g_last_policy_error = "Malformed size_class_overrides array";
+      return std::nullopt;
+    }
+    const auto array = json_text.substr(start_arr, end_arr - start_arr + 1);
+    size_t cur = 0;
+    while ((cur = array.find('{', cur)) != std::string_view::npos) {
+      const size_t obj_end = array.find('}', cur);
+      if (obj_end == std::string_view::npos) {
+        g_last_policy_error = "Malformed size class override object";
+        return std::nullopt;
+      }
+      const auto obj = array.substr(cur, obj_end - cur + 1);
+      auto number = [&](std::string_view key) -> std::optional<uint64_t> {
+        const std::string needle = "\"" + std::string(key) + "\"";
+        size_t pos = obj.find(needle);
+        if (pos == std::string_view::npos) return std::nullopt;
+        pos = obj.find(':', pos + needle.size());
+        if (pos == std::string_view::npos) return std::nullopt;
+        ++pos;
+        while (pos < obj.size() && std::isspace(static_cast<unsigned char>(obj[pos]))) ++pos;
+        size_t end = pos;
+        while (end < obj.size() && std::isdigit(static_cast<unsigned char>(obj[end]))) ++end;
+        if (end == pos) return std::nullopt;
+        try { return std::stoull(std::string(obj.substr(pos, end - pos))); }
+        catch (...) { return std::nullopt; }
+      };
+      const auto min_size = number("min_size");
+      const auto max_size = number("max_size");
+      const auto target_class = number("target_class");
+      const auto target_arena = number("target_arena_id");
+      if (!min_size || !max_size || !target_class || !target_arena ||
+          *target_arena > UINT32_MAX) {
+        g_last_policy_error = "Incomplete or invalid size class override";
+        return std::nullopt;
+      }
+      pol.size_class_overrides.push_back({static_cast<std::size_t>(*min_size),
+          static_cast<std::size_t>(*max_size), static_cast<std::size_t>(*target_class),
+          static_cast<uint32_t>(*target_arena)});
+      cur = obj_end + 1;
     }
   }
 

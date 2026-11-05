@@ -123,3 +123,30 @@ TEST(TraceTest, RejectsTraceWithoutEndSentinel) {
   std::remove(tmp_file.c_str());
 }
 
+TEST(TraceTest, RejectsMalformedAllocationRecordLength) {
+  const std::string tmp_file = "test_bad_record_length.fxtrace";
+  auto writer = TraceWriter::create_file_writer();
+  ASSERT_TRUE(writer->open(tmp_file));
+  AllocPayload a{};
+  a.event_id = 1; a.address = 0x1234; a.requested_size = 16;
+  writer->write_alloc(a);
+  writer->close();
+  delete writer;
+
+  FILE* file = std::fopen(tmp_file.c_str(), "r+b");
+  ASSERT_NE(file, nullptr);
+  ASSERT_EQ(std::fseek(file, static_cast<long>(sizeof(TraceHeader) + 1), SEEK_SET), 0);
+  const uint16_t bad_length = 1;
+  ASSERT_EQ(std::fwrite(&bad_length, sizeof(bad_length), 1, file), 1u);
+  std::fclose(file);
+
+  auto reader = TraceReader::create_file_reader();
+  ASSERT_TRUE(reader->open(tmp_file));
+  TraceRecordType type{};
+  std::vector<uint8_t> payload;
+  EXPECT_FALSE(reader->next_record(type, payload));
+  EXPECT_NE(reader->error().find("invalid record payload size"), std::string::npos);
+  delete reader;
+  std::remove(tmp_file.c_str());
+}
+

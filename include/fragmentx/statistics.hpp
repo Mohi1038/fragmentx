@@ -93,6 +93,13 @@ struct CaptureStatistics {
   /// Events dropped due to ring buffer overflow.
   uint64_t events_dropped         = 0;
 
+  /// Realloc and failed-allocation records emitted during capture.
+  uint64_t realloc_events_recorded = 0;
+  uint64_t allocation_failures = 0;
+
+  /// Nonzero when trace output encountered a file write/flush error.
+  uint64_t trace_write_failures = 0;
+
   /// Total bytes written to the trace file.
   uint64_t trace_bytes_written    = 0;
 

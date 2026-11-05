@@ -26,6 +26,7 @@ struct Arena {
   std::atomic<uint64_t> alloc_count{0};
   std::atomic<uint64_t> free_count{0};
   std::atomic<uint64_t> bytes_requested{0};
+  std::atomic<uint64_t> live_allocations{0};
 
   std::string label;
   bool        active = true;

@@ -8,6 +8,8 @@
 #include <atomic>
 #include <mutex>
 #include <vector>
+#include <optional>
+#include <array>
 
 namespace fragmentx {
 namespace runtime {
@@ -20,7 +22,6 @@ struct AllocationRecord {
   uint32_t    arena_id         = 0;
   uint32_t    size_class_index = 0;
   std::size_t alignment        = 0;
-  uint64_t    alloc_time_ns    = 0;
 };
 
 /// @brief Thread-safe hash map from allocation address to AllocationRecord.
@@ -38,16 +39,24 @@ public:
   /// @brief Insert or update a record. Thread-safe.
   void insert(void* ptr, const AllocationRecord& record);
 
-  /// @brief Look up a record by pointer. Returns nullptr if not found.
-  [[nodiscard]] const AllocationRecord* lookup(void* ptr) const;
+  /// @brief Look up a copy of the record. Empty if the pointer is not found.
+  [[nodiscard]] std::optional<AllocationRecord> lookup(void* ptr) const;
 
   /// @brief Remove a record. Returns false if not found.
   bool remove(void* ptr);
 
+  /// @brief Atomically retrieve and remove a record under one lock.
+  [[nodiscard]] std::optional<AllocationRecord> take(void* ptr);
+
   /// @return Number of live records in the store.
   [[nodiscard]] std::size_t size() const noexcept {
-    return size_.load(std::memory_order_relaxed);
+    std::size_t total = 0;
+    for (std::size_t i = 0; i < active_shards_; ++i)
+      total += shards_[i].size.load(std::memory_order_relaxed);
+    return total;
   }
+
+  [[nodiscard]] std::size_t memory_usage_bytes() const noexcept;
 
 private:
   struct Slot {
@@ -69,12 +78,25 @@ private:
     Slot& operator=(Slot&& other) noexcept { return *this = other; }
   };
 
-  [[nodiscard]] std::size_t find_slot(void* ptr) const noexcept;
-  void maybe_rehash();
+  static constexpr std::size_t MAX_SHARD_BITS = 10;
+  static constexpr std::size_t SHARD_COUNT = 1U << MAX_SHARD_BITS;
+  struct alignas(64) Shard {
+    mutable std::mutex mutex;
+    std::vector<Slot> table;
+    std::atomic<std::size_t> size{0};
+  };
 
-  mutable std::mutex       mutex_;
-  std::vector<Slot>        table_;
-  std::atomic<std::size_t> size_{0};
+  [[nodiscard]] static std::uint64_t hash_pointer(void* ptr) noexcept;
+  [[nodiscard]] static std::size_t find_slot(const Shard& shard, void* ptr,
+                                              std::uint64_t hash,
+                                              std::size_t shard_bits) noexcept;
+  static void maybe_rehash(Shard& shard, std::size_t shard_bits);
+  [[nodiscard]] Shard& shard_for_hash(std::uint64_t hash) noexcept;
+  [[nodiscard]] const Shard& shard_for_hash(std::uint64_t hash) const noexcept;
+
+  std::array<Shard, SHARD_COUNT> shards_;
+  std::size_t active_shards_ = 1;
+  std::size_t shard_bits_ = 0;
 };
 
 } // namespace runtime

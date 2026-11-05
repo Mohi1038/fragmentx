@@ -47,3 +47,18 @@ TEST(PolicySerializerTest, RejectsNonFiniteJsonNumbers) {
   policy.cost_value = std::numeric_limits<double>::infinity();
   EXPECT_TRUE(PolicySerializer::to_json(policy).empty());
 }
+
+TEST(PolicySerializerTest, PreservesSizeClassOverrides) {
+  fragmentx::AllocationPolicy policy;
+  policy.name = "override";
+  policy.arenas.push_back({3, {}, "override target"});
+  policy.arena_assignments.push_back({123, 3, 0.0});
+  policy.size_class_overrides.push_back({16, 64, 64, 3});
+  const auto json = fragmentx::PolicySerializer::to_json(policy);
+  ASSERT_FALSE(json.empty());
+  const auto loaded = fragmentx::PolicyLoader::parse(json);
+  ASSERT_TRUE(loaded.has_value()) << fragmentx::PolicyLoader::last_error();
+  ASSERT_EQ(loaded->size_class_overrides.size(), 1U);
+  EXPECT_EQ(loaded->size_class_overrides[0].target_class, 64U);
+  EXPECT_EQ(loaded->size_class_overrides[0].target_arena_id, 3U);
+}

@@ -152,8 +152,24 @@ void write_event(const fragmentx::TraceRecordHeader& header, void* payload,
     write_failed.store(true, std::memory_order_relaxed);
 }
 
-void emit_alloc(void* address, std::size_t requested, const void* callsite) noexcept {
-  if (trace_fd < 0 || !address || in_hook || resolving) return;
+void emit_alloc(void* address, std::size_t requested, const void* callsite,
+                std::size_t alignment = alignof(std::max_align_t)) noexcept {
+  if (trace_fd < 0 || in_hook || resolving) return;
+  if (!address) {
+    fragmentx::TraceRecordHeader failure_header{};
+    failure_header.type = static_cast<uint8_t>(fragmentx::TraceRecordType::AllocationFailure);
+    failure_header.length = static_cast<uint16_t>(sizeof(fragmentx::AllocationFailurePayload));
+    fragmentx::AllocationFailurePayload failure{};
+    failure.requested_size = requested;
+    failure.alignment = alignment;
+    failure.timestamp_ns = now_ns();
+    failure.site_hash = hash_site(callsite);
+    failure.thread_id = current_thread_id();
+    failure.operation = static_cast<uint8_t>(fragmentx::TraceRecordType::Alloc);
+    uint64_t event = 0;
+    write_event(failure_header, &failure, sizeof(failure), event);
+    return;
+  }
   in_hook = true;
   fragmentx::TraceRecordHeader header{};
   header.type = static_cast<uint8_t>(fragmentx::TraceRecordType::Alloc);
@@ -165,6 +181,29 @@ void emit_alloc(void* address, std::size_t requested, const void* callsite) noex
   payload.timestamp_ns = now_ns();
   payload.site_hash = hash_site(callsite);
   payload.thread_id = current_thread_id();
+  payload.alignment = alignment;
+  write_event(header, &payload, sizeof(payload), payload.event_id);
+  in_hook = false;
+}
+
+void emit_realloc(void* old_address, void* new_address, std::size_t requested,
+                  const void* callsite, bool old_freed) noexcept {
+  if (trace_fd < 0 || in_hook || resolving) return;
+  in_hook = true;
+  fragmentx::TraceRecordHeader header{};
+  header.type = static_cast<uint8_t>(fragmentx::TraceRecordType::Realloc);
+  header.length = static_cast<uint16_t>(sizeof(fragmentx::ReallocPayload));
+  fragmentx::ReallocPayload payload{};
+  payload.old_address = reinterpret_cast<uint64_t>(old_address);
+  payload.new_address = reinterpret_cast<uint64_t>(new_address);
+  payload.requested_size = requested;
+  payload.allocated_size = 0;
+  payload.timestamp_ns = now_ns();
+  payload.site_hash = hash_site(callsite);
+  payload.thread_id = current_thread_id();
+  payload.alignment = alignof(std::max_align_t);
+  if (new_address) payload.flags |= fragmentx::TRACE_REALLOC_SUCCEEDED;
+  if (old_freed) payload.flags |= fragmentx::TRACE_REALLOC_OLD_FREED;
   write_event(header, &payload, sizeof(payload), payload.event_id);
   in_hook = false;
 }
@@ -235,6 +274,13 @@ extern "C" __attribute__((destructor)) void fragmentx_capture_fini() noexcept {
   if (trace_fd < 0) return;
   if (static_cast<pid_t>(::syscall(SYS_getpid)) == session_owner_pid &&
       !write_failed.load(std::memory_order_relaxed)) {
+    fragmentx::TraceRecordHeader summary_header{};
+    summary_header.type = static_cast<uint8_t>(fragmentx::TraceRecordType::CaptureSummary);
+    summary_header.length = static_cast<uint16_t>(sizeof(fragmentx::CaptureSummaryPayload));
+    fragmentx::CaptureSummaryPayload summary{};
+    if (!write_all(&summary_header, sizeof(summary_header)) ||
+        !write_all(&summary, sizeof(summary)))
+      write_failed.store(true, std::memory_order_relaxed);
     fragmentx::TraceRecordHeader end{};
     end.type = static_cast<uint8_t>(fragmentx::TraceRecordType::EndOfTrace);
     (void)write_all(&end, sizeof(end));
@@ -290,12 +336,8 @@ extern "C" void* realloc(void* ptr, std::size_t size) noexcept {
   resolve_symbols();
   if (!real_realloc) { errno = ENOMEM; return nullptr; }
   void* result = real_realloc(ptr, size);
-  if (result) {
-    if (ptr) emit_free(ptr);
-    emit_alloc(result, size, __builtin_return_address(0));
-  } else if (size == 0) {
-    emit_free(ptr);
-  }
+  emit_realloc(ptr, result, size, __builtin_return_address(0),
+               ptr != nullptr && (result != nullptr || size == 0));
   return result;
 }
 
@@ -309,7 +351,7 @@ extern "C" void* memalign(std::size_t alignment, std::size_t size) noexcept {
   resolve_symbols();
   if (!real_memalign) { errno = ENOMEM; return nullptr; }
   void* result = real_memalign(alignment, size);
-  emit_alloc(result, size, __builtin_return_address(0));
+  emit_alloc(result, size, __builtin_return_address(0), alignment);
   return result;
 }
 
@@ -318,7 +360,7 @@ extern "C" int posix_memalign(void** ptr, std::size_t alignment,
   resolve_symbols();
   if (!real_posix_memalign) return ENOMEM;
   const int status = real_posix_memalign(ptr, alignment, size);
-  if (status == 0) emit_alloc(*ptr, size, __builtin_return_address(0));
+  emit_alloc(status == 0 ? *ptr : nullptr, size, __builtin_return_address(0), alignment);
   return status;
 }
 

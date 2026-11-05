@@ -20,6 +20,10 @@ target_link_libraries(fragmentx PRIVATE
   Threads::Threads
 )
 
+target_compile_definitions(fragmentx PRIVATE
+  FRAGMENTX_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\"
+)
+
 if(TARGET fragmentx_interpose)
   add_dependencies(fragmentx fragmentx_interpose)
   target_compile_definitions(fragmentx PRIVATE

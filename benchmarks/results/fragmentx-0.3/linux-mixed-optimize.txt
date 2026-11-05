@@ -1,0 +1,21 @@
+Analyzing workload from benchmarks/results/fragmentx-0.3/linux-mixed-workload.fxtrace...
+
+
+[1m═══ APM Optimization Summary ═══════════════════════════════════════[0m
+  Candidates Evaluated: 4 in 6860 ms
+  System baseline: 90.07 ns/op, 11102990.91 ops/s, internal fragmentation 10.94% (derived from requested and usable bytes)
+  Timing is measured; throughput is derived from timed allocator calls.
+  Source trace contains multiple threads; replay is serial and does not recreate thread scheduling.
+
+  Strategy                 ns/op       Improvement    Constraints
+  ────────────────────────────────────────────────────────────────
+  LifetimeGrouped          414.22      -360.7%        FAIL        [0m
+  ThreadAffinity           415.83      -361.7%        FAIL        [0m
+  CompatibilityGrouped     446.88      -380.9%        FAIL        [0m
+  SizeClassOptimized       395.71      -436.4%        FAIL        [0m
+
+  Ranking uses repeated replay. Metadata bytes report table capacity; region slack is virtual reservation, not RSS.
+  External fragmentation is unavailable in current runtime stats.
+
+Empirical report written to: /tmp/fx-0.3-policy.json.report.json
+No candidate policy passed performance constraints.

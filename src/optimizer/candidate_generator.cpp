@@ -42,7 +42,7 @@ AllocationPolicy CandidateGenerator::make_lifetime_grouped(
     if (fv.mean_lifetime < 1'000'000ULL)   arena_id = 1; // < 1ms
     else if (fv.mean_lifetime > 1'000'000'000ULL) arena_id = 3; // > 1s
 
-    p.arena_assignments.push_back({fv.site_hash, arena_id, 0.75});
+    p.arena_assignments.push_back({fv.site_hash, arena_id, 0.0});
   }
   return p;
 }
@@ -85,7 +85,7 @@ AllocationPolicy CandidateGenerator::make_compatibility_grouped(
   }
 
   for (size_t i = 0; i < N; ++i) {
-    p.arena_assignments.push_back({features[i].site_hash, assignment[i], 0.68});
+    p.arena_assignments.push_back({features[i].site_hash, assignment[i], 0.0});
   }
   return p;
 }
@@ -107,7 +107,7 @@ AllocationPolicy CandidateGenerator::make_size_optimized(
     uint32_t aid = 2;
     if (fv.mean_size <= 64)       aid = 1;
     else if (fv.mean_size > 512)  aid = 3;
-    p.arena_assignments.push_back({fv.site_hash, aid, 0.65});
+    p.arena_assignments.push_back({fv.site_hash, aid, 0.0});
   }
   return p;
 }
@@ -126,7 +126,7 @@ AllocationPolicy CandidateGenerator::make_thread_affinity(
 
   for (const auto& fv : features) {
     uint32_t aid = (fv.thread_entropy > 1.0) ? 2 : 1;
-    p.arena_assignments.push_back({fv.site_hash, aid, 0.70});
+    p.arena_assignments.push_back({fv.site_hash, aid, 0.0});
   }
   return p;
 }

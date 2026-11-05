@@ -20,6 +20,7 @@ add_executable(fragmentx_tests
   unit/test_free_list.cpp
   unit/test_region_manager.cpp
   unit/test_arena_manager.cpp
+  unit/test_metadata_store.cpp
   unit/test_allocator.cpp
   unit/test_trace_writer.cpp
   unit/test_event_recorder.cpp
@@ -27,6 +28,7 @@ add_executable(fragmentx_tests
   unit/test_workload_model.cpp
   unit/test_compatibility.cpp
   unit/test_policy_serializer.cpp
+  unit/test_policy_replay.cpp
 )
 
 target_include_directories(fragmentx_tests PRIVATE

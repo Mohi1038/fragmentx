@@ -21,6 +21,9 @@
 #include <cerrno>
 #include <cstdlib>
 #include <memory>
+#include <iomanip>
+#include <thread>
+#include <string_view>
 
 #if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
 #  include <unistd.h>
@@ -38,6 +41,45 @@
 
 namespace fragmentx {
 namespace cli {
+
+namespace {
+const char* metric_provenance_name(MetricProvenance provenance) noexcept {
+  switch (provenance) {
+    case MetricProvenance::Measured: return "measured";
+    case MetricProvenance::Derived: return "derived";
+    case MetricProvenance::Estimated: return "estimated";
+    case MetricProvenance::Unavailable: return "unavailable";
+  }
+  return "unavailable";
+}
+
+std::string json_escape(std::string_view value) {
+  std::string escaped;
+  escaped.reserve(value.size() + 2);
+  for (const char ch : value) {
+    if (ch == '"' || ch == '\\') escaped.push_back('\\');
+    if (static_cast<unsigned char>(ch) >= 0x20) escaped.push_back(ch);
+  }
+  return escaped;
+}
+
+void write_metric_provenance(std::ostream& out, const SimulatedMetrics& metrics) {
+  const auto& p = metrics.provenance;
+  out << "\"metric_provenance\": {"
+      << "\"latency\": \"" << metric_provenance_name(p.latency) << "\", "
+      << "\"throughput\": \"" << metric_provenance_name(p.throughput) << "\", "
+      << "\"requested_live_bytes\": \"" << metric_provenance_name(p.requested_live_bytes) << "\", "
+      << "\"allocator_reserved_bytes\": \"" << metric_provenance_name(p.allocator_reserved_bytes) << "\", "
+      << "\"internal_fragmentation\": \"" << metric_provenance_name(p.internal_fragmentation) << "\", "
+      << "\"metadata_bytes\": \"" << metric_provenance_name(p.metadata_bytes) << "\", "
+      << "\"region_reservation_slack\": \"" << metric_provenance_name(p.region_reservation_slack) << "\", "
+      << "\"external_fragmentation\": \"" << metric_provenance_name(p.external_fragmentation) << "\"}, "
+      << "\"source_trace_multithreaded\": " << (metrics.source_trace_is_multithreaded ? "true" : "false") << ", "
+      << "\"replayed_concurrently\": " << (metrics.concurrent_replay ? "true" : "false") << ", "
+      << "\"original_schedule_reproduced\": " << (metrics.original_schedule_reproduced ? "true" : "false") << ", "
+      << "\"fidelity_notes\": \"" << json_escape(metrics.fidelity_notes) << "\"";
+}
+} // namespace
 
 int cmd_doctor() {
   std::cout << "\nChecking FragmentX system environment...\n\n";
@@ -129,7 +171,7 @@ int cmd_report(const std::string& trace_path, const std::string& output_path, co
 
   APMOptimizer optimizer;
   PolicySearchConfig cfg;
-  auto opt_result = optimizer.optimize(model, cfg);
+  auto opt_result = optimizer.optimize(model, trace_path, cfg);
 
   if (format == "html") {
     if (HtmlReporter::generate_report(output_path, model, frag, &opt_result)) {
@@ -176,10 +218,84 @@ int cmd_optimize(const std::string& trace_path, const std::string& policy_out) {
     std::cout << "] " << int(p * 100.0) << "%" << std::flush;
   };
 
-  auto result = optimizer.optimize(model, cfg);
+  auto result = optimizer.optimize(model, trace_path, cfg);
   std::cout << "\n\n";
 
+  if (!result.error_message.empty()) {
+    std::cerr << "Empirical optimization failed: " << result.error_message << "\n";
+    return 1;
+  }
+
   TextReporter::print_optimization_result(result, std::cout);
+
+  const std::string report_path = policy_out + ".report.json";
+  std::ofstream report(report_path);
+  if (!report.is_open()) {
+    std::cerr << "Failed to write empirical report to " << report_path << "\n";
+    return 1;
+  }
+  std::error_code trace_size_error;
+  const auto trace_bytes = std::filesystem::file_size(trace_path, trace_size_error);
+#if defined(FRAGMENTX_PLATFORM_LINUX)
+  constexpr const char* platform_name = "Linux";
+#elif defined(FRAGMENTX_PLATFORM_MACOS)
+  constexpr const char* platform_name = "macOS";
+#elif defined(FRAGMENTX_PLATFORM_WINDOWS)
+  constexpr const char* platform_name = "Windows";
+#else
+  constexpr const char* platform_name = "unknown";
+#endif
+#if defined(_MSC_VER)
+  const std::string compiler_name = "MSVC " + std::to_string(_MSC_FULL_VER);
+#elif defined(__VERSION__)
+  const std::string compiler_name = __VERSION__;
+#else
+  const std::string compiler_name = "unknown";
+#endif
+  report << std::setprecision(12)
+         << "{\n  \"fragmentx_version\": \"" << FRAGMENTX_VERSION << "\",\n"
+         << "  \"platform\": \"" << platform_name << "\",\n"
+         << "  \"compiler\": \"" << compiler_name << "\",\n"
+         << "  \"build_type\": \"" << FRAGMENTX_BUILD_TYPE << "\",\n"
+         << "  \"logical_cpu_count\": " << std::thread::hardware_concurrency() << ",\n"
+         << "  \"trace\": \"" << std::filesystem::path(trace_path).filename().string()
+         << "\",\n  \"trace_bytes\": " << (trace_size_error ? 0 : trace_bytes)
+         << ",\n  \"repetitions\": 5,\n  \"baseline_allocator\": \"system malloc/free\",\n  \"baseline\": {\n"
+         << "    \"latency_ns_per_operation\": " << result.baseline.metrics.latency_ns_per_operation << ",\n"
+         << "    \"throughput_operations_per_second\": " << result.baseline.metrics.throughput_operations_per_second << ",\n"
+         << "    \"peak_live_requested_bytes\": " << result.baseline.metrics.peak_live_requested_bytes << ",\n"
+         << "    \"peak_reserved_bytes\": " << result.baseline.metrics.peak_allocator_reserved_bytes << ",\n"
+         << "    \"internal_fragmentation\": " << result.baseline.metrics.measured_internal_fragmentation << ",\n    ";
+  write_metric_provenance(report, result.baseline.metrics);
+  report << "\n  },\n"
+         << "  \"candidates\": [\n";
+  for (std::size_t i = 0; i < result.ranked_candidates.size(); ++i) {
+    const auto& candidate = result.ranked_candidates[i];
+    const auto& m = candidate.evaluation.metrics;
+    report << "    {\"strategy\": \"" << json_escape(candidate.strategy_name)
+           << "\", \"passed_constraints\": " << (candidate.evaluation.passes_constraints ? "true" : "false")
+           << ", \"constraint_reason\": \"" << json_escape(candidate.evaluation.violation_reason) << "\""
+           << ", \"latency_ns_per_operation\": " << m.latency_ns_per_operation
+           << ", \"allocation_latency_ns\": " << m.allocation_latency_ns
+           << ", \"deallocation_latency_ns\": " << m.deallocation_latency_ns
+           << ", \"throughput_operations_per_second\": " << m.throughput_operations_per_second
+           << ", \"peak_live_requested_bytes\": " << m.peak_live_requested_bytes
+           << ", \"peak_reserved_bytes\": " << m.peak_allocator_reserved_bytes
+           << ", \"peak_metadata_bytes\": " << m.peak_metadata_bytes
+           << ", \"internal_fragmentation\": " << m.measured_internal_fragmentation
+           << ", \"reserved_region_slack_bytes\": " << m.reserved_region_slack_bytes
+           << ", \"cost\": " << m.cost_value << ", ";
+    write_metric_provenance(report, m);
+    report << "}"
+           << (i + 1 < result.ranked_candidates.size() ? "," : "") << "\n";
+  }
+  report << "  ],\n  \"external_fragmentation_available\": false,\n  \"selected_strategy\": \""
+         << (result.best_candidate ? json_escape(result.best_candidate->strategy_name) : "") << "\"\n}\n";
+  if (!report.good()) {
+    std::cerr << "Failed while writing empirical report to " << report_path << "\n";
+    return 1;
+  }
+  std::cout << "Empirical report written to: " << report_path << "\n";
 
   if (result.best_candidate) {
     if (PolicySerializer::save(result.best_candidate->policy, policy_out)) {
@@ -196,34 +312,56 @@ int cmd_optimize(const std::string& trace_path, const std::string& policy_out) {
 }
 
 int cmd_benchmark(const std::string& trace_path, const std::string& policy_path, int runs) {
-  auto db = analysis::TraceParser::parse(trace_path);
-  if (!db.error.empty()) {
-    std::cerr << "Error reading trace: " << db.error << "\n";
-    return 1;
+  if (runs < 1) {
+    std::cerr << "--runs must be at least 1\n";
+    return 2;
   }
-
-  auto model = analysis::WorkloadModelBuilder::build(db);
-
-  CostWeights weights;
-  auto baseline_policy = optimizer::CandidateGenerator::make_baseline();
-  auto base_sim = optimizer::PolicyEvaluator::simulate(baseline_policy, model, weights);
-
-  SimulatedMetrics opt_sim = base_sim;
+  AllocationPolicy candidate = optimizer::CandidateGenerator::make_baseline();
   if (!policy_path.empty()) {
     auto loaded = PolicyLoader::load(policy_path);
     if (!loaded) {
       std::cerr << "Error loading policy: " << PolicyLoader::last_error() << "\n";
       return 1;
     }
-    opt_sim = optimizer::PolicyEvaluator::simulate(*loaded, model, weights);
+    candidate = std::move(*loaded);
   }
-
-  std::cout << "\nReplaying trace (" << runs << " iteration" << (runs > 1 ? "s" : "") << ")...\n\n";
-  TextReporter::print_comparison(base_sim, opt_sim, std::cout);
+  std::string error;
+  const auto baseline = optimizer::PolicyEvaluator::replay(candidate, trace_path,
+      static_cast<uint32_t>(runs), true, &error);
+  if (!baseline.empirically_measured) {
+    std::cerr << "System allocator replay failed: " << error << "\n";
+    return 1;
+  }
+  const auto measured = optimizer::PolicyEvaluator::replay(candidate, trace_path,
+      static_cast<uint32_t>(runs), false, &error);
+  if (!measured.empirically_measured) {
+    std::cerr << "FragmentX replay failed: " << error << "\n";
+    return 1;
+  }
+  std::cout << "\nEmpirical ordered trace replay (" << runs << " repetitions)\n"
+            << "  System allocator: " << baseline.latency_ns_per_operation << " ns/op, "
+            << baseline.throughput_operations_per_second << " ops/s, peak live "
+            << baseline.peak_live_requested_bytes << " B, internal fragmentation "
+            << baseline.measured_internal_fragmentation * 100.0 << "%\n"
+            << "  FragmentX:        " << measured.latency_ns_per_operation << " ns/op, "
+            << measured.throughput_operations_per_second << " ops/s, peak live "
+            << measured.peak_live_requested_bytes << " B, internal fragmentation "
+            << measured.measured_internal_fragmentation * 100.0 << "%\n"
+            << "  FragmentX reserved-region slack bytes: " << measured.reserved_region_slack_bytes << "\n"
+            << "  Internal fragmentation is derived from requested and allocator-reported usable/capacity bytes.\n"
+            << "  Reserved-region slack is a virtual reservation difference, not RSS.\n"
+            << "  Source trace multithreaded: " << (measured.source_trace_is_multithreaded ? "yes" : "no")
+            << "; replayed concurrently: no; original schedule reproduced: no.\n"
+            << "  External fragmentation is unavailable: runtime free-space topology is not exposed.\n";
   return 0;
 }
 
-int cmd_compare(const std::string& /*baseline*/, const std::string& candidate, const std::string& trace_path) {
+int cmd_compare(const std::string& baseline, const std::string& candidate, const std::string& trace_path) {
+  if (baseline != "system-malloc" && baseline != "system") {
+    std::cerr << "This build supports system-malloc as the CLI comparison baseline; "
+                 "external allocator comparison is available through the benchmark runner.\n";
+    return 2;
+  }
   return cmd_benchmark(trace_path, candidate, 1);
 }
 
@@ -289,6 +427,8 @@ int cmd_capture(int argc, char** argv) {
   }
   if (::access(interpose_path.c_str(), R_OK) != 0) {
     std::cerr << "Process capture library was not found at " << interpose_path << "\n";
+    std::cerr << "Fallback: rebuild/instrument the target with <fragmentx/instrumentation.hpp> and "
+                 "wrap it in fragmentx::CaptureSession. Arbitrary binaries cannot be source-instrumented automatically.\n";
     return 3;
   }
   const char* existing_preload = std::getenv(preload_variable);
@@ -340,6 +480,8 @@ int cmd_capture(int argc, char** argv) {
   if (file_error || trace_size < sizeof(TraceHeader) + sizeof(TraceRecordHeader)) {
     std::cerr << "Capture failed: no complete trace was produced. The target may be "
                  "static, run in secure-execution mode, or have blocked dynamic-loader injection.\n";
+    std::cerr << "Fallback: source-instrument allocation sites with <fragmentx/instrumentation.hpp> "
+                 "and run them inside a fragmentx::CaptureSession.\n";
     return 1;
   }
   std::unique_ptr<TraceReader> trace_reader(TraceReader::create_file_reader());
@@ -361,7 +503,8 @@ int cmd_capture(int argc, char** argv) {
   return 1;
 #else
   std::cerr << "This platform has no native process-capture backend in this build. "
-               "Use the instrumented CaptureSession API instead; no trace was written.\n";
+               "Use <fragmentx/instrumentation.hpp> with CaptureSession in a rebuilt target; "
+               "no trace was written.\n";
   return 3;
 #endif
 }

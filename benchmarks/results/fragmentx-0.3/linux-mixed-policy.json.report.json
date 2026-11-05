@@ -1,0 +1,27 @@
+{
+  "fragmentx_version": "0.3.0",
+  "platform": "Linux",
+  "compiler": "13.3.0",
+  "build_type": "Debug",
+  "logical_cpu_count": 10,
+  "trace": "linux-mixed-workload.fxtrace",
+  "trace_bytes": 922328,
+  "repetitions": 5,
+  "baseline_allocator": "system malloc/free",
+  "baseline": {
+    "latency_ns_per_operation": 90.0658217498,
+    "throughput_operations_per_second": 11102990.9079,
+    "peak_live_requested_bytes": 377485,
+    "peak_reserved_bytes": 379296,
+    "internal_fragmentation": 0.109375,
+    "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "unavailable", "region_reservation_slack": "unavailable", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": true, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Source trace contains multiple threads; replay is serial and does not recreate thread scheduling."
+  },
+  "candidates": [
+    {"strategy": "LifetimeGrouped", "passed_constraints": false, "constraint_reason": "Source trace is multithreaded; serial replay cannot validate scheduling or contention", "latency_ns_per_operation": 414.215453802, "allocation_latency_ns": 410.291651738, "deallocation_latency_ns": 393.590865615, "throughput_operations_per_second": 2414202.53837, "peak_live_requested_bytes": 377485, "peak_reserved_bytes": 404253, "peak_metadata_bytes": 3801152, "internal_fragmentation": 0.231543624161, "reserved_region_slack_bytes": 301585635, "cost": 4.14630331995, "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "measured", "region_reservation_slack": "derived", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": true, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Source trace contains multiple threads; replay is serial and does not recreate thread scheduling."},
+    {"strategy": "ThreadAffinity", "passed_constraints": false, "constraint_reason": "Source trace is multithreaded; serial replay cannot validate scheduling or contention", "latency_ns_per_operation": 415.827181404, "allocation_latency_ns": 399.824316255, "deallocation_latency_ns": 397.095887135, "throughput_operations_per_second": 2404845.19704, "peak_live_requested_bytes": 377485, "peak_reserved_bytes": 404253, "peak_metadata_bytes": 3801152, "internal_fragmentation": 0.231543624161, "reserved_region_slack_bytes": 234476771, "cost": 4.15525081841, "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "measured", "region_reservation_slack": "derived", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": true, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Source trace contains multiple threads; replay is serial and does not recreate thread scheduling."},
+    {"strategy": "CompatibilityGrouped", "passed_constraints": false, "constraint_reason": "Source trace is multithreaded; serial replay cannot validate scheduling or contention", "latency_ns_per_operation": 446.883308025, "allocation_latency_ns": 440.490505195, "deallocation_latency_ns": 443.111908178, "throughput_operations_per_second": 2237720.63544, "peak_live_requested_bytes": 377485, "peak_reserved_bytes": 404253, "peak_metadata_bytes": 3801152, "internal_fragmentation": 0.231543624161, "reserved_region_slack_bytes": 368694499, "cost": 4.32765876416, "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "measured", "region_reservation_slack": "derived", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": true, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Source trace contains multiple threads; replay is serial and does not recreate thread scheduling."},
+    {"strategy": "SizeClassOptimized", "passed_constraints": false, "constraint_reason": "Source trace is multithreaded; serial replay cannot validate scheduling or contention", "latency_ns_per_operation": 395.706109099, "allocation_latency_ns": 387.609697838, "deallocation_latency_ns": 385.331659493, "throughput_operations_per_second": 2527128.03013, "peak_live_requested_bytes": 377485, "peak_reserved_bytes": 404397, "peak_metadata_bytes": 3801152, "internal_fragmentation": 0.446022727273, "reserved_region_slack_bytes": 301585491, "cost": 4.82792949693, "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "measured", "region_reservation_slack": "derived", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": true, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Source trace contains multiple threads; replay is serial and does not recreate thread scheduling."}
+  ],
+  "external_fragmentation_available": false,
+  "selected_strategy": ""
+}

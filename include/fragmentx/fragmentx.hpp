@@ -23,7 +23,7 @@
 namespace fragmentx {
 
 /// @brief Library version as a human-readable string.
-/// @return Null-terminated string of the form "0.1.0".
+/// @return Null-terminated string of the form "0.3.0".
 [[nodiscard]] constexpr const char* version_string() noexcept;
 
 /// @brief Library version encoded as a single integer: (MAJOR*10000 + MINOR*100 + PATCH).

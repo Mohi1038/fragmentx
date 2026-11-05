@@ -80,13 +80,13 @@ bool HtmlReporter::generate_report(
     </div>
     <div class="card">
       <div class="card-title">Requested Memory</div>
-      <div class="card-val">)" << std::fixed << std::setprecision(1) << (model.total_requested_bytes / 1024.0 / 1024.0) << R"( MB</div>
+      <div class="card-val">)" << std::fixed << std::setprecision(1) << (static_cast<double>(model.total_requested_bytes) / 1024.0 / 1024.0) << R"( MB</div>
       <div class="card-delta">)" << model.sites.size() << R"( call sites</div>
     </div>
     <div class="card">
       <div class="card-title">Internal Fragmentation</div>
       <div class="card-val">)" << std::fixed << std::setprecision(2) << (frag.internal.aggregate_waste_fraction * 100.0) << R"(%</div>
-      <div class="card-delta bad">)" << std::fixed << std::setprecision(1) << (frag.internal.total_wasted_bytes / 1024.0 / 1024.0) << R"( MB wasted</div>
+      <div class="card-delta bad">)" << std::fixed << std::setprecision(1) << (static_cast<double>(frag.internal.total_wasted_bytes) / 1024.0 / 1024.0) << R"( MB wasted</div>
     </div>
     <div class="card">
       <div class="card-title">APM Optimization</div>

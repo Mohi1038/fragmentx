@@ -9,6 +9,7 @@
 #include <mutex>
 #include <optional>
 #include <cstdint>
+#include <atomic>
 
 namespace fragmentx {
 namespace runtime {
@@ -59,6 +60,7 @@ private:
   // The policy is immutable once loaded; swapped atomically as a whole.
   std::shared_ptr<const AllocationPolicy> policy_;
   mutable std::mutex                       policy_mutex_;
+  std::atomic<bool>                        policy_loaded_{false};
 };
 
 } // namespace runtime
