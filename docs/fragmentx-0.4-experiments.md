@@ -145,18 +145,18 @@ threads.
 
 | Strategy / distribution | Candidate / default FragmentX | 95% interval | Candidate internal slack | Candidate / system malloc |
 |---|---:|---:|---:|---:|
-| Adaptive classes, arbitrary sizes, 1 thread | 1.90x | [1.84, 1.95] | 3.76% (default 14.60%) | 13.08x |
-| Adaptive classes, arbitrary sizes, 8 threads | 2.63x | [2.44, 2.83] | 3.13% (default 15.12%) | 278.82x |
-| Adaptive classes, canonical sizes, 1 thread | 1.87x | [1.78, 1.97] | 0% (both) | 5.51x |
-| Adaptive classes, canonical sizes, 8 threads | 2.95x | [2.85, 3.05] | 0% (both) | 164.79x |
-| Lifetime, uniform control, 1 thread | 1.70x | [1.59, 1.83] | not measured in this timing case | 4.67x |
-| Lifetime, uniform control, 8 threads | 2.75x | [2.59, 2.91] | not measured in this timing case | 126.63x |
-| Lifetime, phase separated, 1 thread | 1.65x | [1.60, 1.70] | not measured in this timing case | 5.71x |
-| Lifetime, phase separated, 8 threads | 3.48x | [3.30, 3.66] | not measured in this timing case | 205.82x |
-| Site specialization, one hot site, 1 thread | 1.74x | [1.65, 1.83] | not measured in this timing case | 11.90x |
-| Site specialization, one hot site, 8 threads | 3.37x | [3.14, 3.62] | not measured in this timing case | 373.84x |
-| Site specialization, 128 sites, 1 thread | 1.95x | [1.76, 2.16] | not measured in this timing case | 12.68x |
-| Site specialization, 128 sites, 8 threads | 3.37x | [3.14, 3.61] | not measured in this timing case | 360.65x |
+| Adaptive classes, arbitrary sizes, 1 thread | 2.40x | [1.89, 3.05] | 3.76% (default 14.60%) | 17.41x |
+| Adaptive classes, arbitrary sizes, 8 threads | 2.26x | [2.12, 2.42] | 3.81% (default 15.01%) | 259.68x |
+| Adaptive classes, canonical sizes, 1 thread | 2.08x | [1.87, 2.31] | 0% (both) | 6.45x |
+| Adaptive classes, canonical sizes, 8 threads | 2.69x | [2.42, 2.99] | 0% (both) | 147.96x |
+| Lifetime, uniform control, 1 thread | 1.96x | [1.82, 2.12] | not measured in this timing case | 5.55x |
+| Lifetime, uniform control, 8 threads | 2.32x | [2.09, 2.57] | not measured in this timing case | 109.22x |
+| Lifetime, phase separated, 1 thread | 1.86x | [1.77, 1.96] | not measured in this timing case | 6.96x |
+| Lifetime, phase separated, 8 threads | 3.30x | [2.91, 3.76] | not measured in this timing case | 165.60x |
+| Site specialization, one hot site, 1 thread | 2.18x | [2.12, 2.24] | not measured in this timing case | 15.00x |
+| Site specialization, one hot site, 8 threads | 3.83x | [3.47, 4.22] | not measured in this timing case | 372.86x |
+| Site specialization, 128 sites, 1 thread | 2.16x | [2.06, 2.27] | not measured in this timing case | 13.37x |
+| Site specialization, 128 sites, 8 threads | 3.67x | [3.07, 4.38] | not measured in this timing case | 335.38x |
 
 The intervals separate all candidate/default time ratios from 1 in the
 regression direction in this small five-process experiment. Treat these as
