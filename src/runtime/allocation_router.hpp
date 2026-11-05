@@ -52,6 +52,12 @@ public:
       uint64_t     site_hash,
       LifetimeHint hint) const noexcept;
 
+  /// @brief Route using permanent defaults without reading mutable policy state.
+  /// Safe for an operation that observed no policy at its start: its linearized
+  /// allocation may use the default arena while a policy is being installed.
+  [[nodiscard]] RoutingDecision route_default(
+      std::size_t size, std::size_t alignment, LifetimeHint hint) const noexcept;
+
 private:
   uint32_t default_arena_id_   = 1;
   uint32_t longlived_arena_id_ = 2;

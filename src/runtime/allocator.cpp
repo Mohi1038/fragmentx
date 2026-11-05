@@ -296,7 +296,14 @@ struct Allocator::Impl {
   [[nodiscard]] void* do_allocate(std::size_t size, std::size_t alignment,
                                    LifetimeHint hint, uint64_t recorded_site = 0) noexcept
   {
-    std::shared_lock lifecycle_lock(lifecycle_mutex);
+    // Permanent default arenas are never reclaimed. Keep policy installation
+    // out of their hot path while preserving the shared lock for policy-owned
+    // arenas, whose lifetime is tied to outstanding allocations.
+    const bool permanent_default_path = !router.has_policy() &&
+        !has_retired_arenas.load(std::memory_order_acquire);
+    std::shared_lock<std::shared_mutex> lifecycle_lock(lifecycle_mutex,
+        std::defer_lock);
+    if (!permanent_default_path) lifecycle_lock.lock();
     if (size == 0) size = 1; // Guarantee unique non-null pointer.
     if (alignment == 0) alignment = config.default_alignment;
     if ((alignment & (alignment - 1)) != 0) return nullptr;
@@ -311,7 +318,9 @@ struct Allocator::Impl {
     const uint64_t site_hash = recorded_site ? recorded_site
                                              : site_hash_from_address(return_address);
 
-    auto decision = router.route(size, alignment, site_hash, hint);
+    auto decision = permanent_default_path
+        ? router.route_default(size, alignment, hint)
+        : router.route(size, alignment, site_hash, hint);
 
     // Try thread-local cache first (small allocations only).
     if (!decision.use_fallback && !router.has_policy()
@@ -393,18 +402,21 @@ struct Allocator::Impl {
 
   void deallocate(void* ptr) noexcept {
     if (!ptr) return;
+    const auto rec = metadata.take(ptr);
+    if (!rec) { std::free(ptr); return; }
+    const uint32_t arena_id = rec->arena_id;
+    const bool needs_lifecycle = arena_id != UINT32_MAX &&
+        arena_id != default_arena_id && arena_id != longlived_arena_id;
     {
-      std::shared_lock lifecycle_lock(lifecycle_mutex);
-      const auto rec = metadata.take(ptr);
-      if (!rec) { std::free(ptr); return; }
-      const uint32_t arena_id = rec->arena_id;
+      // A taken policy-owned allocation still has live_allocations > 0, so a
+      // concurrent policy replacement retains its arena until this protected
+      // deallocation has returned the block and decremented that count.
+      std::shared_lock<std::shared_mutex> lifecycle_lock(lifecycle_mutex,
+          std::defer_lock);
+      if (needs_lifecycle) lifecycle_lock.lock();
       const uint32_t class_idx = rec->size_class_index;
       const std::size_t alloc_sz = rec->allocated_size;
       count_free(rec->requested_size, alloc_sz);
-      if (arena_id != UINT32_MAX) {
-        if (runtime::Arena* owner = arenas.get_arena(arena_id))
-          owner->live_allocations.fetch_sub(1, std::memory_order_relaxed);
-      }
       if (arena_id == UINT32_MAX) {
 #if defined(FRAGMENTX_PLATFORM_WINDOWS)
         ::_aligned_free(ptr);
@@ -442,13 +454,14 @@ struct Allocator::Impl {
             FX_UNPOISON(ptr, alloc_sz);
           }
           arena->deallocate(ptr, class_idx);
+          arena->live_allocations.fetch_sub(1, std::memory_order_release);
         } else {
           FX_POISON(ptr, alloc_sz);
           std::free(ptr);
         }
       }
     }
-    reclaim_retired();
+    if (needs_lifecycle) reclaim_retired();
   }
 };
 

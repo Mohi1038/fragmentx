@@ -22,6 +22,23 @@ bool AllocationRouter::has_policy() const noexcept {
   return policy_loaded_.load(std::memory_order_acquire);
 }
 
+RoutingDecision AllocationRouter::route_default(
+    std::size_t size, std::size_t alignment, LifetimeHint hint) const noexcept {
+  (void)alignment;
+  RoutingDecision d;
+  d.size_class_idx = SizeClassManager::class_index(size);
+  d.rounded_size = d.size_class_idx < NUM_SIZE_CLASSES
+      ? SIZE_CLASS_SIZES[d.size_class_idx] : size;
+  if (size > 32ULL * 1024 * 1024) {
+    d.use_fallback = true;
+    d.arena_id = fallback_arena_id_;
+  } else {
+    d.arena_id = hint == LifetimeHint::LongLived
+        ? longlived_arena_id_ : default_arena_id_;
+  }
+  return d;
+}
+
 RoutingDecision AllocationRouter::route(
     std::size_t size, std::size_t alignment,
     uint64_t site_hash, LifetimeHint hint) const noexcept

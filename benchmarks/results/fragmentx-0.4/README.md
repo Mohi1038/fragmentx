@@ -2,7 +2,7 @@
 
 This is the unmodified 0.3 allocator baseline used to evaluate 0.4 strategies.
 The tagged source snapshot is `fragmentx-0.3-accumulated` at commit
-`887ec113258b5d1cb104a389ecffa7f7cb2b3fcb`. No strategy code was present when
+`c7d49cf1c9653b0848e7453aaac3228b12b4a238`. No strategy code was present when
 these data were captured.
 
 ## Reproduction

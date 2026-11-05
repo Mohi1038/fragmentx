@@ -9,6 +9,8 @@
 #include <memory>
 #include <thread>
 #include <atomic>
+#include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace {
@@ -418,4 +420,36 @@ TEST(PolicyReplayTest, ConcurrentReplacementKeepsRoutedAllocationOwnershipValid)
   worker.join();
   EXPECT_FALSE(failed.load());
   EXPECT_EQ(allocator.statistics().active_arenas, 3U);
+}
+
+TEST(PolicyReplayTest, PolicySwapsRemainSafeDuringPermanentDefaultRouteChurn) {
+  fragmentx::Allocator allocator;
+  fragmentx::AllocationPolicy policy;
+  policy.name = "default-route-race";
+  policy.strategy = "DefaultRouteRace";
+  fragmentx::PolicyArena arena;
+  arena.id = 991;
+  arena.config.initial_size = 4 * 1024 * 1024;
+  arena.config.label = "swap-arena";
+  policy.arenas.push_back(arena);
+  policy.arena_assignments.push_back({0x991, 991, 1.0});
+  std::atomic<bool> failed{false};
+  std::thread worker([&] {
+    for (uint32_t i = 0; i < 10000; ++i) {
+      void* ptr = allocator.allocate_at_site(48, 0xdeadbeef, 64);
+      if (!ptr || reinterpret_cast<std::uintptr_t>(ptr) % 64 != 0) {
+        failed.store(true, std::memory_order_relaxed);
+        continue;
+      }
+      std::memset(ptr, static_cast<int>(i & 0xffU), 48);
+      allocator.deallocate(ptr);
+    }
+  });
+  for (uint32_t i = 0; i < 100; ++i) {
+    if (!allocator.apply_policy(policy)) failed.store(true, std::memory_order_relaxed);
+    allocator.clear_policy();
+  }
+  worker.join();
+  EXPECT_FALSE(failed.load());
+  EXPECT_EQ(allocator.statistics().live_bytes, 0U);
 }

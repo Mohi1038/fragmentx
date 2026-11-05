@@ -20,7 +20,7 @@
     "FRAGMENTX_ENABLE_TSAN": false,
     "FRAGMENTX_ENABLE_UBSAN": false
   },
-  "source_commit": "887ec113258b5d1cb104a389ecffa7f7cb2b3fcb",
+  "source_commit": "c7d49cf1c9653b0848e7453aaac3228b12b4a238",
   "source_tag": "fragmentx-0.3-accumulated",
   "working_tree_source_changes_during_measurement": false,
   "baseline_design": "system malloc and unmodified FragmentX",
