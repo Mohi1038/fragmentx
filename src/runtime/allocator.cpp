@@ -177,6 +177,18 @@ struct Allocator::Impl {
     for (const auto& definition : input.arenas) {
       if (definition.id == 0 || remap.contains(definition.id) ||
           definition.config.type == ArenaType::Fallback) return false;
+      const auto& classes = definition.config.size_classes;
+      if (!classes.empty()) {
+        if (definition.config.type == ArenaType::FixedPool ||
+            classes.size() > runtime::NUM_SIZE_CLASSES ||
+            classes.back() != runtime::LARGE_ALLOC_THRESHOLD) return false;
+        std::size_t previous = 0;
+        for (const std::size_t size_class : classes) {
+          if (size_class <= previous ||
+              size_class > runtime::LARGE_ALLOC_THRESHOLD) return false;
+          previous = size_class;
+        }
+      }
       remap.emplace(definition.id, 0);
     }
     std::size_t reclaimable = 0;
@@ -189,12 +201,28 @@ struct Allocator::Impl {
     for (const auto& assignment : input.arena_assignments)
       if (!remap.contains(assignment.arena_id)) return false;
     for (const auto& override : input.size_class_overrides) {
+      const auto target = std::find_if(input.arenas.begin(), input.arenas.end(),
+          [&](const PolicyArena& definition) {
+            return definition.id == override.target_arena_id;
+          });
+      const bool custom_target_class = target != input.arenas.end() &&
+          !target->config.size_classes.empty() &&
+          std::binary_search(target->config.size_classes.begin(),
+                             target->config.size_classes.end(),
+                             override.target_class);
+      const bool default_target_class = target != input.arenas.end() &&
+          target->config.size_classes.empty() &&
+          override.target_class <= runtime::LARGE_ALLOC_THRESHOLD &&
+          runtime::SizeClassManager::round_up(override.target_class) ==
+              override.target_class;
+      const bool large_target_class = target != input.arenas.end() &&
+          override.target_class > runtime::LARGE_ALLOC_THRESHOLD;
       if (!remap.contains(override.target_arena_id) ||
           override.min_size > override.max_size ||
           override.target_class < override.max_size ||
           override.target_class == 0 ||
-          (override.target_class <= runtime::LARGE_ALLOC_THRESHOLD &&
-           runtime::SizeClassManager::round_up(override.target_class) != override.target_class)) return false;
+          (!custom_target_class && !default_target_class &&
+           !large_target_class)) return false;
     }
     remap.clear();
     for (const auto& definition : input.arenas) {
@@ -371,7 +399,8 @@ struct Allocator::Impl {
     if (!arena) return nullptr;
 
     const std::size_t eff_align = alignment;
-    void* ptr = arena->allocate(decision.rounded_size, eff_align);
+    void* ptr = arena->allocate(decision.rounded_size, eff_align,
+                                decision.size_class_idx);
     bool system_fallback = false;
 
     if (!ptr && config.fallback_to_system) {

@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace fragmentx {
 
@@ -60,6 +61,11 @@ struct ArenaConfig {
 
   /// Human-readable label for diagnostics and policy inspection.
   std::string label;
+
+  /// Optional ordered allocation classes owned by a policy arena. Empty uses
+  /// FragmentX's built-in table. Adaptive tables must cover requests through
+  /// LARGE_ALLOC_THRESHOLD and contain at most NUM_SIZE_CLASSES entries.
+  std::vector<std::size_t> size_classes{};
 };
 
 // ─── ArenaDescriptor ────────────────────────────────────────────────────────

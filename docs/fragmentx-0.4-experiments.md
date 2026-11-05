@@ -53,8 +53,6 @@ approximate 95% paired t intervals on log ratios (4 degrees of freedom). The
 original 7-repetition, 250 ms-per-repetition run and component microbenchmarks
 are also preserved. Raw data is in `benchmarks/results/fragmentx-0.4/`.
 
-| Workload | System malloc | FragmentX | FragmentX / system |
-|---|---:|---:|---:|
 | Workload | System malloc | FragmentX | FragmentX / system, approximate 95% interval |
 |---|---:|---:|---:|
 | fixed 16 B, one thread | 5.54 ns/op | 45.71 ns/op | 8.20x [6.94, 9.69] |
@@ -131,13 +129,55 @@ unknown sites and make every applied route visible in policy diagnostics.
 policy replacement, pointer ownership after replacement, and actual routed
 arena IDs. Measure specialized hot-site, unstable-site and many-site controls.
 
+## Strategy measurements
+
+The first strategy matrix used five independently launched Release benchmark
+processes and paired runs of system malloc, default FragmentX, and each
+candidate. Each process ran one sample per case (Google Benchmark minimum
+0.10 s). Ratios below are paired geometric means, with approximate two-sided
+95% paired t intervals over log ratios (4 degrees of freedom). Raw JSON is in
+`benchmarks/results/fragmentx-0.4/strategy-process-{1..5}.json`. Workloads are
+synthetic controls: canonical sizes `{16,32,64,128,256,512}`, deterministic
+arbitrary sizes from 1–1024 B, phase-separated long/short sites, uniform
+lifetime control, and one hot versus 128 sites. They are not application
+traces and each multi-thread case distributes work over eight benchmark
+threads.
+
+| Strategy / distribution | Candidate / default FragmentX | 95% interval | Candidate internal slack | Candidate / system malloc |
+|---|---:|---:|---:|---:|
+| Adaptive classes, arbitrary sizes, 1 thread | 1.90x | [1.84, 1.95] | 3.76% (default 14.60%) | 13.08x |
+| Adaptive classes, arbitrary sizes, 8 threads | 2.63x | [2.44, 2.83] | 3.13% (default 15.12%) | 278.82x |
+| Adaptive classes, canonical sizes, 1 thread | 1.87x | [1.78, 1.97] | 0% (both) | 5.51x |
+| Adaptive classes, canonical sizes, 8 threads | 2.95x | [2.85, 3.05] | 0% (both) | 164.79x |
+| Lifetime, uniform control, 1 thread | 1.70x | [1.59, 1.83] | not measured in this timing case | 4.67x |
+| Lifetime, uniform control, 8 threads | 2.75x | [2.59, 2.91] | not measured in this timing case | 126.63x |
+| Lifetime, phase separated, 1 thread | 1.65x | [1.60, 1.70] | not measured in this timing case | 5.71x |
+| Lifetime, phase separated, 8 threads | 3.48x | [3.30, 3.66] | not measured in this timing case | 205.82x |
+| Site specialization, one hot site, 1 thread | 1.74x | [1.65, 1.83] | not measured in this timing case | 11.90x |
+| Site specialization, one hot site, 8 threads | 3.37x | [3.14, 3.62] | not measured in this timing case | 373.84x |
+| Site specialization, 128 sites, 1 thread | 1.95x | [1.76, 2.16] | not measured in this timing case | 12.68x |
+| Site specialization, 128 sites, 8 threads | 3.37x | [3.14, 3.61] | not measured in this timing case | 360.65x |
+
+The intervals separate all candidate/default time ratios from 1 in the
+regression direction in this small five-process experiment. Treat these as
+exploratory, machine-specific results, not publication-grade inference. The
+adaptive table sharply reduced measured internal slack for arbitrary sizes,
+but also increased elapsed time; it did not improve canonical-size slack or
+time. Lifetime grouping was slower on both its phase-separated target and its
+uniform control, so the proposed locality/reclamation benefit was not
+demonstrated. Site specialization was slower with both a hot site and many
+sites; the precomputed route lookup removes linear-search scaling but the
+separate arena policy did not pay for itself in this allocator. Every strategy
+also lost to system malloc in these workloads. No performance strategy win is
+claimed, and the internal-slack reduction is not evidence of lower resident
+memory or better end-to-end performance.
+
 ## Baseline interpretation
 
 The current results show that raw FragmentX allocation overhead must be
 addressed before any strategy can fairly demonstrate a win. The one-thread
 fixed-size gap is measurable; the much larger eight-thread gap is not explained
-by routing or metadata microbenchmarks alone. The first implementation work
-should therefore add controlled hot-path measurements and remove correctness-
-neutral routing overhead where the measurements support it. The strategies
-remain independent experiments and will not be combined until their separate
-effects are known.
+by routing or metadata microbenchmarks alone. A routing snapshot reduced the
+measured path time, but the three policy strategies still regress relative to
+default FragmentX. They remain independently selectable and should not be
+combined until a target workload demonstrates a measurable benefit.

@@ -29,6 +29,7 @@ struct Arena {
   std::atomic<uint64_t> live_allocations{0};
 
   std::string label;
+  std::vector<std::size_t> size_classes;
   bool        active = true;
 
   Arena() = default;
@@ -36,7 +37,8 @@ struct Arena {
   Arena& operator=(const Arena&) = delete;
 
   /// @brief Allocate from this arena.
-  [[nodiscard]] void* allocate(std::size_t size, std::size_t alignment) noexcept;
+  [[nodiscard]] void* allocate(std::size_t size, std::size_t alignment,
+                               uint32_t size_class_idx = UINT32_MAX) noexcept;
 
   /// @brief Return a block to this arena's free list.
   void deallocate(void* ptr, uint32_t class_idx) noexcept;

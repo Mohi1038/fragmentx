@@ -4,6 +4,8 @@
 #include <fragmentx/trace.hpp>
 #include <fragmentx/optimizer.hpp>
 #include "optimizer/policy_evaluator.hpp"
+#include "optimizer/candidate_generator.hpp"
+#include "runtime/allocation_router.hpp"
 
 #include <filesystem>
 #include <memory>
@@ -452,4 +454,126 @@ TEST(PolicyReplayTest, PolicySwapsRemainSafeDuringPermanentDefaultRouteChurn) {
   worker.join();
   EXPECT_FALSE(failed.load());
   EXPECT_EQ(allocator.statistics().live_bytes, 0U);
+}
+
+TEST(PolicyReplayTest, AdaptiveSizeClassesPreserveAlignmentAndFreeClass) {
+  fragmentx::Allocator allocator;
+  fragmentx::AllocationPolicy policy;
+  policy.name = "adaptive-runtime";
+  policy.strategy = "AdaptiveSizeClasses";
+  fragmentx::PolicyArena arena;
+  arena.id = 812;
+  arena.config.initial_size = 1024 * 1024;
+  arena.config.size_classes = {8, 24, 48, 96, 192, 384, 768, 1536, 3072, 4096};
+  arena.config.label = "adaptive-size-classes";
+  policy.arenas.push_back(arena);
+  policy.arena_assignments.push_back({0x812, 812, 1.0});
+  ASSERT_TRUE(allocator.apply_policy(policy));
+
+  void* ptr = allocator.allocate_at_site(40, 0x812, 64);
+  ASSERT_NE(ptr, nullptr);
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(ptr) % 64, 0U);
+  EXPECT_EQ(allocator.statistics().reserved_bytes, 48U);
+  std::memset(ptr, 0xa5, 40);
+  void* same_class = allocator.reallocate_at_site(ptr, 45, 0x812, 64);
+  ASSERT_EQ(same_class, ptr);
+  void* larger = allocator.reallocate_at_site(same_class, 49, 0x812, 64);
+  ASSERT_NE(larger, nullptr);
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(larger) % 64, 0U);
+  for (std::size_t i = 0; i < 40; ++i)
+    EXPECT_EQ(static_cast<unsigned char*>(larger)[i], 0xa5U);
+  allocator.deallocate(larger);
+  EXPECT_EQ(allocator.statistics().live_bytes, 0U);
+  EXPECT_EQ(allocator.statistics().reserved_bytes, 0U);
+}
+
+TEST(PolicyReplayTest, WorkloadStrategiesUseObservedSizeLifetimeAndSiteData) {
+  fragmentx::WorkloadModel workload;
+  workload.total_allocations = 2000;
+  fragmentx::AllocationSiteProfile short_site;
+  short_site.site_hash = 0x101;
+  short_site.total_allocations = 1200;
+  short_site.size_dist.cv = 0.0;
+  short_site.size_dist.exact_counts[37] = 1200;
+  short_site.lifetime.mean_ns = 1'000'000.0;
+  short_site.lifetime.sample_count = 1200;
+  short_site.thread_count = 1;
+  short_site.peak_live_bytes = 4096;
+  short_site.peak_concurrent_live = 64;
+  workload.sites.emplace(short_site.site_hash, short_site);
+
+  fragmentx::AllocationSiteProfile long_site;
+  long_site.site_hash = 0x202;
+  long_site.total_allocations = 800;
+  long_site.size_dist.cv = 0.4;
+  long_site.size_dist.exact_counts[64] = 800;
+  long_site.lifetime.mean_ns = 20'000'000.0;
+  long_site.lifetime.sample_count = 800;
+  long_site.thread_count = 2;
+  long_site.peak_live_bytes = 8192;
+  long_site.peak_concurrent_live = 128;
+  workload.sites.emplace(long_site.site_hash, long_site);
+  workload.sites_by_count = {short_site.site_hash, long_site.site_hash};
+
+  const auto adaptive =
+      fragmentx::optimizer::CandidateGenerator::make_adaptive_size_classes(workload);
+  ASSERT_EQ(adaptive.arenas.size(), 1U);
+  EXPECT_EQ(adaptive.arenas[0].config.size_classes.front(), 37U);
+  EXPECT_EQ(adaptive.arenas[0].config.size_classes.back(), 4096U);
+
+  const auto lifetime =
+      fragmentx::optimizer::CandidateGenerator::make_lifetime_grouped(workload);
+  ASSERT_EQ(lifetime.arenas.size(), 2U);
+  ASSERT_EQ(lifetime.arena_assignments.size(), 2U);
+  EXPECT_NE(lifetime.arena_assignments[0].arena_id,
+            lifetime.arena_assignments[1].arena_id);
+  for (const auto& policy_arena : lifetime.arenas)
+    EXPECT_EQ(policy_arena.config.type, fragmentx::ArenaType::GeneralPurpose);
+
+  const auto specialized =
+      fragmentx::optimizer::CandidateGenerator::make_site_specialized(workload);
+  ASSERT_EQ(specialized.arena_assignments.size(), 1U);
+  EXPECT_EQ(specialized.arena_assignments[0].site_hash, short_site.site_hash);
+  EXPECT_EQ(specialized.arenas.size(), 1U);
+}
+
+TEST(PolicyReplayTest, RejectsMalformedAdaptiveClassTables) {
+  fragmentx::Allocator allocator;
+  fragmentx::AllocationPolicy policy;
+  policy.name = "invalid-classes";
+  policy.strategy = "AdaptiveSizeClasses";
+  fragmentx::PolicyArena arena;
+  arena.id = 813;
+  arena.config.size_classes = {8, 32, 24, 4096};
+  policy.arenas.push_back(arena);
+  policy.arena_assignments.push_back({0x813, 813, 1.0});
+  EXPECT_FALSE(allocator.apply_policy(policy));
+}
+
+TEST(PolicyReplayTest, ImmutablePolicyRoutingSnapshotSurvivesConcurrentSwaps) {
+  fragmentx::runtime::AllocationRouter router;
+  router.set_default_arena(1);
+  fragmentx::AllocationPolicy first;
+  first.arenas.push_back({7, {}, "first"});
+  first.arena_assignments.push_back({0x701, 7, 1.0});
+  fragmentx::AllocationPolicy second;
+  second.arenas.push_back({8, {}, "second"});
+  second.arena_assignments.push_back({0x801, 8, 1.0});
+  router.load_policy(first);
+
+  std::atomic<bool> failed{false};
+  std::thread reader([&] {
+    for (uint32_t i = 0; i < 20000; ++i) {
+      const auto route = router.route(32, 16, 0x701,
+                                      fragmentx::LifetimeHint::Unknown);
+      if (route.arena_id != 1 && route.arena_id != 7 && route.arena_id != 8)
+        failed.store(true, std::memory_order_relaxed);
+    }
+  });
+  for (uint32_t i = 0; i < 1000; ++i) {
+    router.load_policy((i & 1U) == 0 ? second : first);
+    if ((i % 7U) == 0) router.clear_policy();
+  }
+  reader.join();
+  EXPECT_FALSE(failed.load());
 }

@@ -8,13 +8,18 @@ namespace runtime {
 
 // ─── Arena::allocate ─────────────────────────────────────────────────────────
 
-void* Arena::allocate(std::size_t size, std::size_t alignment) noexcept {
+void* Arena::allocate(std::size_t size, std::size_t alignment,
+                      uint32_t requested_class_idx) noexcept {
   if (!region || !active) return nullptr;
 
-  const uint32_t class_idx = SizeClassManager::class_index(size);
-  const std::size_t rounded = (class_idx < NUM_SIZE_CLASSES)
-                                ? SIZE_CLASS_SIZES[class_idx]
-                                : size;
+  uint32_t class_idx = SizeClassManager::class_index(size);
+  std::size_t rounded = class_idx < NUM_SIZE_CLASSES
+      ? SIZE_CLASS_SIZES[class_idx] : size;
+  if (!size_classes.empty() && requested_class_idx < size_classes.size() &&
+      size <= size_classes[requested_class_idx]) {
+    class_idx = requested_class_idx;
+    rounded = size_classes[class_idx];
+  }
 
   // Fast path: check per-arena free list.
   if (type != ArenaType::Region && class_idx < NUM_SIZE_CLASSES) {
@@ -64,6 +69,7 @@ uint32_t ArenaManager::create_arena(const ArenaConfig& config) {
   arena->type      = config.type;
   arena->region    = reg;
   arena->label     = std::string(config.label);
+  arena->size_classes = config.size_classes;
 
   const uint32_t id = arena->id;
   arenas_.push_back(std::move(arena));

@@ -159,7 +159,17 @@ void TextReporter::print_policy_details(const AllocationPolicy& policy, std::ost
 
   for (const auto& a : policy.arenas) {
     os << "    • [Arena " << a.id << "] " << a.config.label
-       << " (" << a.rationale << ")\n";
+       << " (" << a.rationale << ")"
+       << "; initial region " << a.config.initial_size << " B";
+    if (!a.config.size_classes.empty()) {
+      os << "; adaptive classes [";
+      for (std::size_t i = 0; i < a.config.size_classes.size(); ++i) {
+        if (i) os << ", ";
+        os << a.config.size_classes[i];
+      }
+      os << "]";
+    }
+    os << "\n";
   }
   os << "  Assigned Sites: " << policy.arena_assignments.size() << "\n\n";
 }

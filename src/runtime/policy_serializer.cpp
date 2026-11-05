@@ -105,6 +105,13 @@ std::string PolicySerializer::to_json(const AllocationPolicy& policy, bool prett
     ss << ind << ind << ind << "\"label\": \"" << escape_json_str(std::string(a.config.label)) << "\"," << nl;
     ss << ind << ind << ind << "\"initial_size\": " << a.config.initial_size << "," << nl;
     ss << ind << ind << ind << "\"object_size\": " << a.config.object_size << "," << nl;
+    ss << ind << ind << ind << "\"size_classes\": [";
+    for (std::size_t class_idx = 0;
+         class_idx < a.config.size_classes.size(); ++class_idx) {
+      if (class_idx) ss << ", ";
+      ss << a.config.size_classes[class_idx];
+    }
+    ss << "]," << nl;
     ss << ind << ind << ind << "\"rationale\": \"" << escape_json_str(std::string(a.rationale)) << "\"" << nl;
     ss << ind << ind << "}" << (i + 1 < policy.arenas.size() ? "," : "") << nl;
   }
@@ -150,6 +157,26 @@ bool PolicySerializer::save(const AllocationPolicy& policy, const std::string& p
 // ─── PolicyLoader ────────────────────────────────────────────────────────────
 
 static thread_local std::string g_last_policy_error;
+
+static size_t matching_array_end(std::string_view input, size_t start) noexcept {
+  if (start >= input.size() || input[start] != '[') return std::string_view::npos;
+  size_t depth = 0;
+  bool in_string = false;
+  bool escaped = false;
+  for (size_t i = start; i < input.size(); ++i) {
+    const char ch = input[i];
+    if (in_string) {
+      if (escaped) escaped = false;
+      else if (ch == '\\') escaped = true;
+      else if (ch == '"') in_string = false;
+      continue;
+    }
+    if (ch == '"') in_string = true;
+    else if (ch == '[') ++depth;
+    else if (ch == ']' && --depth == 0) return i;
+  }
+  return std::string_view::npos;
+}
 
 const std::string& PolicyLoader::last_error() noexcept {
   return g_last_policy_error;
@@ -276,7 +303,7 @@ std::optional<AllocationPolicy> PolicyLoader::parse(std::string_view json_text) 
   size_t arenas_pos = json_text.find("\"arenas\"");
   if (arenas_pos != std::string_view::npos) {
     size_t start_arr = json_text.find('[', arenas_pos);
-    size_t end_arr = (start_arr != std::string_view::npos) ? json_text.find(']', start_arr) : std::string_view::npos;
+    size_t end_arr = matching_array_end(json_text, start_arr);
     if (start_arr != std::string_view::npos && end_arr != std::string_view::npos) {
       std::string_view arr_str = json_text.substr(start_arr, end_arr - start_arr + 1);
       size_t cur = 0;
@@ -321,6 +348,39 @@ std::optional<AllocationPolicy> PolicyLoader::parse(std::string_view json_text) 
         };
         ar.config.initial_size = static_cast<std::size_t>(find_arena_number("initial_size", 0));
         ar.config.object_size = static_cast<std::size_t>(find_arena_number("object_size", 0));
+        const auto classes_key = obj.find("\"size_classes\"");
+        if (classes_key != std::string_view::npos) {
+          const auto classes_start = obj.find('[', classes_key);
+          const auto classes_end = matching_array_end(obj, classes_start);
+          if (classes_end == std::string_view::npos) {
+            g_last_policy_error = "Malformed arena size_classes array";
+            return std::nullopt;
+          }
+          size_t class_pos = classes_start + 1;
+          while (class_pos < classes_end) {
+            while (class_pos < classes_end &&
+                   (std::isspace(static_cast<unsigned char>(obj[class_pos])) ||
+                    obj[class_pos] == ',')) ++class_pos;
+            if (class_pos == classes_end) break;
+            size_t number_end = class_pos;
+            while (number_end < classes_end &&
+                   std::isdigit(static_cast<unsigned char>(obj[number_end])))
+              ++number_end;
+            if (number_end == class_pos) {
+              g_last_policy_error = "Invalid arena size class value";
+              return std::nullopt;
+            }
+            try {
+              ar.config.size_classes.push_back(static_cast<std::size_t>(
+                  std::stoull(std::string(obj.substr(class_pos,
+                                                     number_end - class_pos)))));
+            } catch (...) {
+              g_last_policy_error = "Invalid arena size class value";
+              return std::nullopt;
+            }
+            class_pos = number_end;
+          }
+        }
         const auto label_pos = obj.find("\"label\"");
         if (label_pos != std::string_view::npos) {
           const auto colon = obj.find(':', label_pos);

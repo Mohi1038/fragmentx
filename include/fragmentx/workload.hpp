@@ -10,6 +10,7 @@
 #include <vector>
 #include <unordered_map>
 #include <string>
+#include <map>
 
 namespace fragmentx {
 
@@ -29,6 +30,11 @@ struct SizeDistribution {
   /// Histogram: counts[i] = number of allocations in exponential bucket i.
   /// Bucket boundaries: [2^i, 2^(i+1)) bytes, i = 0..31.
   std::array<uint64_t, 32> histogram = {};
+
+  /// Exact observed request-size frequencies from the captured trace.
+  /// Candidate policy generation uses these counts; this map describes only
+  /// the capture window and is not a guarantee about future workloads.
+  std::map<uint64_t, uint64_t> exact_counts;
 };
 
 // ─── AllocationSiteProfile ──────────────────────────────────────────────────

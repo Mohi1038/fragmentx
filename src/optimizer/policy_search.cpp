@@ -29,7 +29,8 @@ OptimizationResult APMOptimizer::optimize(
   // can propose candidates, but must not invent performance scores or select one.
   OptimizationResult result;
   const auto features = extract_features(model);
-  auto candidates = optimizer::CandidateGenerator::generate_all(features, config.compat_weights);
+  auto candidates = optimizer::CandidateGenerator::generate_all(
+      features, config.compat_weights, &model);
   if (candidates.size() > config.max_candidates)
     candidates.resize(config.max_candidates);
   for (auto& policy : candidates) {
@@ -50,7 +51,8 @@ OptimizationResult APMOptimizer::optimize(const WorkloadModel& model,
   OptimizationResult result;
   const auto started = std::chrono::steady_clock::now();
   const auto features = extract_features(model);
-  auto candidates = optimizer::CandidateGenerator::generate_all(features, config.compat_weights);
+  auto candidates = optimizer::CandidateGenerator::generate_all(
+      features, config.compat_weights, &model);
   if (candidates.size() > config.max_candidates) candidates.resize(config.max_candidates);
 
   std::string error;

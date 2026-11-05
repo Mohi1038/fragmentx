@@ -6,10 +6,10 @@
 #include <fragmentx/lifetime.hpp>
 #include "size_classes.hpp"
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <cstdint>
 #include <atomic>
+#include <unordered_map>
 
 namespace fragmentx {
 namespace runtime {
@@ -59,13 +59,17 @@ public:
       std::size_t size, std::size_t alignment, LifetimeHint hint) const noexcept;
 
 private:
+  struct RoutingPolicy {
+    AllocationPolicy policy;
+    std::unordered_map<uint64_t, uint32_t> arena_by_site;
+  };
+
   uint32_t default_arena_id_   = 1;
   uint32_t longlived_arena_id_ = 2;
   uint32_t fallback_arena_id_  = 3;
 
   // The policy is immutable once loaded; swapped atomically as a whole.
-  std::shared_ptr<const AllocationPolicy> policy_;
-  mutable std::mutex                       policy_mutex_;
+  std::shared_ptr<const RoutingPolicy>             policy_snapshot_{};
   std::atomic<bool>                        policy_loaded_{false};
 };
 

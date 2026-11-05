@@ -1,9 +1,71 @@
 #include "candidate_generator.hpp"
 #include "compatibility.hpp"
 #include <algorithm>
+#include <cmath>
+#include <limits>
+#include <numeric>
+#include <utility>
 
 namespace fragmentx {
 namespace optimizer {
+
+namespace {
+
+std::size_t recommended_region_size(uint64_t peak_live_bytes,
+                                    uint64_t peak_live_objects) {
+  constexpr std::size_t kMinimumRegion = 64 * 1024;
+  constexpr std::size_t kMaximumRegion = 64 * 1024 * 1024;
+  const uint64_t observed = peak_live_bytes + peak_live_objects * 32U;
+  const uint64_t doubled = observed > std::numeric_limits<uint64_t>::max() / 2
+      ? std::numeric_limits<uint64_t>::max() : observed * 2;
+  const uint64_t desired = std::clamp<uint64_t>(doubled, kMinimumRegion,
+                                                kMaximumRegion);
+  return static_cast<std::size_t>((desired + 4095U) & ~uint64_t{4095U});
+}
+
+std::vector<std::size_t> choose_adaptive_classes(const WorkloadModel& workload) {
+  std::map<std::size_t, uint64_t> counts;
+  for (const auto& [site, profile] : workload.sites) {
+    (void)site;
+    for (const auto& [size, count] : profile.size_dist.exact_counts) {
+      if (size > 0 && size <= 4096) counts[static_cast<std::size_t>(size)] += count;
+    }
+  }
+  if (counts.empty())
+    return {8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512,
+            768, 1024, 1536, 2048, 3072, 4096};
+
+  // Greedily add the breakpoint with the largest measured reduction in
+  // requested-byte slack. The final 4096 class preserves coverage for sizes
+  // not seen in the capture window.
+  std::vector<std::size_t> classes{4096};
+  while (classes.size() < 18) {
+    long double best_saving = 0.0L;
+    std::size_t best_upper = 0;
+    std::size_t best_split = 0;
+    for (std::size_t class_index = 0; class_index < classes.size(); ++class_index) {
+      const std::size_t lower = class_index == 0 ? 0 : classes[class_index - 1];
+      const std::size_t upper = classes[class_index];
+      uint64_t left_count = 0;
+      for (auto it = counts.upper_bound(lower); it != counts.end() && it->first < upper; ++it) {
+        left_count += it->second;
+        const long double saving = static_cast<long double>(left_count) *
+            static_cast<long double>(upper - it->first);
+        if (saving > best_saving) {
+          best_saving = saving;
+          best_upper = upper;
+          best_split = it->first;
+        }
+      }
+    }
+    if (best_split == 0) break;
+    const auto position = std::lower_bound(classes.begin(), classes.end(), best_upper);
+    classes.insert(position, best_split);
+  }
+  return classes;
+}
+
+} // namespace
 
 AllocationPolicy CandidateGenerator::make_baseline() {
   AllocationPolicy p;
@@ -45,6 +107,69 @@ AllocationPolicy CandidateGenerator::make_lifetime_grouped(
     p.arena_assignments.push_back({fv.site_hash, arena_id, 0.0});
   }
   return p;
+}
+
+AllocationPolicy CandidateGenerator::make_lifetime_grouped(
+    const WorkloadModel& workload) {
+  AllocationPolicy policy;
+  policy.name = "LifetimeGrouped";
+  policy.strategy = "LifetimeGrouped";
+  policy.description =
+      "Separates allocation-site cohorts only when observed lifetime means "
+      "have a four-fold gap; both cohorts retain individual free semantics.";
+
+  std::vector<std::pair<double, uint64_t>> lifetimes;
+  for (const auto& [site, profile] : workload.sites) {
+    if (profile.lifetime.sample_count > 0 && profile.lifetime.mean_ns > 0)
+      lifetimes.emplace_back(profile.lifetime.mean_ns, site);
+  }
+  std::sort(lifetimes.begin(), lifetimes.end());
+  std::size_t split = lifetimes.size();
+  double largest_gap = 4.0;
+  for (std::size_t i = 1; i < lifetimes.size(); ++i) {
+    const double ratio = lifetimes[i].first / lifetimes[i - 1].first;
+    if (ratio > largest_gap) {
+      largest_gap = ratio;
+      split = i;
+    }
+  }
+
+  const bool separate = split < lifetimes.size();
+  const uint32_t arena_count = separate ? 2U : 1U;
+  std::array<uint64_t, 2> peak_bytes{};
+  std::array<uint64_t, 2> peak_objects{};
+  std::unordered_map<uint64_t, uint32_t> group_by_site;
+  for (std::size_t i = 0; i < lifetimes.size(); ++i)
+    group_by_site[lifetimes[i].second] = separate && i >= split ? 2U : 1U;
+
+  for (const auto& [site, profile] : workload.sites) {
+    const uint32_t group = group_by_site.contains(site) ? group_by_site[site] : 1U;
+    peak_bytes[group - 1] += profile.peak_live_bytes;
+    peak_objects[group - 1] += profile.peak_concurrent_live;
+  }
+
+  for (uint32_t id = 1; id <= arena_count; ++id) {
+    PolicyArena arena;
+    arena.id = id;
+    arena.config.type = ArenaType::GeneralPurpose;
+    arena.config.label = separate
+        ? (id == 1 ? "short-lifetime-cohort" : "long-lifetime-cohort")
+        : "single-lifetime-cohort";
+    arena.config.initial_size = recommended_region_size(
+        peak_bytes[id - 1], peak_objects[id - 1]);
+    arena.rationale = separate
+        ? "Observed lifetime-gap group; retains per-object deallocation."
+        : "No measured lifetime separation; avoids empty extra arenas.";
+    policy.arenas.push_back(std::move(arena));
+  }
+
+  for (const auto& [site, profile] : workload.sites) {
+    (void)profile;
+    const auto group = group_by_site.find(site);
+    const uint32_t arena_id = group == group_by_site.end() ? 1U : group->second;
+    policy.arena_assignments.push_back({site, arena_id, separate ? 0.5 : 0.0});
+  }
+  return policy;
 }
 
 AllocationPolicy CandidateGenerator::make_compatibility_grouped(
@@ -112,6 +237,70 @@ AllocationPolicy CandidateGenerator::make_size_optimized(
   return p;
 }
 
+AllocationPolicy CandidateGenerator::make_adaptive_size_classes(
+    const WorkloadModel& workload) {
+  AllocationPolicy policy;
+  policy.name = "AdaptiveSizeClasses";
+  policy.strategy = "AdaptiveSizeClasses";
+  policy.description =
+      "Builds per-arena size classes by greedily splitting the observed exact "
+      "request histogram to reduce measured size slack.";
+  PolicyArena arena;
+  arena.id = 1;
+  arena.config.type = ArenaType::GeneralPurpose;
+  arena.config.label = "trace-adaptive-classes";
+  arena.config.size_classes = choose_adaptive_classes(workload);
+  uint64_t peak_live_bytes = 0;
+  uint64_t peak_live_objects = 0;
+  for (const auto& [site, profile] : workload.sites) {
+    (void)site;
+    peak_live_bytes += profile.peak_live_bytes;
+    peak_live_objects += profile.peak_concurrent_live;
+  }
+  arena.config.initial_size = recommended_region_size(peak_live_bytes,
+                                                      peak_live_objects);
+  arena.rationale = "Classes selected from exact captured request-size counts; replay validates the result.";
+  policy.arenas.push_back(std::move(arena));
+  policy.arena_assignments.reserve(workload.sites.size());
+  for (const auto& [site, profile] : workload.sites) {
+    (void)profile;
+    policy.arena_assignments.push_back({site, 1, 0.5});
+  }
+  return policy;
+}
+
+AllocationPolicy CandidateGenerator::make_site_specialized(
+    const WorkloadModel& workload) {
+  AllocationPolicy policy;
+  policy.name = "AllocationSiteSpecialized";
+  policy.strategy = "AllocationSiteSpecialized";
+  policy.description =
+      "Gives dedicated arenas only to hot, single-threaded sites with stable "
+      "observed request sizes; all other sites keep default routing.";
+
+  const uint64_t min_samples = std::max<uint64_t>(
+      32, workload.total_allocations / 100);
+  uint32_t next_arena_id = 1;
+  for (const uint64_t site : workload.sites_by_count) {
+    const auto* profile = workload.site(site);
+    if (!profile || profile->total_allocations < min_samples ||
+        profile->thread_count != 1 || profile->size_dist.cv > 0.10) continue;
+    PolicyArena arena;
+    arena.id = next_arena_id++;
+    arena.config.type = ArenaType::GeneralPurpose;
+    arena.config.label = "site-" + std::to_string(site);
+    arena.config.initial_size = recommended_region_size(
+        profile->peak_live_bytes, profile->peak_concurrent_live);
+    arena.rationale = "Dedicated arena for a hot, stable single-thread allocation site.";
+    policy.arenas.push_back(std::move(arena));
+    const double confidence = std::min(1.0,
+        static_cast<double>(profile->total_allocations) / 1000.0);
+    policy.arena_assignments.push_back({site, next_arena_id - 1, confidence});
+    if (policy.arenas.size() == 8) break;
+  }
+  return policy;
+}
+
 AllocationPolicy CandidateGenerator::make_thread_affinity(
     const std::vector<FeatureVector>& features)
 {
@@ -133,17 +322,24 @@ AllocationPolicy CandidateGenerator::make_thread_affinity(
 
 std::vector<AllocationPolicy> CandidateGenerator::generate_all(
     const std::vector<FeatureVector>& features,
-    const CompatibilityWeights& weights)
+    const CompatibilityWeights& weights,
+    const WorkloadModel* workload)
 {
   std::vector<AllocationPolicy> list;
   if (features.empty()) {
     list.push_back(make_baseline());
     return list;
   }
-  list.push_back(make_lifetime_grouped(features));
+  list.push_back(workload ? make_lifetime_grouped(*workload)
+                          : make_lifetime_grouped(features));
   list.push_back(make_compatibility_grouped(features, weights));
-  list.push_back(make_size_optimized(features));
+  list.push_back(workload ? make_adaptive_size_classes(*workload)
+                          : make_size_optimized(features));
   list.push_back(make_thread_affinity(features));
+  if (workload) {
+    auto site_specialized = make_site_specialized(*workload);
+    if (site_specialized.is_valid()) list.push_back(std::move(site_specialized));
+  }
   return list;
 }
 

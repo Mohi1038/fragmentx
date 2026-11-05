@@ -1,20 +1,25 @@
 /// @file allocation_router.cpp
 #include "allocation_router.hpp"
-#include <mutex>
+#include <algorithm>
 
 namespace fragmentx {
 namespace runtime {
 
 void AllocationRouter::load_policy(const AllocationPolicy& policy) {
-  auto p = std::make_shared<AllocationPolicy>(policy);
-  std::lock_guard<std::mutex> lk(policy_mutex_);
-  policy_ = std::move(p);
+  auto snapshot = std::make_shared<RoutingPolicy>();
+  snapshot->policy = policy;
+  snapshot->arena_by_site.reserve(policy.arena_assignments.size());
+  for (const auto& assignment : policy.arena_assignments)
+    snapshot->arena_by_site.try_emplace(assignment.site_hash, assignment.arena_id);
+  std::atomic_store_explicit(&policy_snapshot_,
+      std::shared_ptr<const RoutingPolicy>(std::move(snapshot)),
+      std::memory_order_release);
   policy_loaded_.store(true, std::memory_order_release);
 }
 
 void AllocationRouter::clear_policy() noexcept {
-  std::lock_guard<std::mutex> lk(policy_mutex_);
-  policy_.reset();
+  std::atomic_store_explicit(&policy_snapshot_,
+      std::shared_ptr<const RoutingPolicy>{}, std::memory_order_release);
   policy_loaded_.store(false, std::memory_order_release);
 }
 
@@ -59,12 +64,13 @@ RoutingDecision AllocationRouter::route(
 
   // Policy-based routing (highest priority).
   if (policy_loaded_.load(std::memory_order_acquire)) {
-    std::lock_guard<std::mutex> lk(policy_mutex_);
-    if (policy_) {
-      auto opt = policy_->arena_for_site(site_hash);
-      if (opt.has_value()) {
-        d.arena_id = *opt;
-        for (const auto& arena : policy_->arenas) {
+    const auto snapshot = std::atomic_load_explicit(
+        &policy_snapshot_, std::memory_order_acquire);
+    if (snapshot) {
+      const auto assignment = snapshot->arena_by_site.find(site_hash);
+      if (assignment != snapshot->arena_by_site.end()) {
+        d.arena_id = assignment->second;
+        for (const auto& arena : snapshot->policy.arenas) {
           if (arena.id != d.arena_id) continue;
           if (arena.config.type == ArenaType::FixedPool &&
               arena.config.object_size >= size && arena.config.object_size > 0) {
@@ -75,18 +81,41 @@ RoutingDecision AllocationRouter::route(
                      arena.config.object_size < size) {
             d.arena_id = default_arena_id_;
           }
+          if (d.arena_id == arena.id && !arena.config.size_classes.empty()) {
+            const auto bucket = std::lower_bound(arena.config.size_classes.begin(),
+                arena.config.size_classes.end(), size);
+            if (bucket != arena.config.size_classes.end()) {
+              d.size_class_idx = static_cast<uint32_t>(
+                  bucket - arena.config.size_classes.begin());
+              d.rounded_size = *bucket;
+            }
+          }
           break;
         }
       }
-      for (const auto& override : policy_->size_class_overrides) {
+      for (const auto& override : snapshot->policy.size_class_overrides) {
         if (size >= override.min_size && size <= override.max_size) {
           d.arena_id = override.target_arena_id;
           d.rounded_size = override.target_class;
           d.size_class_idx = SizeClassManager::class_index(override.target_class);
+          const auto target_arena = std::find_if(snapshot->policy.arenas.begin(),
+              snapshot->policy.arenas.end(), [&](const PolicyArena& arena) {
+                return arena.id == override.target_arena_id;
+              });
+          if (target_arena != snapshot->policy.arenas.end() &&
+              !target_arena->config.size_classes.empty()) {
+            const auto bucket = std::lower_bound(
+                target_arena->config.size_classes.begin(),
+                target_arena->config.size_classes.end(), override.target_class);
+            if (bucket != target_arena->config.size_classes.end() &&
+                *bucket == override.target_class)
+              d.size_class_idx = static_cast<uint32_t>(
+                  bucket - target_arena->config.size_classes.begin());
+          }
           return d;
         }
       }
-      if (opt.has_value()) return d;
+      if (assignment != snapshot->arena_by_site.end()) return d;
     }
   }
 
