@@ -1,0 +1,8 @@
+macOS doctor trace parser result: accepted
+Total Allocations:          6
+Total Deallocations:        0
+Live At End:                6
+Total Requested Memory:     0.0164223 MB
+Distinct Allocation Sites:  1
+Active Threads:             1
+Aggregate Internal Waste: 0.44% (0.00 MB)

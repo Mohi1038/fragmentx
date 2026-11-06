@@ -1,0 +1,8 @@
+Linux multithread trace parser result: accepted
+Total Allocations:          8758
+Total Deallocations:        8364
+Live At End:                10
+Total Requested Memory:     3.40036 MB
+Distinct Allocation Sites:  10
+Active Threads:             5
+Aggregate Internal Waste: 16.18% (0.66 MB)
