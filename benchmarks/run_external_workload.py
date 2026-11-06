@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Run isolated, repeated external-application allocator comparisons.
+
+Supported targets are the SQLite CLI and Git pack-objects. One worker process
+executes exactly one target process so RUSAGE_CHILDREN describes that target's
+CPU time and peak RSS rather than a cumulative suite maximum.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import platform
+import resource
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def sha256(path: pathlib.Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def version(executable: pathlib.Path, app: str) -> str:
+    command = [str(executable), "--version"] if app == "git-pack" else [str(executable), "--version"]
+    run = subprocess.run(command, text=True, capture_output=True, check=False)
+    return (run.stdout or run.stderr).splitlines()[0] if run.returncode == 0 else f"exit={run.returncode}"
+
+
+def command_for(args: argparse.Namespace, database: pathlib.Path | None) -> list[str]:
+    if args.app == "sqlite":
+        assert database is not None
+        return [str(args.executable), "-batch", str(database)]
+    return [str(args.executable), "-C", str(args.repository), "pack-objects",
+            "--stdout", f"--threads={args.git_threads}"]
+
+
+def worker(args: argparse.Namespace) -> int:
+    output_file = pathlib.Path(args.worker_output)
+    database = output_file.with_suffix(".sqlite") if args.app == "sqlite" else None
+    if database is not None:
+        database.unlink(missing_ok=True)
+    command = command_for(args, database)
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
+    start = time.perf_counter_ns()
+    with args.input.open("rb") as stdin_stream:
+        if args.app == "sqlite":
+            run = subprocess.run(command, stdin=stdin_stream, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, check=False)
+            out_bytes = run.stdout
+            stderr = run.stderr
+            output_digest = hashlib.sha256(out_bytes).hexdigest()
+            output_size = len(out_bytes)
+        else:
+            with tempfile.TemporaryFile() as packed:
+                run = subprocess.run(command, stdin=stdin_stream, stdout=packed,
+                                     stderr=subprocess.PIPE, check=False)
+                packed.seek(0)
+                output_hash = hashlib.sha256()
+                output_size = 0
+                for chunk in iter(lambda: packed.read(1024 * 1024), b""):
+                    output_size += len(chunk)
+                    output_hash.update(chunk)
+                output_digest = output_hash.hexdigest()
+            stderr = run.stderr
+    elapsed = time.perf_counter_ns() - start
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    max_rss = int(after.ru_maxrss * (1 if platform.system() == "Darwin" else 1024))
+    record = {
+        "app": args.app,
+        "backend": args.backend,
+        "repetition": args.repetition,
+        "command": command,
+        "exit_code": run.returncode,
+        "elapsed_ns_measured": elapsed,
+        "child_user_cpu_ns_measured": int((after.ru_utime - before.ru_utime) * 1e9),
+        "child_system_cpu_ns_measured": int((after.ru_stime - before.ru_stime) * 1e9),
+        "peak_rss_bytes_measured": max_rss,
+        "work_units_derived": args.work_units,
+        "work_units_per_second_derived": args.work_units / (elapsed / 1e9) if elapsed else 0.0,
+        "stdout_bytes_measured": output_size,
+        "stdout_sha256": output_digest,
+        "stderr": stderr.decode(errors="replace"),
+        "input_sha256": sha256(args.input),
+    }
+    if database is not None and database.exists():
+        record["database_bytes_measured"] = database.stat().st_size
+        record["database_sha256"] = sha256(database)
+        database.unlink()
+    output_file.write_text(json.dumps(record, indent=2) + "\n")
+    return run.returncode
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--app", choices=("sqlite", "git-pack"), required=True)
+    parser.add_argument("--executable", type=pathlib.Path, required=True)
+    parser.add_argument("--input", type=pathlib.Path, required=True,
+                        help="SQL script for SQLite or fixed object-ID list for Git")
+    parser.add_argument("--repository", type=pathlib.Path,
+                        help="Git repository used by git-pack")
+    parser.add_argument("--git-threads", type=int, default=4)
+    parser.add_argument("--output-dir", type=pathlib.Path, required=True)
+    parser.add_argument("--backends", default="system")
+    parser.add_argument("--allocator-library", action="append", default=[],
+                        help="backend=/absolute/path/to/allocator shared library")
+    parser.add_argument("--repetitions", type=int, default=5)
+    parser.add_argument("--worker-output", help=argparse.SUPPRESS)
+    parser.add_argument("--backend", help=argparse.SUPPRESS)
+    parser.add_argument("--repetition", type=int, default=0, help=argparse.SUPPRESS)
+    parser.add_argument("--work-units", type=int, default=0, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    args.executable = args.executable.resolve()
+    args.input = args.input.resolve()
+    if args.repository:
+        args.repository = args.repository.resolve()
+    if not args.executable.is_file() or not args.input.is_file():
+        parser.error("executable and input must exist")
+    if args.app == "git-pack" and not args.repository:
+        parser.error("--repository is required for git-pack")
+    if args.worker_output:
+        return worker(args)
+
+    libs = {}
+    for assignment in args.allocator_library:
+        name, separator, value = assignment.partition("=")
+        path = pathlib.Path(value).resolve()
+        if not separator or name in ("", "system") or not path.is_file():
+            parser.error(f"invalid allocator mapping: {assignment}")
+        libs[name] = path
+    backends = args.backends.split(",")
+    if any(name != "system" and name not in libs for name in backends):
+        parser.error("each non-system backend needs a matching --allocator-library mapping")
+
+    output = args.output_dir.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    metadata = {
+        "timestamp": dt.datetime.now().astimezone().isoformat(),
+        "host": platform.platform(), "machine": platform.machine(),
+        "logical_cpus": os.cpu_count(), "python": sys.version,
+        "source_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "source_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()),
+        "runner_argv": sys.argv,
+        "app": args.app, "application_version": version(args.executable, args.app),
+        "application_path": str(args.executable), "application_sha256": sha256(args.executable),
+        "input_path": str(args.input), "input_sha256": sha256(args.input),
+        "input_bytes": args.input.stat().st_size,
+        "work_units": (20000 + 6666 + 1818) if args.app == "sqlite" else
+                      sum(1 for line in args.input.open("rb") if line.strip()),
+        "work_unit_definition": "SQLite inserted + updated + deleted rows (derived from fixed SQL input)" if args.app == "sqlite" else
+                                "object-ID lines in fixed git-rev-list input (derived)",
+        "repository": str(args.repository) if args.repository else None,
+        "git_threads": args.git_threads if args.app == "git-pack" else None,
+        "backends": backends, "repetitions": args.repetitions,
+        "allocator_libraries": {name: {"path": str(path), "sha256": sha256(path)}
+                                for name, path in libs.items()},
+        "time_scope": "one application process; includes its file I/O and process startup",
+        "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
+        "allocator_scope": "only system malloc or the named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocator; FragmentX is not a process allocator backend",
+    }
+    (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    rows = []
+    for repetition in range(1, args.repetitions + 1):
+        order = backends[(repetition - 1) % len(backends):] + backends[:(repetition - 1) % len(backends)]
+        for backend in order:
+            stem = f"{args.app}-r{repetition}-{backend}"
+            result_path = output / f"{stem}.json"
+            worker_args = [sys.executable, str(pathlib.Path(__file__).resolve()),
+                           "--app", args.app, "--executable", str(args.executable),
+                           "--input", str(args.input), "--output-dir", str(output),
+                           "--worker-output", str(result_path), "--backend", backend,
+                           "--repetition", str(repetition),
+                           "--work-units", str(metadata["work_units"])]
+            if args.repository:
+                worker_args += ["--repository", str(args.repository)]
+            if args.app == "git-pack":
+                worker_args += ["--git-threads", str(args.git_threads)]
+            env = os.environ.copy()
+            env.pop("LD_PRELOAD", None)
+            env.pop("DYLD_INSERT_LIBRARIES", None)
+            if backend != "system":
+                variable = "DYLD_INSERT_LIBRARIES" if platform.system() == "Darwin" else "LD_PRELOAD"
+                env[variable] = str(libs[backend])
+            status = subprocess.run(worker_args, env=env, check=False).returncode
+            if status != 0:
+                raise SystemExit(f"{backend} {args.app} repetition {repetition} failed with status {status}")
+            rows.append(json.loads(result_path.read_text()))
+    (output / "results.json").write_text(json.dumps(rows, indent=2) + "\n")
+    consistency = {}
+    for repetition in range(1, args.repetitions + 1):
+        group = [row for row in rows if row["repetition"] == repetition]
+        consistency[str(repetition)] = {
+            "stdout_bytes_identical": len({row["stdout_bytes_measured"] for row in group}) == 1,
+            "stdout_hashes_identical": len({row["stdout_sha256"] for row in group}) == 1,
+        }
+        if args.app == "sqlite":
+            consistency[str(repetition)]["database_bytes_identical"] = len(
+                {row.get("database_bytes_measured") for row in group}) == 1
+            consistency[str(repetition)]["database_hashes_identical"] = len(
+                {row.get("database_sha256") for row in group}) == 1
+    (output / "output-consistency.json").write_text(json.dumps(consistency, indent=2) + "\n")
+    print(f"raw application results: {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

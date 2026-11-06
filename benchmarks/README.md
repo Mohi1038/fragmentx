@@ -103,3 +103,53 @@ fragmentation, and process peak RSS for the selected run. They do not establish
 application-level wins or external fragmentation. Use representative captured
 traces, collect repeated native runs, and also benchmark the original
 application end to end before publishing performance claims.
+
+## External application measurements
+
+`run_external_workload.py` compares an unmodified SQLite CLI workload and Git
+`pack-objects` in fresh child processes. Its JSON separates directly measured
+wall time, child CPU time, peak RSS, stdout/database sizes and hashes from the
+derived workload-unit rate. Each process is isolated so `getrusage` peak RSS
+belongs to that target. The script does **not** claim to run an application
+under FragmentX: process interposition captures allocations but does not
+replace the process allocator, and `fragmentx run --policy` rejects this
+unsupported operation.
+
+Example Linux run with the SQLite and Git applications and alternative
+allocators installed:
+
+```sh
+python3 benchmarks/run_external_workload.py \
+  --app sqlite --executable /usr/bin/sqlite3 \
+  --input benchmarks/workloads/sqlite_mixed_lifetimes.sql \
+  --output-dir benchmarks/results/sqlite-linux \
+  --backends system,jemalloc,mimalloc --repetitions 5 \
+  --allocator-library jemalloc=/path/to/libjemalloc.so \
+  --allocator-library mimalloc=/path/to/libmimalloc.so
+
+git rev-list --objects <fixed-source-revision> > /tmp/fx-objects.txt
+python3 benchmarks/run_external_workload.py \
+  --app git-pack --executable /usr/bin/git --repository "$PWD" \
+  --input /tmp/fx-objects.txt --git-threads 4 \
+  --output-dir benchmarks/results/git-pack-linux \
+  --backends system,jemalloc,mimalloc --repetitions 5 \
+  --allocator-library jemalloc=/path/to/libjemalloc.so \
+  --allocator-library mimalloc=/path/to/libmimalloc.so
+```
+
+Capture on Linux uses the exact same application input. The replay command
+validates framing, address reuse, realloc transitions, alignment, failed
+allocations, unmatched frees and capture loss before accepting a trace. Its
+result is an ordered serial replay; even a Git trace with worker thread IDs is
+not concurrent replay evidence.
+
+```sh
+build/src/cli/fragmentx capture --output git-pack.fxtrace -- \
+  /usr/bin/git -C "$PWD" pack-objects --stdout --threads=4 \
+  < /tmp/fx-objects.txt > /dev/null
+build/src/cli/fragmentx benchmark git-pack.fxtrace --runs 5
+```
+
+On macOS, system-allocator runs are possible where the CLI is available.
+`DYLD_INSERT_LIBRARIES` may be blocked by SIP or hardened runtime; failed or
+empty captures are retained as failures, never promoted as valid traces.
