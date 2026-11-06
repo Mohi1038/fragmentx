@@ -1,0 +1,92 @@
+{
+  "timestamp_local": "2026-11-06T19:09:44.928109+05:30",
+  "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "system": "Darwin",
+  "release": "25.5.0",
+  "machine": "arm64",
+  "python": "3.14.2 (main, Dec  5 2025, 16:49:16) [Clang 17.0.0 (clang-1700.4.4.1)]",
+  "executable": "/Users/mohi1038/fragmentx/build_macos07/benchmarks/fragmentx_benchmarks",
+  "executable_sha256": "0c2b61c1116c5c962d4c5234c86731c2cf52f95f122856c34d92b9cac4c44e66",
+  "filter": "benchmark_metadata_(insert/.*|take/.*|remove/.*|insert_take/.*|lookup/.*)|benchmark_fragmentx_allocator/16/.*",
+  "min_time": "0.25s",
+  "fresh_processes": 5,
+  "git_revision": "0d0706e880d7e1a9633285e5148b63c26b5b2ee3",
+  "git_dirty": true,
+  "runs": [
+    {
+      "index": 1,
+      "command": [
+        "/Users/mohi1038/fragmentx/build_macos07/benchmarks/fragmentx_benchmarks",
+        "--benchmark_filter=benchmark_metadata_(insert/.*|take/.*|remove/.*|insert_take/.*|lookup/.*)|benchmark_fragmentx_allocator/16/.*",
+        "--benchmark_min_time=0.25s",
+        "--benchmark_repetitions=1",
+        "--benchmark_format=json",
+        "--benchmark_out=/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.9/after-metadata-processes-macos/run-01.json",
+        "--benchmark_out_format=json"
+      ],
+      "exit_code": 0,
+      "result_file": "run-01.json",
+      "stdout_file": "run-01.stdout.txt"
+    },
+    {
+      "index": 2,
+      "command": [
+        "/Users/mohi1038/fragmentx/build_macos07/benchmarks/fragmentx_benchmarks",
+        "--benchmark_filter=benchmark_metadata_(insert/.*|take/.*|remove/.*|insert_take/.*|lookup/.*)|benchmark_fragmentx_allocator/16/.*",
+        "--benchmark_min_time=0.25s",
+        "--benchmark_repetitions=1",
+        "--benchmark_format=json",
+        "--benchmark_out=/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.9/after-metadata-processes-macos/run-02.json",
+        "--benchmark_out_format=json"
+      ],
+      "exit_code": 0,
+      "result_file": "run-02.json",
+      "stdout_file": "run-02.stdout.txt"
+    },
+    {
+      "index": 3,
+      "command": [
+        "/Users/mohi1038/fragmentx/build_macos07/benchmarks/fragmentx_benchmarks",
+        "--benchmark_filter=benchmark_metadata_(insert/.*|take/.*|remove/.*|insert_take/.*|lookup/.*)|benchmark_fragmentx_allocator/16/.*",
+        "--benchmark_min_time=0.25s",
+        "--benchmark_repetitions=1",
+        "--benchmark_format=json",
+        "--benchmark_out=/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.9/after-metadata-processes-macos/run-03.json",
+        "--benchmark_out_format=json"
+      ],
+      "exit_code": 0,
+      "result_file": "run-03.json",
+      "stdout_file": "run-03.stdout.txt"
+    },
+    {
+      "index": 4,
+      "command": [
+        "/Users/mohi1038/fragmentx/build_macos07/benchmarks/fragmentx_benchmarks",
+        "--benchmark_filter=benchmark_metadata_(insert/.*|take/.*|remove/.*|insert_take/.*|lookup/.*)|benchmark_fragmentx_allocator/16/.*",
+        "--benchmark_min_time=0.25s",
+        "--benchmark_repetitions=1",
+        "--benchmark_format=json",
+        "--benchmark_out=/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.9/after-metadata-processes-macos/run-04.json",
+        "--benchmark_out_format=json"
+      ],
+      "exit_code": 0,
+      "result_file": "run-04.json",
+      "stdout_file": "run-04.stdout.txt"
+    },
+    {
+      "index": 5,
+      "command": [
+        "/Users/mohi1038/fragmentx/build_macos07/benchmarks/fragmentx_benchmarks",
+        "--benchmark_filter=benchmark_metadata_(insert/.*|take/.*|remove/.*|insert_take/.*|lookup/.*)|benchmark_fragmentx_allocator/16/.*",
+        "--benchmark_min_time=0.25s",
+        "--benchmark_repetitions=1",
+        "--benchmark_format=json",
+        "--benchmark_out=/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.9/after-metadata-processes-macos/run-05.json",
+        "--benchmark_out_format=json"
+      ],
+      "exit_code": 0,
+      "result_file": "run-05.json",
+      "stdout_file": "run-05.stdout.txt"
+    }
+  ]
+}
