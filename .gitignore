@@ -26,6 +26,13 @@ benchmarks/results/*/
 !benchmarks/results/fragmentx-0.7/
 !benchmarks/results/fragmentx-0.7/**
 !benchmarks/results/fragmentx-0.7/*.fxtrace
+benchmarks/results/fragmentx-0.7/linux-container-glibc/
+benchmarks/results/fragmentx-0.7/linux-container-glibc-run.log
+benchmarks/results/fragmentx-0.7/linux-container-jemalloc/
+benchmarks/results/fragmentx-0.7/linux-container-jemalloc-run.log
+benchmarks/results/fragmentx-0.7/linux-container-mimalloc/
+benchmarks/results/fragmentx-0.7/linux-container-mimalloc-run.log
+benchmarks/results/fragmentx-0.7/smoke-*/
 
 # ─── IDE and editor ──────────────────────────────────────────────────────────
 .vscode/
