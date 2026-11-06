@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <fstream>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -20,10 +21,12 @@
 
 #if defined(__APPLE__)
 #include <malloc/malloc.h>
+#include <mach/mach.h>
 #include <sys/resource.h>
 #elif defined(__linux__)
 #include <malloc.h>
 #include <sys/resource.h>
+#include <unistd.h>
 #endif
 
 namespace {
@@ -71,6 +74,24 @@ uint64_t peak_rss_bytes() {
 #else
   return static_cast<uint64_t>(usage.ru_maxrss) * 1024ULL;
 #endif
+#else
+  return 0;
+#endif
+}
+uint64_t current_rss_bytes() {
+#if defined(__APPLE__)
+  mach_task_basic_info_data_t info{};
+  mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+  if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO,
+      reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS) return 0;
+  return static_cast<uint64_t>(info.resident_size);
+#elif defined(__linux__)
+  std::ifstream statm("/proc/self/statm");
+  uint64_t virtual_pages = 0, resident_pages = 0;
+  if (!(statm >> virtual_pages >> resident_pages)) return 0;
+  (void)virtual_pages;
+  const long page_size = ::sysconf(_SC_PAGESIZE);
+  return page_size > 0 ? resident_pages * static_cast<uint64_t>(page_size) : 0;
 #else
   return 0;
 #endif
@@ -302,6 +323,10 @@ int run(int argc, char** argv) {
   const uint64_t free_p99 = quantile(merged.free_ns, .99);
   fragmentx::AllocatorStatistics stats{};
   if (allocator) stats = allocator->statistics();
+  const uint64_t rss_before_allocator_destroy = current_rss_bytes();
+  const uint64_t mapped_bytes_unmapped_at_destroy = allocator ? stats.region_bytes_total : 0;
+  allocator.reset();
+  const uint64_t rss_after_allocator_destroy = current_rss_bytes();
   const uint64_t requested_sum = totals.requested_total.load();
   const uint64_t usable_sum = totals.usable_total.load();
   // Per-request usable sizes were sampled directly at allocation time for libc.
@@ -316,10 +341,14 @@ int run(int argc, char** argv) {
     << ",\"peak_live_requested_bytes\":" << totals.peak_live.load()
     << ",\"peak_live_reserved_bytes_derived\":" << totals.peak_reserved.load()
     << ",\"peak_rss_bytes_measured\":" << peak_rss_bytes()
+    << ",\"current_rss_before_allocator_destroy_bytes_measured\":" << (use_fragmentx ? std::to_string(rss_before_allocator_destroy) : "null")
+    << ",\"current_rss_after_allocator_destroy_bytes_measured\":" << (use_fragmentx ? std::to_string(rss_after_allocator_destroy) : "null")
+    << ",\"rss_drop_during_allocator_destroy_bytes_measured\":" << (use_fragmentx ? std::to_string(rss_before_allocator_destroy > rss_after_allocator_destroy ? rss_before_allocator_destroy-rss_after_allocator_destroy : 0) : "null")
     << ",\"fragmentx_policy_enabled\":" << (policy_enabled ? "true" : "false")
     << ",\"fragmentx_live_requested_bytes\":" << stats.live_bytes
     << ",\"fragmentx_live_reserved_bytes\":" << stats.reserved_bytes
     << ",\"fragmentx_region_reserved_bytes\":" << stats.region_bytes_total
+    << ",\"fragmentx_region_mapped_bytes_unmapped_at_destroy\":" << (use_fragmentx ? std::to_string(mapped_bytes_unmapped_at_destroy) : "null")
     << ",\"fragmentx_region_committed_bytes\":" << stats.region_bytes_committed
     << ",\"fragmentx_metadata_bytes_reported\":" << stats.metadata_bytes
     << ",\"fragmentx_free_list_bytes_reported\":null"
