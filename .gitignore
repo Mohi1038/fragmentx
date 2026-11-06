@@ -23,6 +23,9 @@ compile_commands.json
 benchmarks/results/*/
 !benchmarks/results/fragmentx-0.6/
 !benchmarks/results/fragmentx-0.6/**
+!benchmarks/results/fragmentx-0.7/
+!benchmarks/results/fragmentx-0.7/**
+!benchmarks/results/fragmentx-0.7/*.fxtrace
 
 # ─── IDE and editor ──────────────────────────────────────────────────────────
 .vscode/
