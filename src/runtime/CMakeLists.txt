@@ -27,3 +27,30 @@ target_link_libraries(fragmentx_runtime
 set_target_properties(fragmentx_runtime PROPERTIES
   POSITION_INDEPENDENT_CODE ON
 )
+
+# Native allocator replacement library (preloaded into target applications)
+add_library(fragmentx_malloc SHARED
+  malloc_replacement.cpp
+)
+
+target_include_directories(fragmentx_malloc
+  PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_BINARY_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+target_link_libraries(fragmentx_malloc
+  PRIVATE
+    fragmentx_runtime
+    fragmentx_compile_options
+    Threads::Threads
+    ${CMAKE_DL_LIBS}
+)
+
+set_target_properties(fragmentx_malloc PROPERTIES
+  OUTPUT_NAME "fragmentx_malloc"
+  VERSION ${PROJECT_VERSION}
+  SOVERSION 0
+  POSITION_INDEPENDENT_CODE ON
+)

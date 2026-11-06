@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(
   FragmentX
-  VERSION 0.10.0
+  VERSION 0.11.0
   DESCRIPTION "Adaptive Memory Allocation and Heap Optimization for C/C++"
   HOMEPAGE_URL "https://github.com/fragmentx/fragmentx"
   LANGUAGES CXX
@@ -159,6 +159,7 @@ if(FRAGMENTX_INSTALL)
       fragmentx_capture
       fragmentx_analysis
       fragmentx_optimizer
+      fragmentx_malloc
       fragmentx_compile_options
     EXPORT FragmentXTargets
     LIBRARY  DESTINATION ${CMAKE_INSTALL_LIBDIR}
