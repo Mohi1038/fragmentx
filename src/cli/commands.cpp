@@ -511,17 +511,20 @@ int cmd_capture(int argc, char** argv) {
 
 int cmd_run(int argc, char** argv) {
   if (argc < 1) {
-    std::cerr << "Usage: fragmentx run --policy <policy.json> -- <command> [args...]\n";
+    std::cerr << "Usage: fragmentx run [--policy <policy.json>] [--summary] -- <command> [args...]\n";
     return 2;
   }
 
   std::string policy_file;
+  bool summary_requested = false;
   int cmd_start = -1;
 
   for (int i = 0; i < argc; ++i) {
     std::string arg = argv[i];
     if (arg == "--policy" && i + 1 < argc) {
       policy_file = argv[++i];
+    } else if (arg == "--summary") {
+      summary_requested = true;
     } else if (arg == "--") {
       cmd_start = i + 1;
       break;
@@ -533,19 +536,120 @@ int cmd_run(int argc, char** argv) {
     return 2;
   }
 
-  if (policy_file.empty()) {
-    std::cerr << "Error: --policy is required.\n";
-    return 2;
+  std::string canonical_policy_path;
+  if (!policy_file.empty()) {
+    std::error_code ec;
+    if (!std::filesystem::exists(policy_file, ec)) {
+      std::cerr << "FragmentX cannot apply a policy: file not found: " << policy_file << "\n";
+      return 3;
+    }
+    auto pol = PolicyLoader::load(policy_file);
+    if (!pol) {
+      std::cerr << "FragmentX cannot apply a policy: invalid policy file '" << policy_file
+                << "': " << PolicyLoader::last_error() << "\n";
+      return 3;
+    }
+    canonical_policy_path = std::filesystem::absolute(policy_file, ec).string();
   }
 
-  // The current interposition library records libc allocation calls; it does
-  // not replace the target process allocator. Executing the command here
-  // would silently ignore the policy and falsely imply it was applied.
-  std::cerr << "FragmentX cannot apply a policy to an arbitrary process yet. "
-               "Process interposition currently captures allocations only; "
-               "no target process was launched. Link the application to the "
-               "FragmentX Allocator API for in-process allocation.\n";
+#if (defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)) && defined(FRAGMENTX_MALLOC_PATH)
+#  if defined(FRAGMENTX_PLATFORM_LINUX)
+  const char* preload_variable = "LD_PRELOAD";
+#  else
+  const char* preload_variable = "DYLD_INSERT_LIBRARIES";
+#  endif
+
+  std::string malloc_path = FRAGMENTX_MALLOC_PATH;
+  if (::access(malloc_path.c_str(), R_OK) != 0) {
+    char executable[PATH_MAX]{};
+#  if defined(FRAGMENTX_PLATFORM_LINUX)
+    const ssize_t length = ::readlink("/proc/self/exe", executable, sizeof(executable) - 1);
+    if (length > 0) executable[length] = '\0';
+#  else
+    uint32_t length = static_cast<uint32_t>(sizeof(executable));
+    if (_NSGetExecutablePath(executable, &length) != 0) executable[0] = '\0';
+#  endif
+    std::string executable_path = executable;
+    const std::size_t slash = executable_path.find_last_of('/');
+    if (slash != std::string::npos) {
+#  if defined(FRAGMENTX_PLATFORM_LINUX)
+      malloc_path = executable_path.substr(0, slash) + "/../lib/libfragmentx_malloc.so";
+      if (::access(malloc_path.c_str(), R_OK) != 0) {
+        malloc_path = executable_path.substr(0, slash) + "/libfragmentx_malloc.so";
+      }
+#  else
+      malloc_path = executable_path.substr(0, slash) + "/../lib/libfragmentx_malloc.dylib";
+      if (::access(malloc_path.c_str(), R_OK) != 0) {
+        malloc_path = executable_path.substr(0, slash) + "/libfragmentx_malloc.dylib";
+      }
+#  endif
+    }
+  }
+
+  if (::access(malloc_path.c_str(), R_OK) != 0) {
+    std::cerr << "FragmentX native allocator library was not found at " << malloc_path << "\n";
+    return 3;
+  }
+
+  const char* existing_preload = std::getenv(preload_variable);
+  std::string preload = malloc_path;
+  if (existing_preload && *existing_preload) {
+    preload += ":";
+    preload += existing_preload;
+  }
+
+  if (::setenv(preload_variable, preload.c_str(), 1) != 0) {
+    std::perror("Unable to set preload variable");
+    return 1;
+  }
+
+  if (!canonical_policy_path.empty()) {
+    if (::setenv("FRAGMENTX_POLICY", canonical_policy_path.c_str(), 1) != 0) {
+      std::perror("Unable to set FRAGMENTX_POLICY");
+      return 1;
+    }
+  } else {
+    ::unsetenv("FRAGMENTX_POLICY");
+  }
+
+  if (summary_requested) {
+    ::setenv("FRAGMENTX_SUMMARY", "1", 1);
+  } else {
+    ::unsetenv("FRAGMENTX_SUMMARY");
+  }
+
+  const pid_t pid = ::fork();
+  if (pid == 0) {
+    ::execvp(argv[cmd_start], &argv[cmd_start]);
+    std::perror("execvp failed");
+    _exit(errno == ENOENT ? 127 : 126);
+  }
+
+  const int fork_error = errno;
+  ::unsetenv(preload_variable);
+  ::unsetenv("FRAGMENTX_POLICY");
+  ::unsetenv("FRAGMENTX_SUMMARY");
+
+  if (pid < 0) {
+    errno = fork_error;
+    std::perror("fork failed");
+    return 1;
+  }
+
+  int status = 0;
+  while (::waitpid(pid, &status, 0) < 0) {
+    if (errno == EINTR) continue;
+    std::perror("waitpid failed");
+    return 1;
+  }
+
+  if (WIFEXITED(status)) return WEXITSTATUS(status);
+  if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);
+  return 1;
+#else
+  std::cerr << "This platform has no native allocator replacement backend in this build.\n";
   return 3;
+#endif
 }
 
 } // namespace cli

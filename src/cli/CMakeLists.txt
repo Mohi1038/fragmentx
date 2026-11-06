@@ -31,6 +31,13 @@ if(TARGET fragmentx_interpose)
   )
 endif()
 
+if(TARGET fragmentx_malloc)
+  add_dependencies(fragmentx fragmentx_malloc)
+  target_compile_definitions(fragmentx PRIVATE
+    FRAGMENTX_MALLOC_PATH=\"$<TARGET_FILE:fragmentx_malloc>\"
+  )
+endif()
+
 # On Linux, link dl for dlsym in interposition and symbol resolution.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_link_libraries(fragmentx PRIVATE ${CMAKE_DL_LIBS})

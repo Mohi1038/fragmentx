@@ -21,7 +21,7 @@ Commands:
   optimize <trace.fxtrace> [options]    Run APM optimizer to synthesize an allocation policy
   benchmark <trace.fxtrace> [options]   Replay workload trace to evaluate policy performance
   compare  --baseline <b> --candidate <c> <trace>  Side-by-side comparison of two policies
-  run      --policy <policy.json> -- <cmd>         Reject unsupported process-wide allocator replacement
+  run      [--policy <p.json>] [--summary] -- <cmd> Run application with FragmentX allocator
   policy inspect <policy.json>          Inspect an existing policy's arena assignments
   version                               Print version information
   help                                  Show this help message
