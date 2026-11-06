@@ -49,6 +49,14 @@ benchmarks/results/fragmentx-0.7/linux-container-mimalloc-rss/
 benchmarks/results/fragmentx-0.7/linux-container-mimalloc-rss-run.log
 benchmarks/results/fragmentx-0.7/macos-native-rss/
 benchmarks/results/fragmentx-0.7/macos-native-rss-run.log
+benchmarks/results/fragmentx-0.7/linux-container-glibc-realistic/
+benchmarks/results/fragmentx-0.7/linux-container-glibc-realistic-run.log
+benchmarks/results/fragmentx-0.7/linux-container-jemalloc-realistic/
+benchmarks/results/fragmentx-0.7/linux-container-jemalloc-realistic-run.log
+benchmarks/results/fragmentx-0.7/linux-container-mimalloc-realistic/
+benchmarks/results/fragmentx-0.7/linux-container-mimalloc-realistic-run.log
+benchmarks/results/fragmentx-0.7/macos-native-realistic/
+benchmarks/results/fragmentx-0.7/macos-native-realistic-run.log
 
 # ─── IDE and editor ──────────────────────────────────────────────────────────
 .vscode/
