@@ -1,0 +1,151 @@
+--------------------------------------------------------------------------------------------------------------------------
+Benchmark                                                                Time             CPU   Iterations UserCounters...
+--------------------------------------------------------------------------------------------------------------------------
+benchmark_fragmentx_allocator/16/real_time/threads:1_mean             28.8 ns         28.6 ns            5 bytes_per_second=530.279Mi/s items_per_second=34.7524M/s
+benchmark_fragmentx_allocator/16/real_time/threads:1_median           28.3 ns         28.3 ns            5 bytes_per_second=538.877Mi/s items_per_second=35.3159M/s
+benchmark_fragmentx_allocator/16/real_time/threads:1_stddev           1.07 ns        0.663 ns            5 bytes_per_second=18.8359Mi/s items_per_second=1.23443M/s
+benchmark_fragmentx_allocator/16/real_time/threads:1_cv               3.73 %          2.32 %             5 bytes_per_second=3.55% items_per_second=3.55%
+benchmark_fragmentx_allocator/16/real_time/threads:2_mean             28.6 ns         28.6 ns            5 bytes_per_second=533.381Mi/s items_per_second=34.9556M/s
+benchmark_fragmentx_allocator/16/real_time/threads:2_median           28.6 ns         28.6 ns            5 bytes_per_second=533.442Mi/s items_per_second=34.9597M/s
+benchmark_fragmentx_allocator/16/real_time/threads:2_stddev          0.009 ns        0.010 ns            5 bytes_per_second=177.493Ki/s items_per_second=11.3595k/s
+benchmark_fragmentx_allocator/16/real_time/threads:2_cv               0.03 %          0.03 %             5 bytes_per_second=0.03% items_per_second=0.03%
+benchmark_fragmentx_allocator/16/real_time/threads:4_mean             31.2 ns         31.2 ns            5 bytes_per_second=488.886Mi/s items_per_second=32.0396M/s
+benchmark_fragmentx_allocator/16/real_time/threads:4_median           31.3 ns         31.2 ns            5 bytes_per_second=487.878Mi/s items_per_second=31.9736M/s
+benchmark_fragmentx_allocator/16/real_time/threads:4_stddev          0.253 ns        0.244 ns            5 bytes_per_second=3.96556Mi/s items_per_second=259.887k/s
+benchmark_fragmentx_allocator/16/real_time/threads:4_cv               0.81 %          0.78 %             5 bytes_per_second=0.81% items_per_second=0.81%
+benchmark_fragmentx_allocator/16/real_time/threads:8_mean             42.5 ns         42.2 ns            5 bytes_per_second=359.464Mi/s items_per_second=23.5579M/s
+benchmark_fragmentx_allocator/16/real_time/threads:8_median           42.5 ns         42.3 ns            5 bytes_per_second=359.021Mi/s items_per_second=23.5288M/s
+benchmark_fragmentx_allocator/16/real_time/threads:8_stddev          0.823 ns        0.721 ns            5 bytes_per_second=6.98377Mi/s items_per_second=457.689k/s
+benchmark_fragmentx_allocator/16/real_time/threads:8_cv               1.94 %          1.71 %             5 bytes_per_second=1.94% items_per_second=1.94%
+benchmark_fragmentx_allocator/64/real_time/threads:1_mean             28.8 ns         28.8 ns            5 bytes_per_second=2.06961Gi/s items_per_second=34.7223M/s
+benchmark_fragmentx_allocator/64/real_time/threads:1_median           28.6 ns         28.6 ns            5 bytes_per_second=2.08144Gi/s items_per_second=34.9208M/s
+benchmark_fragmentx_allocator/64/real_time/threads:1_stddev          0.461 ns        0.461 ns            5 bytes_per_second=33.2521Mi/s items_per_second=544.803k/s
+benchmark_fragmentx_allocator/64/real_time/threads:1_cv               1.60 %          1.60 %             5 bytes_per_second=1.57% items_per_second=1.57%
+benchmark_fragmentx_allocator/64/real_time/threads:2_mean             29.1 ns         29.1 ns            5 bytes_per_second=2.04632Gi/s items_per_second=34.3315M/s
+benchmark_fragmentx_allocator/64/real_time/threads:2_median           29.2 ns         29.1 ns            5 bytes_per_second=2.04456Gi/s items_per_second=34.3021M/s
+benchmark_fragmentx_allocator/64/real_time/threads:2_stddev          0.264 ns        0.266 ns            5 bytes_per_second=18.9743Mi/s items_per_second=310.874k/s
+benchmark_fragmentx_allocator/64/real_time/threads:2_cv               0.91 %          0.91 %             5 bytes_per_second=0.91% items_per_second=0.91%
+benchmark_fragmentx_allocator/64/real_time/threads:4_mean             32.4 ns         32.4 ns            5 bytes_per_second=1.83805Gi/s items_per_second=30.8373M/s
+benchmark_fragmentx_allocator/64/real_time/threads:4_median           32.4 ns         32.4 ns            5 bytes_per_second=1.83722Gi/s items_per_second=30.8235M/s
+benchmark_fragmentx_allocator/64/real_time/threads:4_stddev          0.552 ns        0.546 ns            5 bytes_per_second=32.3457Mi/s items_per_second=529.952k/s
+benchmark_fragmentx_allocator/64/real_time/threads:4_cv               1.70 %          1.69 %             5 bytes_per_second=1.72% items_per_second=1.72%
+benchmark_fragmentx_allocator/64/real_time/threads:8_mean             42.8 ns         42.7 ns            5 bytes_per_second=1.39346Gi/s items_per_second=23.3784M/s
+benchmark_fragmentx_allocator/64/real_time/threads:8_median           42.9 ns         42.8 ns            5 bytes_per_second=1.39017Gi/s items_per_second=23.3231M/s
+benchmark_fragmentx_allocator/64/real_time/threads:8_stddev          0.614 ns        0.636 ns            5 bytes_per_second=20.4082Mi/s items_per_second=334.369k/s
+benchmark_fragmentx_allocator/64/real_time/threads:8_cv               1.44 %          1.49 %             5 bytes_per_second=1.43% items_per_second=1.43%
+benchmark_fragmentx_allocator/256/real_time/threads:1_mean            29.1 ns         29.1 ns            5 bytes_per_second=8.18646Gi/s items_per_second=34.3365M/s
+benchmark_fragmentx_allocator/256/real_time/threads:1_median          28.9 ns         28.9 ns            5 bytes_per_second=8.24903Gi/s items_per_second=34.5989M/s
+benchmark_fragmentx_allocator/256/real_time/threads:1_stddev         0.548 ns        0.548 ns            5 bytes_per_second=153.703Mi/s items_per_second=629.568k/s
+benchmark_fragmentx_allocator/256/real_time/threads:1_cv              1.88 %          1.88 %             5 bytes_per_second=1.83% items_per_second=1.83%
+benchmark_fragmentx_allocator/256/real_time/threads:2_mean            29.9 ns         29.8 ns            5 bytes_per_second=7.99034Gi/s items_per_second=33.5139M/s
+benchmark_fragmentx_allocator/256/real_time/threads:2_median          29.6 ns         29.5 ns            5 bytes_per_second=8.06067Gi/s items_per_second=33.8089M/s
+benchmark_fragmentx_allocator/256/real_time/threads:2_stddev         0.699 ns        0.713 ns            5 bytes_per_second=188.004Mi/s items_per_second=770.066k/s
+benchmark_fragmentx_allocator/256/real_time/threads:2_cv              2.34 %          2.39 %             5 bytes_per_second=2.30% items_per_second=2.30%
+benchmark_fragmentx_allocator/256/real_time/threads:4_mean            33.0 ns         32.9 ns            5 bytes_per_second=7.23045Gi/s items_per_second=30.3267M/s
+benchmark_fragmentx_allocator/256/real_time/threads:4_median          33.1 ns         33.0 ns            5 bytes_per_second=7.20523Gi/s items_per_second=30.2209M/s
+benchmark_fragmentx_allocator/256/real_time/threads:4_stddev         0.879 ns        0.872 ns            5 bytes_per_second=201.345Mi/s items_per_second=824.711k/s
+benchmark_fragmentx_allocator/256/real_time/threads:4_cv              2.67 %          2.65 %             5 bytes_per_second=2.72% items_per_second=2.72%
+benchmark_fragmentx_allocator/256/real_time/threads:8_mean            43.9 ns         43.7 ns            5 bytes_per_second=5.43555Gi/s items_per_second=22.7984M/s
+benchmark_fragmentx_allocator/256/real_time/threads:8_median          44.1 ns         44.0 ns            5 bytes_per_second=5.40579Gi/s items_per_second=22.6735M/s
+benchmark_fragmentx_allocator/256/real_time/threads:8_stddev         0.972 ns        0.964 ns            5 bytes_per_second=124.382Mi/s items_per_second=509.469k/s
+benchmark_fragmentx_allocator/256/real_time/threads:8_cv              2.22 %          2.20 %             5 bytes_per_second=2.23% items_per_second=2.23%
+benchmark_fragmentx_allocator/1024/real_time/threads:1_mean           29.5 ns         29.5 ns            5 bytes_per_second=32.3547Gi/s items_per_second=33.9264M/s
+benchmark_fragmentx_allocator/1024/real_time/threads:1_median         29.4 ns         29.4 ns            5 bytes_per_second=32.4363Gi/s items_per_second=34.012M/s
+benchmark_fragmentx_allocator/1024/real_time/threads:1_stddev        0.181 ns        0.181 ns            5 bytes_per_second=201.415Mi/s items_per_second=206.249k/s
+benchmark_fragmentx_allocator/1024/real_time/threads:1_cv             0.61 %          0.61 %             5 bytes_per_second=0.61% items_per_second=0.61%
+benchmark_fragmentx_allocator/1024/real_time/threads:2_mean           30.3 ns         30.2 ns            5 bytes_per_second=31.5219Gi/s items_per_second=33.0532M/s
+benchmark_fragmentx_allocator/1024/real_time/threads:2_median         30.2 ns         30.2 ns            5 bytes_per_second=31.5675Gi/s items_per_second=33.1009M/s
+benchmark_fragmentx_allocator/1024/real_time/threads:2_stddev        0.370 ns        0.370 ns            5 bytes_per_second=395.075Mi/s items_per_second=404.557k/s
+benchmark_fragmentx_allocator/1024/real_time/threads:2_cv             1.22 %          1.22 %             5 bytes_per_second=1.22% items_per_second=1.22%
+benchmark_fragmentx_allocator/1024/real_time/threads:4_mean           34.1 ns         34.1 ns            5 bytes_per_second=27.9428Gi/s items_per_second=29.3002M/s
+benchmark_fragmentx_allocator/1024/real_time/threads:4_median         34.3 ns         34.2 ns            5 bytes_per_second=27.7885Gi/s items_per_second=29.1383M/s
+benchmark_fragmentx_allocator/1024/real_time/threads:4_stddev        0.452 ns        0.446 ns            5 bytes_per_second=385.687Mi/s items_per_second=394.943k/s
+benchmark_fragmentx_allocator/1024/real_time/threads:4_cv             1.33 %          1.31 %             5 bytes_per_second=1.35% items_per_second=1.35%
+benchmark_fragmentx_allocator/1024/real_time/threads:8_mean           44.7 ns         44.6 ns            5 bytes_per_second=21.3232Gi/s items_per_second=22.359M/s
+benchmark_fragmentx_allocator/1024/real_time/threads:8_median         44.6 ns         44.5 ns            5 bytes_per_second=21.3594Gi/s items_per_second=22.3969M/s
+benchmark_fragmentx_allocator/1024/real_time/threads:8_stddev        0.980 ns        0.983 ns            5 bytes_per_second=484.705Mi/s items_per_second=496.337k/s
+benchmark_fragmentx_allocator/1024/real_time/threads:8_cv             2.19 %          2.20 %             5 bytes_per_second=2.22% items_per_second=2.22%
+benchmark_fragmentx_allocator/4096/real_time/threads:1_mean           30.2 ns         30.2 ns            5 bytes_per_second=126.174Gi/s items_per_second=33.0757M/s
+benchmark_fragmentx_allocator/4096/real_time/threads:1_median         30.2 ns         30.2 ns            5 bytes_per_second=126.374Gi/s items_per_second=33.1283M/s
+benchmark_fragmentx_allocator/4096/real_time/threads:1_stddev        0.114 ns        0.115 ns            5 bytes_per_second=487.046Mi/s items_per_second=124.684k/s
+benchmark_fragmentx_allocator/4096/real_time/threads:1_cv             0.38 %          0.38 %             5 bytes_per_second=0.38% items_per_second=0.38%
+benchmark_fragmentx_allocator/4096/real_time/threads:2_mean           31.2 ns         31.2 ns            5 bytes_per_second=122.141Gi/s items_per_second=32.0186M/s
+benchmark_fragmentx_allocator/4096/real_time/threads:2_median         31.1 ns         31.1 ns            5 bytes_per_second=122.54Gi/s items_per_second=32.1231M/s
+benchmark_fragmentx_allocator/4096/real_time/threads:2_stddev        0.451 ns        0.452 ns            5 bytes_per_second=1.7564Gi/s items_per_second=460.431k/s
+benchmark_fragmentx_allocator/4096/real_time/threads:2_cv             1.44 %          1.45 %             5 bytes_per_second=1.44% items_per_second=1.44%
+benchmark_fragmentx_allocator/4096/real_time/threads:4_mean           35.0 ns         34.9 ns            5 bytes_per_second=109.119Gi/s items_per_second=28.6049M/s
+benchmark_fragmentx_allocator/4096/real_time/threads:4_median         35.0 ns         35.0 ns            5 bytes_per_second=108.915Gi/s items_per_second=28.5514M/s
+benchmark_fragmentx_allocator/4096/real_time/threads:4_stddev        0.525 ns        0.515 ns            5 bytes_per_second=1.66008Gi/s items_per_second=435.179k/s
+benchmark_fragmentx_allocator/4096/real_time/threads:4_cv             1.50 %          1.47 %             5 bytes_per_second=1.52% items_per_second=1.52%
+benchmark_fragmentx_allocator/4096/real_time/threads:8_mean           46.0 ns         45.9 ns            5 bytes_per_second=82.9262Gi/s items_per_second=21.7386M/s
+benchmark_fragmentx_allocator/4096/real_time/threads:8_median         46.2 ns         46.1 ns            5 bytes_per_second=82.6506Gi/s items_per_second=21.6664M/s
+benchmark_fragmentx_allocator/4096/real_time/threads:8_stddev        0.845 ns        0.843 ns            5 bytes_per_second=1.54159Gi/s items_per_second=404.119k/s
+benchmark_fragmentx_allocator/4096/real_time/threads:8_cv             1.84 %          1.84 %             5 bytes_per_second=1.86% items_per_second=1.86%
+benchmark_metadata_insert_take/real_time/threads:1_mean               13.4 ns         13.4 ns            5 items_per_second=74.4226M/s
+benchmark_metadata_insert_take/real_time/threads:1_median             13.3 ns         13.3 ns            5 items_per_second=75.4584M/s
+benchmark_metadata_insert_take/real_time/threads:1_stddev            0.356 ns        0.356 ns            5 items_per_second=1.90863M/s
+benchmark_metadata_insert_take/real_time/threads:1_cv                 2.65 %          2.65 %             5 items_per_second=2.56%
+benchmark_metadata_insert_take/real_time/threads:2_mean               13.9 ns         13.9 ns            5 items_per_second=71.9412M/s
+benchmark_metadata_insert_take/real_time/threads:2_median             13.9 ns         13.9 ns            5 items_per_second=71.7468M/s
+benchmark_metadata_insert_take/real_time/threads:2_stddev            0.223 ns        0.224 ns            5 items_per_second=1.14846M/s
+benchmark_metadata_insert_take/real_time/threads:2_cv                 1.60 %          1.61 %             5 items_per_second=1.60%
+benchmark_metadata_insert_take/real_time/threads:4_mean               15.9 ns         15.8 ns            5 items_per_second=63.0228M/s
+benchmark_metadata_insert_take/real_time/threads:4_median             15.9 ns         15.8 ns            5 items_per_second=63.0692M/s
+benchmark_metadata_insert_take/real_time/threads:4_stddev            0.144 ns        0.140 ns            5 items_per_second=570.005k/s
+benchmark_metadata_insert_take/real_time/threads:4_cv                 0.91 %          0.89 %             5 items_per_second=0.90%
+benchmark_metadata_insert_take/real_time/threads:8_mean               20.9 ns         20.7 ns            5 items_per_second=47.949M/s
+benchmark_metadata_insert_take/real_time/threads:8_median             21.0 ns         20.8 ns            5 items_per_second=47.6579M/s
+benchmark_metadata_insert_take/real_time/threads:8_stddev            0.256 ns        0.245 ns            5 items_per_second=589.778k/s
+benchmark_metadata_insert_take/real_time/threads:8_cv                 1.23 %          1.18 %             5 items_per_second=1.23%
+benchmark_metadata_lookup/real_time/threads:1_mean                    6.31 ns         6.31 ns            5 items_per_second=158.514M/s
+benchmark_metadata_lookup/real_time/threads:1_median                  6.35 ns         6.35 ns            5 items_per_second=157.483M/s
+benchmark_metadata_lookup/real_time/threads:1_stddev                 0.058 ns        0.059 ns            5 items_per_second=1.47398M/s
+benchmark_metadata_lookup/real_time/threads:1_cv                      0.93 %          0.93 %             5 items_per_second=0.93%
+benchmark_metadata_lookup/real_time/threads:2_mean                    6.58 ns         6.58 ns            5 items_per_second=151.924M/s
+benchmark_metadata_lookup/real_time/threads:2_median                  6.54 ns         6.54 ns            5 items_per_second=152.921M/s
+benchmark_metadata_lookup/real_time/threads:2_stddev                 0.107 ns        0.106 ns            5 items_per_second=2.44227M/s
+benchmark_metadata_lookup/real_time/threads:2_cv                      1.63 %          1.61 %             5 items_per_second=1.61%
+benchmark_metadata_lookup/real_time/threads:4_mean                    7.44 ns         7.43 ns            5 items_per_second=134.435M/s
+benchmark_metadata_lookup/real_time/threads:4_median                  7.46 ns         7.45 ns            5 items_per_second=134.006M/s
+benchmark_metadata_lookup/real_time/threads:4_stddev                 0.110 ns        0.109 ns            5 items_per_second=1.99704M/s
+benchmark_metadata_lookup/real_time/threads:4_cv                      1.47 %          1.47 %             5 items_per_second=1.49%
+benchmark_metadata_lookup/real_time/threads:8_mean                    9.63 ns         9.59 ns            5 items_per_second=103.88M/s
+benchmark_metadata_lookup/real_time/threads:8_median                  9.62 ns         9.59 ns            5 items_per_second=103.954M/s
+benchmark_metadata_lookup/real_time/threads:8_stddev                 0.169 ns        0.164 ns            5 items_per_second=1.80928M/s
+benchmark_metadata_lookup/real_time/threads:8_cv                      1.76 %          1.71 %             5 items_per_second=1.74%
+benchmark_metadata_probe_diagnostics_mean                            0.254 ns        0.254 ns            5 items_per_second=3.93679G/s live_entries=1.024k metadata_bytes=385.6k successful_probe_max=9 successful_probe_mean=1.39746 successful_probe_p95=3 table_slots=4.544k tombstones=1.024k
+benchmark_metadata_probe_diagnostics_median                          0.254 ns        0.254 ns            5 items_per_second=3.93652G/s live_entries=1.024k metadata_bytes=385.6k successful_probe_max=9 successful_probe_mean=1.39746 successful_probe_p95=3 table_slots=4.544k tombstones=1.024k
+benchmark_metadata_probe_diagnostics_stddev                          0.000 ns        0.000 ns            5 items_per_second=2.98829M/s live_entries=0 metadata_bytes=0 successful_probe_max=0 successful_probe_mean=0 successful_probe_p95=0 table_slots=0 tombstones=0
+benchmark_metadata_probe_diagnostics_cv                               0.09 %          0.08 %             5 items_per_second=0.08% live_entries=0.00% metadata_bytes=0.00% successful_probe_max=0.00% successful_probe_mean=0.00% successful_probe_p95=0.00% table_slots=0.00% tombstones=0.00%
+benchmark_strategy_lifetime_policy/0/real_time/threads:1_mean         9056 ns         9056 ns            5 active_arenas=3 items_per_second=26.5008M/s region_bytes_total=100.778M
+benchmark_strategy_lifetime_policy/0/real_time/threads:1_median       9048 ns         9047 ns            5 active_arenas=3 items_per_second=26.5244M/s region_bytes_total=100.778M
+benchmark_strategy_lifetime_policy/0/real_time/threads:1_stddev       22.1 ns         22.3 ns            5 active_arenas=0 items_per_second=64.5492k/s region_bytes_total=0
+benchmark_strategy_lifetime_policy/0/real_time/threads:1_cv           0.24 %          0.25 %             5 active_arenas=0.00% items_per_second=0.24% region_bytes_total=0.00%
+benchmark_strategy_lifetime_policy/0/real_time/threads:2_mean        53477 ns        48388 ns            5 active_arenas=3 items_per_second=4.48883M/s region_bytes_total=100.778M
+benchmark_strategy_lifetime_policy/0/real_time/threads:2_median      53529 ns        48304 ns            5 active_arenas=3 items_per_second=4.48356M/s region_bytes_total=100.778M
+benchmark_strategy_lifetime_policy/0/real_time/threads:2_stddev        839 ns          808 ns            5 active_arenas=0 items_per_second=70.3847k/s region_bytes_total=0
+benchmark_strategy_lifetime_policy/0/real_time/threads:2_cv           1.57 %          1.67 %             5 active_arenas=0.00% items_per_second=1.57% region_bytes_total=0.00%
+benchmark_strategy_lifetime_policy/0/real_time/threads:4_mean       135289 ns       105268 ns            5 active_arenas=3 items_per_second=1.77398M/s region_bytes_total=100.778M
+benchmark_strategy_lifetime_policy/0/real_time/threads:4_median     135401 ns       105364 ns            5 active_arenas=3 items_per_second=1.77252M/s region_bytes_total=100.778M
+benchmark_strategy_lifetime_policy/0/real_time/threads:4_stddev        272 ns          163 ns            5 active_arenas=0 items_per_second=3.56955k/s region_bytes_total=0
+benchmark_strategy_lifetime_policy/0/real_time/threads:4_cv           0.20 %          0.16 %             5 active_arenas=0.00% items_per_second=0.20% region_bytes_total=0.00%
+benchmark_strategy_lifetime_policy/0/real_time/threads:8_mean       501274 ns       385554 ns            5 active_arenas=3 items_per_second=478.854k/s region_bytes_total=100.778M
+benchmark_strategy_lifetime_policy/0/real_time/threads:8_median     502336 ns       387368 ns            5 active_arenas=3 items_per_second=477.768k/s region_bytes_total=100.778M
+benchmark_strategy_lifetime_policy/0/real_time/threads:8_stddev       6939 ns         6600 ns            5 active_arenas=0 items_per_second=6.70316k/s region_bytes_total=0
+benchmark_strategy_lifetime_policy/0/real_time/threads:8_cv           1.38 %          1.71 %             5 active_arenas=0.00% items_per_second=1.40% region_bytes_total=0.00%
+benchmark_strategy_lifetime_policy/1/real_time/threads:1_mean        32008 ns        32005 ns            5 active_arenas=4 items_per_second=25.4944M/s region_bytes_total=100.844M
+benchmark_strategy_lifetime_policy/1/real_time/threads:1_median      32046 ns        32044 ns            5 active_arenas=4 items_per_second=25.4632M/s region_bytes_total=100.844M
+benchmark_strategy_lifetime_policy/1/real_time/threads:1_stddev        147 ns          146 ns            5 active_arenas=0 items_per_second=117.114k/s region_bytes_total=0
+benchmark_strategy_lifetime_policy/1/real_time/threads:1_cv           0.46 %          0.46 %             5 active_arenas=0.00% items_per_second=0.46% region_bytes_total=0.00%
+benchmark_strategy_lifetime_policy/1/real_time/threads:2_mean       182233 ns       163305 ns            5 active_arenas=4 items_per_second=4.47786M/s region_bytes_total=100.844M
+benchmark_strategy_lifetime_policy/1/real_time/threads:2_median     181975 ns       163258 ns            5 active_arenas=4 items_per_second=4.48414M/s region_bytes_total=100.844M
+benchmark_strategy_lifetime_policy/1/real_time/threads:2_stddev        794 ns          722 ns            5 active_arenas=0 items_per_second=19.4779k/s region_bytes_total=0
+benchmark_strategy_lifetime_policy/1/real_time/threads:2_cv           0.44 %          0.44 %             5 active_arenas=0.00% items_per_second=0.43% region_bytes_total=0.00%
+benchmark_strategy_lifetime_policy/1/real_time/threads:4_mean       490127 ns       378239 ns            5 active_arenas=4 items_per_second=1.66489M/s region_bytes_total=100.844M
+benchmark_strategy_lifetime_policy/1/real_time/threads:4_median     490099 ns       378201 ns            5 active_arenas=4 items_per_second=1.66497M/s region_bytes_total=100.844M
+benchmark_strategy_lifetime_policy/1/real_time/threads:4_stddev       1635 ns          867 ns            5 active_arenas=0 items_per_second=5.55021k/s region_bytes_total=0
+benchmark_strategy_lifetime_policy/1/real_time/threads:4_cv           0.33 %          0.23 %             5 active_arenas=0.00% items_per_second=0.33% region_bytes_total=0.00%
+benchmark_strategy_lifetime_policy/1/real_time/threads:8_mean      2090176 ns      1599893 ns            5 active_arenas=4 items_per_second=390.545k/s region_bytes_total=100.844M
+benchmark_strategy_lifetime_policy/1/real_time/threads:8_median    2108396 ns      1615868 ns            5 active_arenas=4 items_per_second=387.024k/s region_bytes_total=100.844M
+benchmark_strategy_lifetime_policy/1/real_time/threads:8_stddev      44768 ns        41656 ns            5 active_arenas=0 items_per_second=8.61012k/s region_bytes_total=0
+benchmark_strategy_lifetime_policy/1/real_time/threads:8_cv           2.14 %          2.60 %             5 active_arenas=0.00% items_per_second=2.20% region_bytes_total=0.00%
