@@ -1,0 +1,186 @@
+{
+  "scope": "FragmentX 0.5 performance forensics; five independent Release processes per comparison",
+  "baseline_source_commit": "862245558693c9588079737ca250a0049c7c5770",
+  "candidate_source_commit": "aa72d204f9933d7bea05af9544442d516889438d",
+  "linux": {
+    "platform": "Ubuntu 24.04 LinuxKit container under Docker Desktop on Apple M4",
+    "kernel": "Linux 6.10.14-linuxkit",
+    "architecture": "aarch64",
+    "logical_cpus": 10,
+    "compiler": "GNU C++ 13.3.0",
+    "cmake": "3.28.3",
+    "google_benchmark": "1.9.1",
+    "build_type": "Release",
+    "flags": "-O3 -DNDEBUG",
+    "warmup_seconds": 0.1,
+    "minimum_run_seconds": 0.1,
+    "independent_processes": 5,
+    "baseline_benchmark_binary_sha256": "06c39286a27ed6303db61a644496657d9db32b6cc01d3ad96f8fbf39c8d2a960",
+    "candidate_benchmark_binary_sha256": "ffbca76e2843357906e2d4af19dc84e4fa6edde726160d14780da78ea6ba6ff4",
+    "paired_interval": "Approximate 95% t interval on paired log ratios; df=4"
+  },
+  "macos_sampling": {
+    "platform": "macOS 26.5",
+    "kernel": "Darwin 25.5",
+    "architecture": "arm64 Apple M4",
+    "compiler": "AppleClang 21.0.0 (clang-2100.1.1.101)",
+    "build_type": "Release",
+    "flags": "-O3 -DNDEBUG",
+    "sample_tool": "/usr/bin/sample",
+    "sample_interval_ms": 1,
+    "sample_duration_seconds": 8,
+    "benchmark_minimum_seconds": 20,
+    "allocator_source_commit": "862245558693c9588079737ca250a0049c7c5770",
+    "benchmark_harness_note": "Profile executable predates the measurement-only benchmark probes committed at the baseline; sampled allocator and strategy benchmark function bodies match the baseline source.",
+    "benchmark_binary_sha256": "04627e5a46a6b12d08d192420304730ee5fda4b3f916d4a42ec78b07a6766f26",
+    "note": "Sampling call graphs are profiling evidence only; benchmark times in sampled process logs are not used as performance measurements."
+  },
+  "hardware_counters": {
+    "linux_perf": "unavailable: perf executable not installed",
+    "macos_xctrace": "unavailable: active developer tools do not provide xctrace",
+    "events_measured": []
+  },
+  "trace": {
+    "file": "benchmarks/results/fragmentx-0.3/linux-mixed-workload.fxtrace",
+    "sha256": "565f5278684971239eda9e90f79b8cf2b63cbfdfc767a70e1f5c1d29bc168d05",
+    "events_in_replay": 17506,
+    "decode_sort_validation_timed": false
+  },
+  "validation": {
+    "linux_release": "54/54 passed",
+    "linux_tsan": "54/54 passed",
+    "macos_debug": "54/54 passed"
+  },
+  "raw_files": [
+    {
+      "file": "forensics-exact-before-process-1.json",
+      "sha256": "c136183f9feb940db25fac90ce1e117bf0856a9a1d8d86c3ce0f0a4679c512f7",
+      "bytes": 41400
+    },
+    {
+      "file": "forensics-exact-before-process-2.json",
+      "sha256": "62aad3d6aeb3f248213b71591ba00f91644b29df2d36ff8999b306e56dc1ea00",
+      "bytes": 41403
+    },
+    {
+      "file": "forensics-exact-before-process-3.json",
+      "sha256": "5757b6b25e36dc31d31a5475d8e9f7e425f6aacc46dcbfd49596a3acfdd98443",
+      "bytes": 41401
+    },
+    {
+      "file": "forensics-exact-before-process-4.json",
+      "sha256": "81a1399c8c2fa588e9380645153e5007e6417c1119fe701abcedd9097d1681c2",
+      "bytes": 41398
+    },
+    {
+      "file": "forensics-exact-before-process-5.json",
+      "sha256": "cfdd460047a031effb4e58133fdff72c0d2f77d564b912ca8a5b5f2864ff5ee7",
+      "bytes": 41400
+    },
+    {
+      "file": "forensics-exact-after-process-1.json",
+      "sha256": "d683da2fb75fc31ded2c2add4f2197f06a55bfa65049d8121b6d4a9a89fd9a08",
+      "bytes": 41403
+    },
+    {
+      "file": "forensics-exact-after-process-2.json",
+      "sha256": "876da08c241f882e564390e9a98de7b5c2404e22de0aa5d40d565a7fc0109d6f",
+      "bytes": 41400
+    },
+    {
+      "file": "forensics-exact-after-process-3.json",
+      "sha256": "7320aa134245cad0a998a59947e463b88a1297e808d4beed3036ff90cc6d3802",
+      "bytes": 41400
+    },
+    {
+      "file": "forensics-exact-after-process-4.json",
+      "sha256": "8424a7a6c1a2112391c3a5def938c184fa636a2309f6ae5c9991e070632cca72",
+      "bytes": 41400
+    },
+    {
+      "file": "forensics-exact-after-process-5.json",
+      "sha256": "946175c9d8c262ed8e3a575144561e19c7e9c6a596ed6d89f81ea714a97cf2a1",
+      "bytes": 41402
+    },
+    {
+      "file": "forensics-components-extra-1.json",
+      "sha256": "c84241c42ff134475e6e1572308f3126daba10f2466a6a0eedad108086a5230c",
+      "bytes": 11918
+    },
+    {
+      "file": "forensics-components-extra-2.json",
+      "sha256": "b5637033b0adb8c83a87d43a3157aa9f27724154bd7f75cd759cb084a2379286",
+      "bytes": 11917
+    },
+    {
+      "file": "forensics-components-extra-3.json",
+      "sha256": "c281c5ae3fb679e924a9ca6f6c716d80240af2be9c1b9548d22d4577dd48013c",
+      "bytes": 11917
+    },
+    {
+      "file": "forensics-components-extra-4.json",
+      "sha256": "f53a54715c4a40f9ec55b1b5261ba862b92ac8ae122e1d5860cbec014d5ee30b",
+      "bytes": 11916
+    },
+    {
+      "file": "forensics-components-extra-5.json",
+      "sha256": "ab6168a237f38270c29f694cfe6012a1940bcc1040009f4c0e652ec0e401769d",
+      "bytes": 11914
+    },
+    {
+      "file": "trace-exact-process-1.json",
+      "sha256": "d1bacaf4d52941668fd4183e0cc7cc1e8ba7a6111df2d1a7a0f11e4d430a359a",
+      "bytes": 2061
+    },
+    {
+      "file": "trace-exact-process-2.json",
+      "sha256": "abf86f943d0214877ae336f0c59c5ee3168ac1f393f67f815033ea5fb39725ec",
+      "bytes": 2061
+    },
+    {
+      "file": "trace-exact-process-3.json",
+      "sha256": "7b5ef5e59659154ac5ded694bba3e934a71bfcf02b6b087eedc2da763cb215ca",
+      "bytes": 2061
+    },
+    {
+      "file": "trace-exact-process-4.json",
+      "sha256": "a774dfdf6508fb863815cc09f2f599d695df5764691260f5670c84e575f6b79d",
+      "bytes": 2061
+    },
+    {
+      "file": "trace-exact-process-5.json",
+      "sha256": "44fba5d64c8fb183c59c218f89f8066a18e0ba4344e98b14007b69b43d1961c3",
+      "bytes": 2061
+    },
+    {
+      "file": "profiles/macos-adaptive-1t-benchmark.log",
+      "sha256": "576a2b0140353ae4628e1a54c10d6eea00a265c29a04a2b57e9e1dcdc40f3b23",
+      "bytes": 1090
+    },
+    {
+      "file": "profiles/macos-adaptive-1t.sample.txt",
+      "sha256": "771390e4bbda57216dce4731f429e3a38cecc4bedca5f0de177a38ed281e7c42",
+      "bytes": 93633
+    },
+    {
+      "file": "profiles/macos-adaptive-8t-benchmark.log",
+      "sha256": "435cbe50ce997a3189c1821342035de1771afa48b679c087288582912a300864",
+      "bytes": 1092
+    },
+    {
+      "file": "profiles/macos-adaptive-8t.sample.txt",
+      "sha256": "7a94cf8a773118aa88788701614e597720357a54751261825dba0eacef98b982",
+      "bytes": 782551
+    },
+    {
+      "file": "profiles/macos-default-1t-benchmark.log",
+      "sha256": "8deb6769a245876ca4e4d000288a93847e65beca78540cd8f6499fc71b341e9c",
+      "bytes": 884
+    },
+    {
+      "file": "profiles/macos-default-1t.sample.txt",
+      "sha256": "7103b978f113d2864fac3c2e1d25e8772d5742eaaf24a045b6dd3dc44d295c22",
+      "bytes": 38450
+    }
+  ]
+}

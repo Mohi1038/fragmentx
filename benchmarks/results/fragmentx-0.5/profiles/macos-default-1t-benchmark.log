@@ -1,0 +1,15 @@
+Unable to determine clock rate from sysctl: hw.cpufrequency: No such file or directory
+This does not affect benchmark measurements, only the metadata output.
+***WARNING*** Failed to set thread affinity. Estimated CPU frequency may be incorrect.
+2026-11-06T12:20:00+05:30
+Running ./build_macos05_release/benchmarks/fragmentx_benchmarks
+Run on (10 X 24 MHz CPU s)
+CPU Caches:
+  L1 Data 64 KiB
+  L1 Instruction 128 KiB
+  L2 Unified 4096 KiB (x10)
+Load Average: 5.11, 4.70, 4.11
+-------------------------------------------------------------------------------------------
+Benchmark                                 Time             CPU   Iterations UserCounters...
+-------------------------------------------------------------------------------------------
+benchmark_fragmentx_allocator/64       36.7 ns         36.2 ns    702979932 bytes_per_second=1.64475Gi/s items_per_second=27.5944M/s

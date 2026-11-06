@@ -1,0 +1,322 @@
+Analysis of sampling fragmentx_benchmarks (pid 48517) every 1 millisecond
+Process:         fragmentx_benchmarks [48517]
+Path:            /Users/USER/*/fragmentx_benchmarks
+Load Address:    0x100d24000
+Identifier:      fragmentx_benchmarks
+Version:         0
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  zsh [48516]
+Target Type:     live task
+
+Date/Time:       2026-11-06 12:19:59.989 +0530
+Launch Time:     2026-11-06 12:19:59.944 +0530
+OS Version:      macOS 26.5 (25F71)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         5696K
+Physical footprint (peak):  5728K
+Idle exit:                  untracked
+----
+
+Call graph:
+    6855 Thread_1871700   DispatchQueue_1: com.apple.main-thread  (serial)
+      6855 start  (in dyld) + 6992  [0x18c4b7e00]
+        6855 main  (in fragmentx_benchmarks) + 136  [0x100d29204]
+          6855 benchmark::RunSpecifiedBenchmarks()  (in fragmentx_benchmarks) + 92  [0x100d30d08]
+            6173 benchmark::RunSpecifiedBenchmarks(benchmark::BenchmarkReporter*, benchmark::BenchmarkReporter*, std::basic_string<char>)  (in fragmentx_benchmarks) + 2488  [0x100d31718]
+            + 5170 benchmark::internal::BenchmarkRunner::DoOneRepetition()  (in fragmentx_benchmarks) + 156  [0x100d4888c]
+            + ! 5170 benchmark::internal::BenchmarkRunner::DoNIterations()  (in fragmentx_benchmarks) + 668  [0x100d478e8]
+            + !   5170 benchmark::internal::(anonymous namespace)::RunInThread(benchmark::internal::BenchmarkInstance const*, long long, int, benchmark::internal::ThreadManager*, benchmark::internal::PerfCountersMeasurement*, benchmark::ProfilerManager*)  (in fragmentx_benchmarks) + 96  [0x100d47c9c]
+            + !     5170 benchmark::internal::BenchmarkInstance::Run(long long, int, benchmark::internal::ThreadTimer*, benchmark::internal::ThreadManager*, benchmark::internal::PerfCountersMeasurement*, benchmark::ProfilerManager*) const  (in fragmentx_benchmarks) + 176  [0x100d36f00]
+            + !       3323 (anonymous namespace)::benchmark_fragmentx_allocator(benchmark::State&)  (in fragmentx_benchmarks) + 216  [0x100d25114]
+            + !       : 1132 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 704  [0x100d6b4c0]
+            + !       : | 396 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+            + !       : | + 368 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 12,104,...  [0x18c870950,0x18c8709ac,...]
+            + !       : | + 28 DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib) + 12,8  [0x18c7ea924,0x18c7ea920]
+            + !       : | 348 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 108  [0x100d6a60c]
+            + !       : | + 192 std::mutex::lock()  (in libc++.1.dylib) + 16  [0x18c788010]
+            + !       : | + ! 167 pthread_mutex_lock  (in libsystem_pthread.dylib) + 112,12,...  [0x18c87046c,0x18c870408,...]
+            + !       : | + ! 25 DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib) + 12  [0x18c7ea904]
+            + !       : | + 110 DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 4  [0x100d719dc]
+            + !       : | + 46 pthread_mutex_lock  (in libsystem_pthread.dylib) + 136  [0x18c870484]
+            + !       : | 246 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 228,232,...  [0x100d6a684,0x100d6a688,...]
+            + !       : | 54 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 120  [0x100d6a618]
+            + !       : | + 54 fragmentx::runtime::MetadataStore::maybe_rehash(fragmentx::runtime::MetadataStore::Shard&, unsigned long)  (in fragmentx_benchmarks) + 56,64  [0x100d6a778,0x100d6a780]
+            + !       : | 29 std::mutex::lock()  (in libc++.1.dylib) + 24  [0x18c788018]
+            + !       : | 28 fragmentx::runtime::MetadataStore::maybe_rehash(fragmentx::runtime::MetadataStore::Shard&, unsigned long)  (in fragmentx_benchmarks) + 376  [0x100d6a8b8]
+            + !       : | 23 DYLD-STUB$$std::mutex::unlock()  (in fragmentx_benchmarks) + 4  [0x100d719e8]
+            + !       : | 7 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 124  [0x18c8709c0]
+            + !       : | 1 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+            + !       : 873 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 716  [0x100d6b4cc]
+            + !       : | 389 fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks) + 92  [0x100d674ac]
+            + !       : | + 352 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+            + !       : | + ! 325 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 12,104,...  [0x18c870950,0x18c8709ac,...]
+            + !       : | + ! 27 DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib) + 12  [0x18c7ea924]
+            + !       : | + 24 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 124  [0x18c8709c0]
+            + !       : | + 7 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+            + !       : | + 6 DYLD-STUB$$std::mutex::unlock()  (in fragmentx_benchmarks) + 4  [0x100d719e8]
+            + !       : | 337 fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks) + 32  [0x100d67470]
+            + !       : | + 221 std::mutex::lock()  (in libc++.1.dylib) + 16  [0x18c788010]
+            + !       : | + ! 189 pthread_mutex_lock  (in libsystem_pthread.dylib) + 112,12,...  [0x18c87046c,0x18c870408,...]
+            + !       : | + ! 32 DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib) + 12  [0x18c7ea904]
+            + !       : | + 84 DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 4  [0x100d719dc]
+            + !       : | + 32 pthread_mutex_lock  (in libsystem_pthread.dylib) + 136  [0x18c870484]
+            + !       : | 77 fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks) + 44,68  [0x100d6747c,0x100d67494]
+            + !       : | 37 std::mutex::lock()  (in libc++.1.dylib) + 24  [0x18c788018]
+            + !       : | 33 std::mutex::unlock()  (in libc++.1.dylib) + 20  [0x18c78803c]
+            + !       : 712 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 396,672,...  [0x100d6b38c,0x100d6b4a0,...]
+            + !       : 142 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 272  [0x100d6b310]
+            + !       : | 142 fragmentx::runtime::AllocationRouter::route_default(unsigned long, unsigned long, fragmentx::LifetimeHint) const  (in fragmentx_benchmarks) + 28,44,...  [0x100d680fc,0x100d6810c,...]
+            + !       : 133 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 488  [0x100d6b3e8]
+            + !       : | 66 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 72,44,...  [0x100d6d0f4,0x100d6d0d8,...]
+            + !       : | 37 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 52  [0x100d6d0e0]
+            + !       : | + 37 _tlv_get_addr  (in libdyld.dylib) + 20,0  [0x18c48039c,0x18c480388]
+            + !       : | 30 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 84  [0x100d6d100]
+            + !       : |   30 _tlv_get_addr  (in libdyld.dylib) + 20,12  [0x18c48039c,0x18c480394]
+            + !       : 66 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 68  [0x100d6b244]
+            + !       : | 66 fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 8  [0x100d680dc]
+            + !       : 62 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 360  [0x100d6d214]
+            + !       : 40 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 544  [0x100d6b420]
+            + !       : | 40 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            + !       : 34 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 448  [0x100d6b3c0]
+            + !       : | 34 fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 8  [0x100d680dc]
+            + !       : 33 fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks) + 104  [0x100d674b8]
+            + !       : 32 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 616  [0x100d6b468]
+            + !       : | 32 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            + !       : 32 std::mutex::unlock()  (in libc++.1.dylib) + 20  [0x18c78803c]
+            + !       : 26 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 576  [0x100d6b440]
+            + !       : | 26 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            + !       : 6 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 380  [0x100d6a71c]
+            + !       1765 (anonymous namespace)::benchmark_fragmentx_allocator(benchmark::State&)  (in fragmentx_benchmarks) + 232  [0x100d25124]
+            + !       : 1085 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 56  [0x100d6b910]
+            + !       : | 440 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+            + !       : | + 406 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 12,104,...  [0x18c870950,0x18c8709ac,...]
+            + !       : | + 34 DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib) + 12  [0x18c7ea924]
+            + !       : | 329 fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks) + 112  [0x100d6abcc]
+            + !       : | + 234 std::mutex::lock()  (in libc++.1.dylib) + 16  [0x18c788010]
+            + !       : | + ! 204 pthread_mutex_lock  (in libsystem_pthread.dylib) + 12,112,...  [0x18c870408,0x18c87046c,...]
+            + !       : | + ! 30 DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib) + 12  [0x18c7ea904]
+            + !       : | + 67 DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 4,0  [0x100d719dc,0x100d719d8]
+            + !       : | + 21 pthread_mutex_lock  (in libsystem_pthread.dylib) + 136  [0x18c870484]
+            + !       : | + 7 std::mutex::lock()  (in libc++.1.dylib) + 4,16  [0x18c788004,0x18c788010]
+            + !       : | 210 fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks) + 88,208,...  [0x100d6abb4,0x100d6ac2c,...]
+            + !       : | 64 DYLD-STUB$$std::mutex::unlock()  (in fragmentx_benchmarks) + 4  [0x100d719e8]
+            + !       : | 35 std::mutex::lock()  (in libc++.1.dylib) + 24  [0x18c788018]
+            + !       : | 7 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 124  [0x18c8709c0]
+            + !       : 377 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 212,24,...  [0x100d6b9ac,0x100d6b8f0,...]
+            + !       : 136 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 424  [0x100d6ba80]
+            + !       : | 77 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 72,44,...  [0x100d6d0f4,0x100d6d0d8,...]
+            + !       : | 32 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 84  [0x100d6d100]
+            + !       : | + 32 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            + !       : | 27 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 52  [0x100d6d0e0]
+            + !       : |   27 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            + !       : 50 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 132  [0x100d6b95c]
+            + !       : | 50 _tlv_get_addr  (in libdyld.dylib) + 12,20  [0x18c480394,0x18c48039c]
+            + !       : 44 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 160  [0x100d6b978]
+            + !       : | 44 _tlv_get_addr  (in libdyld.dylib) + 20,12  [0x18c48039c,0x18c480394]
+            + !       : 41 std::mutex::unlock()  (in libc++.1.dylib) + 20  [0x18c78803c]
+            + !       : 23 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 360  [0x100d6d214]
+            + !       : 7 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 248  [0x100d6b9d0]
+            + !       : | 7 fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 8  [0x100d680dc]
+            + !       : 2 fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks) + 244  [0x100d6ac50]
+            + !       54 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 360  [0x100d6ba40]
+            + !       27 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 228  [0x100d6b2e4]
+            + !       1 (anonymous namespace)::benchmark_fragmentx_allocator(benchmark::State&)  (in fragmentx_benchmarks) + 148  [0x100d250d0]
+            + !         1 fragmentx::Allocator::Allocator(fragmentx::Config const&)  (in fragmentx_benchmarks) + 52  [0x100d6b0d8]
+            + !           1 fragmentx::Allocator::Impl::Impl(fragmentx::Config const&)  (in fragmentx_benchmarks) + 268  [0x100d6eb74]
+            + !             1 fragmentx::runtime::MetadataStore::MetadataStore(unsigned long)  (in fragmentx_benchmarks) + 248  [0x100d6a2c4]
+            + !               1 std::vector<fragmentx::runtime::MetadataStore::Slot>::__append(unsigned long)  (in fragmentx_benchmarks) + 336  [0x100d6afb4]
+            + !                 1 _platform_memset  (in libsystem_platform.dylib) + 140  [0x18c87f11c]
+            + 1003 benchmark::internal::BenchmarkRunner::DoOneRepetition()  (in fragmentx_benchmarks) + 60  [0x100d4882c]
+            +   1003 benchmark::internal::BenchmarkRunner::RunWarmUp()  (in fragmentx_benchmarks) + 140  [0x100d481bc]
+            +     1003 benchmark::internal::BenchmarkRunner::DoNIterations()  (in fragmentx_benchmarks) + 668  [0x100d478e8]
+            +       1003 benchmark::internal::(anonymous namespace)::RunInThread(benchmark::internal::BenchmarkInstance const*, long long, int, benchmark::internal::ThreadManager*, benchmark::internal::PerfCountersMeasurement*, benchmark::ProfilerManager*)  (in fragmentx_benchmarks) + 96  [0x100d47c9c]
+            +         1003 benchmark::internal::BenchmarkInstance::Run(long long, int, benchmark::internal::ThreadTimer*, benchmark::internal::ThreadManager*, benchmark::internal::PerfCountersMeasurement*, benchmark::ProfilerManager*) const  (in fragmentx_benchmarks) + 176  [0x100d36f00]
+            +           666 (anonymous namespace)::benchmark_fragmentx_allocator(benchmark::State&)  (in fragmentx_benchmarks) + 216  [0x100d25114]
+            +           : 220 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 704  [0x100d6b4c0]
+            +           : | 85 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 108  [0x100d6a60c]
+            +           : | + 57 std::mutex::lock()  (in libc++.1.dylib) + 16  [0x18c788010]
+            +           : | + ! 48 pthread_mutex_lock  (in libsystem_pthread.dylib) + 12,112,...  [0x18c870408,0x18c87046c,...]
+            +           : | + ! 9 DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib) + 12  [0x18c7ea904]
+            +           : | + 20 DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 4  [0x100d719dc]
+            +           : | + 8 pthread_mutex_lock  (in libsystem_pthread.dylib) + 136  [0x18c870484]
+            +           : | 61 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 228,192,...  [0x100d6a684,0x100d6a660,...]
+            +           : | 46 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+            +           : | + 42 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 12,104,...  [0x18c870950,0x18c8709ac,...]
+            +           : | + 4 DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib) + 12,8  [0x18c7ea924,0x18c7ea920]
+            +           : | 12 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 120  [0x100d6a618]
+            +           : | + 12 fragmentx::runtime::MetadataStore::maybe_rehash(fragmentx::runtime::MetadataStore::Shard&, unsigned long)  (in fragmentx_benchmarks) + 56  [0x100d6a778]
+            +           : | 7 std::mutex::lock()  (in libc++.1.dylib) + 24  [0x18c788018]
+            +           : | 5 fragmentx::runtime::MetadataStore::maybe_rehash(fragmentx::runtime::MetadataStore::Shard&, unsigned long)  (in fragmentx_benchmarks) + 376  [0x100d6a8b8]
+            +           : | 4 DYLD-STUB$$std::mutex::unlock()  (in fragmentx_benchmarks) + 4  [0x100d719e8]
+            +           : 158 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 716  [0x100d6b4cc]
+            +           : | 73 fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks) + 32  [0x100d67470]
+            +           : | + 51 std::mutex::lock()  (in libc++.1.dylib) + 16  [0x18c788010]
+            +           : | + ! 47 pthread_mutex_lock  (in libsystem_pthread.dylib) + 112,12,...  [0x18c87046c,0x18c870408,...]
+            +           : | + ! 4 DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib) + 12  [0x18c7ea904]
+            +           : | + 12 pthread_mutex_lock  (in libsystem_pthread.dylib) + 136  [0x18c870484]
+            +           : | + 10 DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 4  [0x100d719dc]
+            +           : | 54 fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks) + 92  [0x100d674ac]
+            +           : | + 54 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+            +           : | +   46 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 12,104,...  [0x18c870950,0x18c8709ac,...]
+            +           : | +   8 DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib) + 12  [0x18c7ea924]
+            +           : | 15 fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks) + 68,44  [0x100d67494,0x100d6747c]
+            +           : | 9 std::mutex::unlock()  (in libc++.1.dylib) + 20  [0x18c78803c]
+            +           : | 7 std::mutex::lock()  (in libc++.1.dylib) + 24  [0x18c788018]
+            +           : 146 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 396,192,...  [0x100d6b38c,0x100d6b2c0,...]
+            +           : 37 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 272  [0x100d6b310]
+            +           : | 37 fragmentx::runtime::AllocationRouter::route_default(unsigned long, unsigned long, fragmentx::LifetimeHint) const  (in fragmentx_benchmarks) + 376,28,...  [0x100d68258,0x100d680fc,...]
+            +           : 32 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 488  [0x100d6b3e8]
+            +           : | 14 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 72,44,...  [0x100d6d0f4,0x100d6d0d8,...]
+            +           : | 11 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 84  [0x100d6d100]
+            +           : | + 11 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            +           : | 7 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 52  [0x100d6d0e0]
+            +           : |   7 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            +           : 15 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 68  [0x100d6b244]
+            +           : | 15 fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 8  [0x100d680dc]
+            +           : 11 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 360  [0x100d6d214]
+            +           : 10 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 576  [0x100d6b440]
+            +           : | 10 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            +           : 10 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 616  [0x100d6b468]
+            +           : | 10 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            +           : 8 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 544  [0x100d6b420]
+            +           : | 8 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            +           : 7 std::mutex::unlock()  (in libc++.1.dylib) + 20  [0x18c78803c]
+            +           : 6 fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks) + 104  [0x100d674b8]
+            +           : 4 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 448  [0x100d6b3c0]
+            +           : | 4 fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 8  [0x100d680dc]
+            +           : 2 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 380  [0x100d6a71c]
+            +           323 (anonymous namespace)::benchmark_fragmentx_allocator(benchmark::State&)  (in fragmentx_benchmarks) + 232  [0x100d25124]
+            +           : 184 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 56  [0x100d6b910]
+            +           : | 79 fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks) + 112  [0x100d6abcc]
+            +           : | + 55 std::mutex::lock()  (in libc++.1.dylib) + 16  [0x18c788010]
+            +           : | + ! 46 pthread_mutex_lock  (in libsystem_pthread.dylib) + 12,112,...  [0x18c870408,0x18c87046c,...]
+            +           : | + ! 9 DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib) + 12  [0x18c7ea904]
+            +           : | + 11 DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 4  [0x100d719dc]
+            +           : | + 10 pthread_mutex_lock  (in libsystem_pthread.dylib) + 136  [0x18c870484]
+            +           : | + 3 std::mutex::lock()  (in libc++.1.dylib) + 4  [0x18c788004]
+            +           : | 45 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+            +           : | + 40 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 12,48,...  [0x18c870950,0x18c870974,...]
+            +           : | + 5 DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib) + 12  [0x18c7ea924]
+            +           : | 42 fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks) + 208,88,...  [0x100d6ac2c,0x100d6abb4,...]
+            +           : | 9 DYLD-STUB$$std::mutex::unlock()  (in fragmentx_benchmarks) + 4  [0x100d719e8]
+            +           : | 6 std::mutex::lock()  (in libc++.1.dylib) + 24  [0x18c788018]
+            +           : | 3 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 124  [0x18c8709c0]
+            +           : 67 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 248,68,...  [0x100d6b9d0,0x100d6b91c,...]
+            +           : 30 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 424  [0x100d6ba80]
+            +           : | 14 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 44,72,...  [0x100d6d0d8,0x100d6d0f4,...]
+            +           : | 9 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 52  [0x100d6d0e0]
+            +           : | + 9 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            +           : | 7 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 84  [0x100d6d100]
+            +           : |   7 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18c48039c]
+            +           : 17 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 132  [0x100d6b95c]
+            +           : | 17 _tlv_get_addr  (in libdyld.dylib) + 12,20  [0x18c480394,0x18c48039c]
+            +           : 9 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 160  [0x100d6b978]
+            +           : | 9 _tlv_get_addr  (in libdyld.dylib) + 20,12  [0x18c48039c,0x18c480394]
+            +           : 8 std::mutex::unlock()  (in libc++.1.dylib) + 20  [0x18c78803c]
+            +           : 5 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 248  [0x100d6b9d0]
+            +           : | 5 fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 8  [0x100d680dc]
+            +           : 3 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 360  [0x100d6d214]
+            +           9 fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks) + 360  [0x100d6ba40]
+            +           5 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 228  [0x100d6b2e4]
+            681 benchmark::RunSpecifiedBenchmarks(benchmark::BenchmarkReporter*, benchmark::BenchmarkReporter*, std::basic_string<char>)  (in fragmentx_benchmarks) + 1032  [0x100d31168]
+            + 681 <deduplicated_symbol>  (in fragmentx_benchmarks) + 20  [0x100d5363c]
+            +   681 benchmark::CPUInfo::Get()  (in fragmentx_benchmarks) + 80  [0x100d56690]
+            +     681 benchmark::CPUInfo::CPUInfo()  (in fragmentx_benchmarks) + 1156,1164,...  [0x100d56b74,0x100d56b7c,...]
+            1 benchmark::RunSpecifiedBenchmarks(benchmark::BenchmarkReporter*, benchmark::BenchmarkReporter*, std::basic_string<char>)  (in fragmentx_benchmarks) + 1092  [0x100d311a4]
+              1 benchmark::ConsoleReporter::ReportContext(benchmark::BenchmarkReporter::Context const&)  (in fragmentx_benchmarks) + 64  [0x100d4d160]
+                1 benchmark::BenchmarkReporter::PrintBasicContext(std::basic_ostream<char>*, benchmark::BenchmarkReporter::Context const&)  (in fragmentx_benchmarks) + 96  [0x100d531d0]
+                  1 benchmark::LocalDateTimeString()  (in fragmentx_benchmarks) + 72  [0x100d5826c]
+                    1 localtime_r  (in libsystem_c.dylib) + 52  [0x18c70aea4]
+                      1 tzsetwall_basic  (in libsystem_c.dylib) + 396  [0x18c70b334]
+                        1 notify_register_tz  (in libsystem_c.dylib) + 308  [0x18c70ca10]
+                          1 notify_register_check  (in libsystem_notify.dylib) + 1576  [0x190cb8160]
+                            1 ???  (in libsystem_notify.dylib)  load address 0x190cb7000 + 0xa22c  [0x190cc122c]
+                              1 ???  (in libsystem_notify.dylib)  load address 0x190cb7000 + 0x9ffc  [0x190cc0ffc]
+                                1 malloc_type_calloc  (in libsystem_malloc.dylib) + 0  [0x18c686068]
+
+Total number in stack (recursive counted multiple, when >=5):
+        18       _tlv_get_addr  (in libdyld.dylib) + 0  [0x18c480388]
+        12       pthread_mutex_lock  (in libsystem_pthread.dylib) + 0  [0x18c8703fc]
+        10       pthread_mutex_unlock  (in libsystem_pthread.dylib) + 0  [0x18c870944]
+        8       fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 0  [0x100d6d0ac]
+        8       std::mutex::lock()  (in libc++.1.dylib) + 0  [0x18c788000]
+        8       std::mutex::unlock()  (in libc++.1.dylib) + 0  [0x18c788028]
+        6       DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib) + 0  [0x18c7ea8f8]
+        6       DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib) + 0  [0x18c7ea918]
+        6       DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 0  [0x100d719d8]
+        6       fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 0  [0x100d680d4]
+        6       std::mutex::lock()  (in libc++.1.dylib) + 16  [0x18c788010]
+        6       std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x18c788038]
+        5       DYLD-STUB$$std::mutex::unlock()  (in fragmentx_benchmarks) + 0  [0x100d719e4]
+
+Sort by top of stack, same collapsed (when >= 5):
+        pthread_mutex_unlock  (in libsystem_pthread.dylib)        1268
+        fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks)        890
+        pthread_mutex_lock  (in libsystem_pthread.dylib)        830
+        benchmark::CPUInfo::CPUInfo()  (in fragmentx_benchmarks)        681
+        fragmentx::Allocator::Impl::deallocate(void*)  (in fragmentx_benchmarks)        507
+        _tlv_get_addr  (in libdyld.dylib)        406
+        fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks)        315
+        DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks)        302
+        fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks)        270
+        fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks)        254
+        fragmentx::runtime::AllocationRouter::route_default(unsigned long, unsigned long, fragmentx::LifetimeHint) const  (in fragmentx_benchmarks)        179
+        std::mutex::unlock()  (in libc++.1.dylib)        138
+        fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks)        131
+        fragmentx::runtime::ArenaManager::get_arena(unsigned int)  (in fragmentx_benchmarks)        131
+        std::mutex::lock()  (in libc++.1.dylib)        131
+        DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib)        109
+        DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib)        106
+        DYLD-STUB$$std::mutex::unlock()  (in fragmentx_benchmarks)        106
+        fragmentx::runtime::MetadataStore::maybe_rehash(fragmentx::runtime::MetadataStore::Shard&, unsigned long)  (in fragmentx_benchmarks)        99
+
+Binary Images:
+       0x100d24000 -        0x100d7a3d3 +fragmentx_benchmarks (0) <CBA27CD2-7566-3706-A169-77FA002AD039> /Users/*/fragmentx_benchmarks
+       0x18c410000 -        0x18c462b4b  libobjc.A.dylib (951.7) <FF1D8AE4-ABEF-35F1-A30A-1183B9CB414F> /usr/lib/libobjc.A.dylib
+       0x18c463000 -        0x18c497d07  libdyld.dylib (1378) <B147D877-D0C2-388F-B38D-D3132E39905F> /usr/lib/system/libdyld.dylib
+       0x18c498000 -        0x18c53e217  dyld (1.0.0 - 1378) <A237EF81-B68B-37BA-A165-92C965529534> /usr/lib/dyld
+       0x18c53f000 -        0x18c542228  libsystem_blocks.dylib (96) <CC947089-488D-316B-A9C7-46DEC0F73145> /usr/lib/system/libsystem_blocks.dylib
+       0x18c543000 -        0x18c59755f  libxpc.dylib (3102.120.13) <C40FCAE8-7A17-3D82-87CB-3DA4802ADEF1> /usr/lib/system/libxpc.dylib
+       0x18c598000 -        0x18c5b89ff  libsystem_trace.dylib (1861.120.4) <D0FABAB3-5AE7-3F10-8C62-60CBF5D70850> /usr/lib/system/libsystem_trace.dylib
+       0x18c5b9000 -        0x18c6675f7  libcorecrypto.dylib (1922.121.1) <A01A158D-6FE7-3B1C-A2C4-6BCB90D7314A> /usr/lib/system/libcorecrypto.dylib
+       0x18c668000 -        0x18c6b81d7  libsystem_malloc.dylib (812.100.31) <5FAE4807-4D2B-3A95-A63A-DD96D3DA11B4> /usr/lib/system/libsystem_malloc.dylib
+       0x18c6b9000 -        0x18c70023f  libdispatch.dylib (1542.100.32) <F071EFE4-299F-3089-ACC4-0025B8FFB52A> /usr/lib/system/libdispatch.dylib
+       0x18c701000 -        0x18c703ffb  libsystem_featureflags.dylib (103) <71FCFFBD-85F8-3365-AFE0-BECEA4369122> /usr/lib/system/libsystem_featureflags.dylib
+       0x18c704000 -        0x18c784d9f  libsystem_c.dylib (1752.120.2) <694B7881-1BF3-3D0F-8F19-B50AE4E8EF8A> /usr/lib/system/libsystem_c.dylib
+       0x18c785000 -        0x18c815ae7  libc++.1.dylib (2100.43) <5013C0F8-84A9-3B56-9FEB-C353816A750F> /usr/lib/libc++.1.dylib
+       0x18c816000 -        0x18c83075f  libc++abi.dylib (2100.43) <E482D257-E5A0-3816-BD97-7B39342958DA> /usr/lib/libc++abi.dylib
+       0x18c831000 -        0x18c86e2af  libsystem_kernel.dylib (12377.121.6) <CC1CF985-BC65-3725-809F-4C1E36B8F4BA> /usr/lib/system/libsystem_kernel.dylib
+       0x18c86f000 -        0x18c87bb3b  libsystem_pthread.dylib (539.100.4) <4F33683C-18C8-39A1-800B-2E3BD43BCC13> /usr/lib/system/libsystem_pthread.dylib
+       0x18c87c000 -        0x18c884963  libsystem_platform.dylib (375.120.2) <160FD864-8D15-36FC-9E97-9725388CFAFE> /usr/lib/system/libsystem_platform.dylib
+       0x18c885000 -        0x18c8b46eb  libsystem_info.dylib (600) <3D62F2D9-F516-31BF-83C7-E203D872300B> /usr/lib/system/libsystem_info.dylib
+       0x19084c000 -        0x190855e5f  libsystem_darwin.dylib (1752.120.2) <8858F025-745A-388E-9544-080781CC9A69> /usr/lib/system/libsystem_darwin.dylib
+       0x190cb7000 -        0x190cc91b6  libsystem_notify.dylib (348.120.4) <64D76451-1E0C-369B-A631-54DA3140E083> /usr/lib/system/libsystem_notify.dylib
+       0x192f84000 -        0x192f9ef7b  libsystem_networkextension.dylib (2226.120.19) <3A1DAD41-F14F-3595-B9BB-058A84308BE7> /usr/lib/system/libsystem_networkextension.dylib
+       0x193021000 -        0x193038fdf  libsystem_asl.dylib (406) <F40838DF-2F15-3F62-970F-DEE25706BF1B> /usr/lib/system/libsystem_asl.dylib
+       0x194bdf000 -        0x194be7387  libsystem_symptoms.dylib (2169.120.7) <F5029F5C-1BF3-31C7-892E-BC8606AC829E> /usr/lib/system/libsystem_symptoms.dylib
+       0x198e83000 -        0x198ebb257  libsystem_containermanager.dylib (725.120.2) <518BE44D-AA31-31E6-B44B-A37AD5E47040> /usr/lib/system/libsystem_containermanager.dylib
+       0x19a294000 -        0x19a2985d7  libsystem_configuration.dylib (1405.120.5) <0F7BBC1C-3D50-3E59-A31F-E4672A80BCEB> /usr/lib/system/libsystem_configuration.dylib
+       0x19a299000 -        0x19a29f8cf  libsystem_sandbox.dylib (2680.120.12) <EC3A75EA-44C0-3A0B-9BF7-71C117B0A9C6> /usr/lib/system/libsystem_sandbox.dylib
+       0x19b8f3000 -        0x19b8f61fb  libquarantine.dylib (196.120.2) <5849009B-ACA3-3796-94C4-BBDF8D300EBA> /usr/lib/system/libquarantine.dylib
+       0x19c092000 -        0x19c098d03  libsystem_coreservices.dylib (191.4.5) <9576143B-C303-35A3-BA63-1FD06EDA2BB1> /usr/lib/system/libsystem_coreservices.dylib
+       0x19c61d000 -        0x19c65aa77  libsystem_m.dylib (3312.100.1) <A7E0863C-101A-31A0-922B-ED9B02626151> /usr/lib/system/libsystem_m.dylib
+       0x19c65c000 -        0x19c65f527  libmacho.dylib (1378) <755441B4-C034-3E3A-8E3C-F424FBB28261> /usr/lib/system/libmacho.dylib
+       0x19c679000 -        0x19c6863a7  libcommonCrypto.dylib (600035) <CE357BB1-2D49-37CC-9FFE-D093936B1475> /usr/lib/system/libcommonCrypto.dylib
+       0x19c687000 -        0x19c690ca3  libunwind.dylib (2100.2) <FC8F0C4E-6FB0-3E27-ABEF-B0FA720CD5E4> /usr/lib/system/libunwind.dylib
+       0x19c699000 -        0x19c6a37ff  libcopyfile.dylib (240) <8ACFAC7A-88E9-3EF4-853F-A9140FF110E5> /usr/lib/system/libcopyfile.dylib
+       0x19c6a4000 -        0x19c6a7987  libcompiler_rt.dylib (103.3) <AA79151F-C19D-3C7C-92F8-B10F04D82C1C> /usr/lib/system/libcompiler_rt.dylib
+       0x19c6a8000 -        0x19c6ac78b  libsystem_collections.dylib (1752.120.2) <72DB5BE7-EF78-37D0-8AAD-53E37CFE4287> /usr/lib/system/libsystem_collections.dylib
+       0x19c6ad000 -        0x19c6b04cf  libsystem_secinit.dylib (168.100.7) <E525C566-CDA4-3D99-B12B-1615FD54A1F3> /usr/lib/system/libsystem_secinit.dylib
+       0x19c6b1000 -        0x19c6b3bf7  libremovefile.dylib (85.100.6) <635E661D-80A7-340D-A165-3F7D318FDFC9> /usr/lib/system/libremovefile.dylib
+       0x19c6b4000 -        0x19c6b4f27  libkeymgr.dylib (31) <8C08891A-DF1C-3DCC-AB64-4742FD6BE9BA> /usr/lib/system/libkeymgr.dylib
+       0x19c6b5000 -        0x19c6bde37  libsystem_dnssd.dylib (2881.120.11) <6F45DF3F-233B-3BC3-BA8C-B43E7DA884BF> /usr/lib/system/libsystem_dnssd.dylib
+       0x19c6be000 -        0x19c6c309b  libcache.dylib (95) <189B576E-6176-3F82-8FA4-5914B0BEAEE7> /usr/lib/system/libcache.dylib
+       0x19c6c4000 -        0x19c6c5ce3  libSystem.B.dylib (1356) <D65E4112-C151-3FF8-BEB7-4841436012D6> /usr/lib/libSystem.B.dylib
+       0x28f8fb000 -        0x28f902349  libRosetta.dylib (367.9) <8651ED4F-6506-3788-B56B-32EE414A85CA> /usr/lib/libRosetta.dylib
+       0x291518000 -        0x29151ba4b  libsystem_darwindirectory.dylib (122) <CF277A2C-C818-3F16-8B3F-3C7B39FCD164> /usr/lib/system/libsystem_darwindirectory.dylib
+       0x29151c000 -        0x2915255d3  libsystem_eligibility.dylib (319.121.1) <DDAC0531-0262-3DDC-8EC8-80EB9438847A> /usr/lib/system/libsystem_eligibility.dylib
+       0x291526000 -        0x29152d88b  libsystem_sanitizers.dylib (26.1) <44C4234F-8B2D-38D3-A774-B4B3C75AF3A7> /usr/lib/system/libsystem_sanitizers.dylib
+       0x29152e000 -        0x29152ebb7  libsystem_trial.dylib (474.2.18.2) <68C583BA-AFF5-3916-86AE-6E38BFEF98D6> /usr/lib/system/libsystem_trial.dylib
