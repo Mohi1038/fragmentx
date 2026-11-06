@@ -1,0 +1,47 @@
+{
+  "application": "Git",
+  "application_version": "git version 2.43.0",
+  "workload": "git repack -f -ad --window=20 --depth=20 on an isolated no-hardlinks clone of the FragmentX repository",
+  "repository_commit": "ff3ace814261c6bb468f2f62cb2d30829696c9a1",
+  "repository_object_database_after_repack": {
+    "size": "about 29 MiB",
+    "loose_objects": 4317,
+    "packed_objects": 6022
+  },
+  "capture_platform": "Ubuntu 24.04 LinuxKit container, Linux 6.10.14, AArch64",
+  "capture_mode": "LD_PRELOAD FragmentX interposer; FRAGMENTX_TRACE_OWNER_PID set to top-level git PID; child processes intentionally excluded to avoid multi-process file truncation/interleaving",
+  "capture_command": "FRAGMENTX_TRACE_OUTPUT=<trace> FRAGMENTX_TRACE_OWNER_PID=$$ LD_PRELOAD=/src/build_07/src/capture/libfragmentx_interpose.so exec git -C /tmp/fx08-git-workload repack -ad --window=20 --depth=20",
+  "interposer_sha256": "37fc19772690321715b51f97669216b94270caf4ade468552434b4f01a892b89",
+  "analysis_summary": {
+    "allocations": 51385,
+    "deallocations": 40763,
+    "requested_bytes": 112323150,
+    "internal_fragmentation": 0.0108111
+  },
+  "allocator_comparison": {
+    "independent_processes_per_allocator": 5,
+    "allocators": {
+      "glibc": "system default",
+      "jemalloc": "5.3.0-2build1",
+      "mimalloc": "2.1.2+ds-2"
+    },
+    "workload_command": "git -C <fresh-clone> repack -f -ad --window=20 --depth=20",
+    "process_tree_rss_sampling_interval_ms": 1,
+    "rss_method": "sum VmRSS across current process and recursive descendants from /proc; can double-count shared pages and miss short peaks"
+  },
+  "capture_environment": {
+    "os": "Ubuntu 24.04 / Linux 6.10.14 LinuxKit",
+    "architecture": "AArch64",
+    "compiler": "GNU C++ 13.3.0",
+    "release_flags": "-O3 -DNDEBUG",
+    "git_commit": "ff3ace814261c6bb468f2f62cb2d30829696c9a1"
+  },
+  "allocator_library_sha256": {
+    "glibc": "container system glibc 2.39",
+    "jemalloc": "39c59a40497eb25b3ec67c806caf5df784f5c40db4be0d70167333e1a3b263f1",
+    "mimalloc": "4969431b6ab1fbd837719056af045db76e409b8ee010e1dbe533fc08e44d5fca"
+  },
+  "external_capture_trace": "external-git-repack.fxtrace",
+  "external_capture_analysis": "external-git-repack-analysis.json",
+  "external_comparison_results": "external-git-repack-comparison/{glibc,jemalloc,mimalloc}.json"
+}

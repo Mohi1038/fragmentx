@@ -1,0 +1,37 @@
+[
+  {
+    "backend": "jemalloc",
+    "repetition": 1,
+    "wall_seconds_measured": 0.233251958998153,
+    "process_tree_peak_rss_bytes_sampled": 173453312,
+    "rss_sample_interval_ms": 1
+  },
+  {
+    "backend": "jemalloc",
+    "repetition": 2,
+    "wall_seconds_measured": 0.21231550000084098,
+    "process_tree_peak_rss_bytes_sampled": 173273088,
+    "rss_sample_interval_ms": 1
+  },
+  {
+    "backend": "jemalloc",
+    "repetition": 3,
+    "wall_seconds_measured": 0.2921108340015053,
+    "process_tree_peak_rss_bytes_sampled": 170876928,
+    "rss_sample_interval_ms": 1
+  },
+  {
+    "backend": "jemalloc",
+    "repetition": 4,
+    "wall_seconds_measured": 0.18954525000299327,
+    "process_tree_peak_rss_bytes_sampled": 173223936,
+    "rss_sample_interval_ms": 1
+  },
+  {
+    "backend": "jemalloc",
+    "repetition": 5,
+    "wall_seconds_measured": 0.1904489590015146,
+    "process_tree_peak_rss_bytes_sampled": 173522944,
+    "rss_sample_interval_ms": 1
+  }
+]

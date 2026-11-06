@@ -1,0 +1,37 @@
+[
+  {
+    "backend": "glibc",
+    "repetition": 1,
+    "wall_seconds_measured": 0.21041783400141867,
+    "process_tree_peak_rss_bytes_sampled": 43388928,
+    "rss_sample_interval_ms": 1
+  },
+  {
+    "backend": "glibc",
+    "repetition": 2,
+    "wall_seconds_measured": 0.19939391699881526,
+    "process_tree_peak_rss_bytes_sampled": 43216896,
+    "rss_sample_interval_ms": 1
+  },
+  {
+    "backend": "glibc",
+    "repetition": 3,
+    "wall_seconds_measured": 0.18828629199560964,
+    "process_tree_peak_rss_bytes_sampled": 43220992,
+    "rss_sample_interval_ms": 1
+  },
+  {
+    "backend": "glibc",
+    "repetition": 4,
+    "wall_seconds_measured": 0.19284308300120756,
+    "process_tree_peak_rss_bytes_sampled": 43163648,
+    "rss_sample_interval_ms": 1
+  },
+  {
+    "backend": "glibc",
+    "repetition": 5,
+    "wall_seconds_measured": 0.22511070900509367,
+    "process_tree_peak_rss_bytes_sampled": 42868736,
+    "rss_sample_interval_ms": 1
+  }
+]
