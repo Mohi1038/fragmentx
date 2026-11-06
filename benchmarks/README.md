@@ -152,6 +152,9 @@ build/src/cli/fragmentx capture --output git-pack.fxtrace -- \
 build/src/cli/fragmentx benchmark git-pack.fxtrace --runs 5
 python3 benchmarks/summarize_trace_records.py git-pack.fxtrace \
   --output git-pack-record-summary.json
+python3 benchmarks/run_trace_replay.py --fragmentx build/src/cli/fragmentx \
+  --trace git-pack.fxtrace --output-dir results/git-pack-replay --repetitions 5
+python3 benchmarks/analyze_trace_replay.py results/git-pack-replay
 ```
 
 On macOS, system-allocator runs are possible where the CLI is available.
