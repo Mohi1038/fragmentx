@@ -76,10 +76,21 @@ struct AllocatorStatistics {
   /// Number of active arenas.
   uint32_t active_arenas        = 0;
 
-  /// Number of registered thread-local cache objects. This includes objects
-  /// whose worker thread has exited; they remain registered until allocator
-  /// destruction so policy replacement can safely drain them.
+  /// Number of currently live thread-local cache objects. Caches are drained
+  /// and removed when their owning thread exits.
   uint32_t active_thread_caches = 0;
+
+  /// Number of free blocks currently retained in thread-local caches.
+  uint64_t thread_cache_blocks = 0;
+
+  /// Payload capacity held by free blocks in thread-local caches, measured
+  /// from each block's size class or recorded policy allocation size.
+  uint64_t thread_cache_payload_bytes = 0;
+
+  /// Cache-object storage in bytes (active_thread_caches * sizeof(ThreadCache)).
+  /// This excludes allocator bookkeeping and is reported as measured object
+  /// size, not RSS.
+  uint64_t thread_cache_object_bytes = 0;
 };
 
 // ─── CaptureStatistics ──────────────────────────────────────────────────────

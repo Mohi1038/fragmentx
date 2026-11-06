@@ -76,13 +76,36 @@ struct Allocator::Impl {
   runtime::Arena* default_arena = nullptr;
   runtime::Arena* longlived_arena = nullptr;
 
-  // Per-thread cache (thread_local means one instance per thread per Impl).
-  // We use a pointer to allow cleanup in destructors.
-  static thread_local runtime::ThreadCache* tl_cache;
-  static thread_local uint64_t tl_cache_owner;
+  // The registry owns cache objects. A thread-local lease identifies the
+  // cache it uses and retires it on thread exit. The registry mutex serializes
+  // retirement against policy replacement and allocator destruction.
+  struct CacheRegistry {
+    std::mutex mutex;
+    Impl* owner = nullptr;
+    std::vector<runtime::ThreadCache*> caches;
+    std::atomic<uint64_t> cached_blocks{0};
+    std::atomic<uint64_t> cached_payload_bytes{0};
+  };
+  struct CacheLease {
+    uint64_t instance_id = 0;
+    std::weak_ptr<CacheRegistry> registry;
+    runtime::ThreadCache* cache = nullptr;
+  };
+  struct ThreadCacheLeases {
+    std::vector<CacheLease> entries;
+    ~ThreadCacheLeases() {
+      for (auto& entry : entries) {
+        if (auto registry = entry.registry.lock()) {
+          std::lock_guard<std::mutex> lock(registry->mutex);
+          if (registry->owner && entry.cache)
+            registry->owner->release_thread_cache_locked(entry.cache);
+        }
+      }
+    }
+  };
+  static thread_local ThreadCacheLeases tl_caches;
   const uint64_t instance_id = next_allocator_instance.fetch_add(1, std::memory_order_relaxed);
-  std::mutex cache_registry_mutex;
-  std::vector<runtime::ThreadCache*> thread_caches;
+  std::shared_ptr<CacheRegistry> cache_registry = std::make_shared<CacheRegistry>();
   std::vector<uint32_t> active_policy_arenas;
   std::vector<uint32_t> retired_policy_arenas;
   std::atomic<bool> has_retired_arenas{false};
@@ -122,6 +145,10 @@ struct Allocator::Impl {
     if (cache.arena_id == UINT32_MAX) return;
     runtime::Arena* arena = get_arena(cache.arena_id);
     std::size_t flushed = 0;
+    uint64_t flushed_bytes = 0;
+    for (const auto& pc : cache.per_class)
+      for (std::size_t i = 0; i < pc.count; ++i)
+        { ++flushed; flushed_bytes += pc.allocated_sizes[i]; }
     if (arena) {
       for (std::size_t class_idx = 0;
            class_idx < cache.per_class.size(); ++class_idx) {
@@ -129,13 +156,16 @@ struct Allocator::Impl {
         for (std::size_t i = 0; i < pc.count; ++i) {
           FX_UNPOISON(pc.slots[i], pc.allocated_sizes[i]);
           arena->deallocate(pc.slots[i], static_cast<uint32_t>(class_idx));
-          ++flushed;
         }
         pc.count = 0;
       }
       if (flushed)
         arena->cached_blocks.fetch_sub(flushed, std::memory_order_release);
     }
+    cache_registry->cached_blocks.fetch_sub(flushed, std::memory_order_relaxed);
+    cache_registry->cached_payload_bytes.fetch_sub(flushed_bytes,
+                                                    std::memory_order_relaxed);
+    for (auto& pc : cache.per_class) pc.count = 0;
     cache.arena_id = UINT32_MAX;
   }
 
@@ -143,10 +173,40 @@ struct Allocator::Impl {
     // Policy cache fields are only touched while holding lifecycle_mutex in
     // shared mode. Default-cache operations may continue concurrently, but use
     // disjoint fields in each ThreadCache.
-    std::lock_guard<std::mutex> registry_lock(cache_registry_mutex);
-    for (auto* cache : thread_caches)
+    std::lock_guard<std::mutex> registry_lock(cache_registry->mutex);
+    for (auto* cache : cache_registry->caches)
       for (auto& policy_cache : cache->policy_arenas)
         flush_policy_cache(policy_cache);
+  }
+
+  void flush_default_cache(runtime::ThreadCache& cache) noexcept {
+    runtime::Arena* arena = get_arena(default_arena_id);
+    uint64_t blocks = 0;
+    uint64_t bytes = 0;
+    for (std::size_t class_idx = 0; class_idx < cache.per_class.size(); ++class_idx) {
+      auto& pc = cache.per_class[class_idx];
+      const std::size_t class_size = runtime::SIZE_CLASS_SIZES[class_idx];
+      for (std::size_t i = 0; i < pc.count; ++i) {
+        FX_UNPOISON(pc.slots[i], class_size);
+        if (arena) arena->deallocate(pc.slots[i], static_cast<uint32_t>(class_idx));
+      }
+      blocks += pc.count;
+      bytes += pc.count * class_size;
+      pc.count = 0;
+    }
+    cache_registry->cached_blocks.fetch_sub(blocks, std::memory_order_relaxed);
+    cache_registry->cached_payload_bytes.fetch_sub(bytes, std::memory_order_relaxed);
+  }
+
+  void release_thread_cache_locked(runtime::ThreadCache* cache) noexcept {
+    if (!cache) return;
+    flush_default_cache(*cache);
+    for (auto& policy_cache : cache->policy_arenas)
+      flush_policy_cache(policy_cache);
+    auto it = std::find(cache_registry->caches.begin(),
+                        cache_registry->caches.end(), cache);
+    if (it != cache_registry->caches.end()) cache_registry->caches.erase(it);
+    delete cache;
   }
 
   void count_allocation(std::size_t size, std::size_t reserved) noexcept {
@@ -330,6 +390,7 @@ struct Allocator::Impl {
       : config(cfg)
       , arenas(regions, cfg.region_size)
   {
+    cache_registry->owner = this;
     // Create the default arenas.
     ArenaConfig gen_cfg;
     gen_cfg.type         = ArenaType::GeneralPurpose;
@@ -358,19 +419,30 @@ struct Allocator::Impl {
   }
 
   ~Impl() {
-    for (auto* cache : thread_caches) delete cache;
+    std::lock_guard<std::mutex> lock(cache_registry->mutex);
+    cache_registry->owner = nullptr;
+    for (auto* cache : cache_registry->caches) {
+      flush_default_cache(*cache);
+      for (auto& policy_cache : cache->policy_arenas)
+        flush_policy_cache(policy_cache);
+      delete cache;
+    }
+    cache_registry->caches.clear();
   }
 
   runtime::ThreadCache* get_thread_cache() {
-    if (!tl_cache || tl_cache_owner != instance_id) {
-      tl_cache = new runtime::ThreadCache{};
-      {
-        std::lock_guard<std::mutex> lock(cache_registry_mutex);
-        thread_caches.push_back(tl_cache);
-      }
-      tl_cache_owner = instance_id;
+    for (auto& entry : tl_caches.entries) {
+      if (entry.instance_id != instance_id) continue;
+      if (entry.registry.lock() == cache_registry) return entry.cache;
+      entry.cache = nullptr;
     }
-    return tl_cache;
+    auto* cache = new runtime::ThreadCache{};
+    {
+      std::lock_guard<std::mutex> lock(cache_registry->mutex);
+      cache_registry->caches.push_back(cache);
+    }
+    tl_caches.entries.push_back({instance_id, cache_registry, cache});
+    return cache;
   }
 
   [[nodiscard]] void* do_allocate(std::size_t size, std::size_t alignment,
@@ -401,7 +473,7 @@ struct Allocator::Impl {
                                              : site_hash_from_address(return_address);
 
     const auto decision = policy_active
-        ? router.route_policy(size, alignment, site_hash, hint)
+        ? router.route_policy_lifecycle_locked(size, alignment, site_hash, hint)
         : router.route_default(size, alignment, hint);
 
     // Try thread-local cache first (small allocations only).
@@ -413,6 +485,9 @@ struct Allocator::Impl {
       auto* cache = get_thread_cache();
       void* cached = cache->per_class[decision.size_class_idx].pop();
       if (cached) {
+        cache_registry->cached_blocks.fetch_sub(1, std::memory_order_relaxed);
+        cache_registry->cached_payload_bytes.fetch_sub(decision.rounded_size,
+                                                        std::memory_order_relaxed);
         FX_UNPOISON(cached, decision.rounded_size);
         count_cache_hit();
         count_allocation(size, decision.rounded_size);
@@ -451,6 +526,9 @@ struct Allocator::Impl {
         if (owner) {
           void* cached = pc.slots[--pc.count];
           const std::size_t cached_size = pc.allocated_sizes[pc.count];
+          cache_registry->cached_blocks.fetch_sub(1, std::memory_order_relaxed);
+          cache_registry->cached_payload_bytes.fetch_sub(cached_size,
+                                                          std::memory_order_relaxed);
           owner->cached_blocks.fetch_sub(1, std::memory_order_relaxed);
           owner->live_allocations.fetch_add(1, std::memory_order_relaxed);
           FX_UNPOISON(cached, cached_size);
@@ -553,6 +631,9 @@ struct Allocator::Impl {
         if (!pc.full()) {
           FX_POISON(ptr, alloc_sz);
           pc.push(ptr);
+          cache_registry->cached_blocks.fetch_add(1, std::memory_order_relaxed);
+          cache_registry->cached_payload_bytes.fetch_add(
+              runtime::SIZE_CLASS_SIZES[class_idx], std::memory_order_relaxed);
         } else {
           runtime::Arena* arena = get_arena(arena_id);
           if (arena) {
@@ -560,6 +641,12 @@ struct Allocator::Impl {
               FX_UNPOISON(pc.slots[i], runtime::SIZE_CLASS_SIZES[class_idx]);
               arena->deallocate(pc.slots[i], class_idx);
             }
+            const std::size_t flushed = pc.count / 2;
+            cache_registry->cached_blocks.fetch_sub(flushed,
+                                                      std::memory_order_relaxed);
+            cache_registry->cached_payload_bytes.fetch_sub(
+                flushed * runtime::SIZE_CLASS_SIZES[class_idx],
+                std::memory_order_relaxed);
             const std::size_t remaining = pc.count - pc.count / 2;
             std::memmove(pc.slots.data(), pc.slots.data() + pc.count / 2,
                          remaining * sizeof(void*));
@@ -590,12 +677,22 @@ struct Allocator::Impl {
                 arena->deallocate(pc.slots[i], class_idx);
               }
               arena->cached_blocks.fetch_sub(pc.count, std::memory_order_relaxed);
+              uint64_t flushed_bytes = 0;
+              for (std::size_t i = 0; i < pc.count; ++i)
+                flushed_bytes += pc.allocated_sizes[i];
+              cache_registry->cached_blocks.fetch_sub(pc.count,
+                                                        std::memory_order_relaxed);
+              cache_registry->cached_payload_bytes.fetch_sub(
+                  flushed_bytes, std::memory_order_relaxed);
               pc.count = 0;
             }
             FX_POISON(ptr, alloc_sz);
             pc.slots[pc.count] = ptr;
             pc.allocated_sizes[pc.count] = alloc_sz;
             ++pc.count;
+            cache_registry->cached_blocks.fetch_add(1, std::memory_order_relaxed);
+            cache_registry->cached_payload_bytes.fetch_add(alloc_sz,
+                                                            std::memory_order_relaxed);
             arena->cached_blocks.fetch_add(1, std::memory_order_relaxed);
             arena->live_allocations.fetch_sub(1, std::memory_order_release);
             // Cached policy frees are counted above; the arena remains alive
@@ -623,8 +720,7 @@ struct Allocator::Impl {
   }
 };
 
-thread_local runtime::ThreadCache* Allocator::Impl::tl_cache = nullptr;
-thread_local uint64_t Allocator::Impl::tl_cache_owner = 0;
+thread_local Allocator::Impl::ThreadCacheLeases Allocator::Impl::tl_caches{};
 
 // ─── Allocator public API ────────────────────────────────────────────────────
 
@@ -723,8 +819,15 @@ AllocatorStatistics Allocator::statistics() const noexcept {
   s.regions_released      = rs.regions_released;
   s.active_arenas         = impl_->arenas.count();
   {
-    std::lock_guard<std::mutex> cache_lock(impl_->cache_registry_mutex);
-    s.active_thread_caches = static_cast<uint32_t>(impl_->thread_caches.size());
+    std::lock_guard<std::mutex> cache_lock(impl_->cache_registry->mutex);
+    s.active_thread_caches = static_cast<uint32_t>(impl_->cache_registry->caches.size());
+    s.thread_cache_object_bytes =
+        static_cast<uint64_t>(impl_->cache_registry->caches.size()) *
+        sizeof(runtime::ThreadCache);
+    s.thread_cache_blocks =
+        impl_->cache_registry->cached_blocks.load(std::memory_order_relaxed);
+    s.thread_cache_payload_bytes =
+        impl_->cache_registry->cached_payload_bytes.load(std::memory_order_relaxed);
   }
   s.metadata_bytes        = impl_->metadata.memory_usage_bytes();
 

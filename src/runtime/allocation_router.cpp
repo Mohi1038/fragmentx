@@ -11,13 +11,14 @@ void AllocationRouter::load_policy(const AllocationPolicy& policy) {
   snapshot->arena_by_site.reserve(policy.arena_assignments.size());
   for (const auto& assignment : policy.arena_assignments)
     snapshot->arena_by_site.try_emplace(assignment.site_hash, assignment.arena_id);
-  std::atomic_store_explicit(&policy_snapshot_,
-      std::shared_ptr<const RoutingPolicy>(std::move(snapshot)),
-      std::memory_order_release);
+  std::shared_ptr<const RoutingPolicy> immutable(std::move(snapshot));
+  lifecycle_policy_snapshot_ = immutable;
+  std::atomic_store_explicit(&policy_snapshot_, immutable, std::memory_order_release);
   policy_loaded_.store(true, std::memory_order_release);
 }
 
 void AllocationRouter::clear_policy() noexcept {
+  lifecycle_policy_snapshot_.reset();
   std::atomic_store_explicit(&policy_snapshot_,
       std::shared_ptr<const RoutingPolicy>{}, std::memory_order_release);
   policy_loaded_.store(false, std::memory_order_release);
@@ -57,6 +58,24 @@ RoutingDecision AllocationRouter::route_policy(
     std::size_t size, std::size_t alignment,
     uint64_t site_hash, LifetimeHint hint) const noexcept
 {
+  const auto snapshot = std::atomic_load_explicit(
+      &policy_snapshot_, std::memory_order_acquire);
+  return route_with_snapshot(size, alignment, site_hash, hint, snapshot);
+}
+
+RoutingDecision AllocationRouter::route_policy_lifecycle_locked(
+    std::size_t size, std::size_t alignment,
+    uint64_t site_hash, LifetimeHint hint) const noexcept
+{
+  const auto snapshot = lifecycle_policy_snapshot_;
+  return route_with_snapshot(size, alignment, site_hash, hint, snapshot);
+}
+
+RoutingDecision AllocationRouter::route_with_snapshot(
+    std::size_t size, std::size_t alignment, uint64_t site_hash,
+    LifetimeHint hint,
+    const std::shared_ptr<const RoutingPolicy>& snapshot) const noexcept
+{
   (void)alignment;
   RoutingDecision d;
   d.size_class_idx = SizeClassManager::class_index(size);
@@ -75,8 +94,6 @@ RoutingDecision AllocationRouter::route_policy(
   // allocator lifecycle guard; the immutable shared_ptr still pins the
   // snapshot for this entire route and remains safe for direct router users.
   {
-    const auto snapshot = std::atomic_load_explicit(
-        &policy_snapshot_, std::memory_order_acquire);
     if (!snapshot) return route_default(size, alignment, hint);
     {
       const auto assignment = snapshot->arena_by_site.find(site_hash);

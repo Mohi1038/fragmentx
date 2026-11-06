@@ -247,6 +247,36 @@ TEST(PolicyReplayTest, PolicyCachesPreserveOwnershipAcrossThreadsAndReplacement)
   EXPECT_EQ(allocator.statistics().active_arenas, 2U);
 }
 
+TEST(PolicyReplayTest, ThreadExitDrainsPolicyCacheBeforeArenaReplacement) {
+  fragmentx::Allocator allocator;
+  fragmentx::AllocationPolicy policy;
+  policy.name = "thread-exit-policy-cache";
+  policy.strategy = "ThreadExitLifecycle";
+  fragmentx::PolicyArena arena;
+  arena.id = 71;
+  arena.config.label = "thread-exit-policy-cache";
+  policy.arenas.push_back(arena);
+  policy.arena_assignments.push_back({0x711, 71, 0.0});
+  ASSERT_TRUE(allocator.apply_policy(policy));
+
+  std::thread worker([&] {
+    void* pointer = allocator.allocate_at_site(64, 0x711);
+    ASSERT_NE(pointer, nullptr);
+    allocator.deallocate(pointer);
+  });
+  worker.join();
+  auto stats = allocator.statistics();
+  EXPECT_EQ(stats.active_thread_caches, 0u);
+  EXPECT_EQ(stats.thread_cache_blocks, 0u);
+  EXPECT_EQ(stats.thread_cache_payload_bytes, 0u);
+
+  policy.name = "thread-exit-policy-cache-replaced";
+  ASSERT_TRUE(allocator.apply_policy(policy));
+  void* replacement = allocator.allocate_at_site(64, 0x711);
+  ASSERT_NE(replacement, nullptr);
+  allocator.deallocate(replacement);
+}
+
 TEST(PolicyReplayTest, ReplaysAlignedAllocationAndReallocAsOneOperation) {
   const auto path = make_realloc_trace();
   std::string error;

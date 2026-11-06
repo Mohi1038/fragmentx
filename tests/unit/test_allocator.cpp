@@ -82,19 +82,55 @@ TEST(AllocatorTest, SharedAllocatorSupportsConcurrentChurn) {
   EXPECT_EQ(stats.total_deallocations, thread_count * operations_per_thread);
 }
 
-TEST(AllocatorTest, CacheRegistryCountsWorkerCachesAfterThreadExit) {
+TEST(AllocatorTest, ThreadExitDrainsAndReclaimsCacheObject) {
   Allocator alloc;
-  constexpr std::size_t thread_count = 4;
-  std::vector<std::thread> threads;
-  for (std::size_t i = 0; i < thread_count; ++i) {
-    threads.emplace_back([&alloc] {
-      void* pointer = alloc.allocate(64);
-      EXPECT_NE(pointer, nullptr);
-      alloc.deallocate(pointer);
-    });
+  std::atomic<bool> cached{false};
+  std::atomic<bool> exit_worker{false};
+  std::thread worker([&] {
+    void* pointer = alloc.allocate(64);
+    EXPECT_NE(pointer, nullptr);
+    alloc.deallocate(pointer);
+    cached.store(true, std::memory_order_release);
+    while (!exit_worker.load(std::memory_order_acquire))
+      std::this_thread::yield();
+  });
+
+  while (!cached.load(std::memory_order_acquire)) std::this_thread::yield();
+  const auto live = alloc.statistics();
+  EXPECT_EQ(live.active_thread_caches, 1u);
+  EXPECT_EQ(live.thread_cache_blocks, 1u);
+  EXPECT_EQ(live.thread_cache_payload_bytes, 64u);
+  EXPECT_GT(live.thread_cache_object_bytes, 0u);
+
+  exit_worker.store(true, std::memory_order_release);
+  worker.join();
+  const auto after_exit = alloc.statistics();
+  EXPECT_EQ(after_exit.active_thread_caches, 0u);
+  EXPECT_EQ(after_exit.thread_cache_blocks, 0u);
+  EXPECT_EQ(after_exit.thread_cache_payload_bytes, 0u);
+  EXPECT_EQ(after_exit.thread_cache_object_bytes, 0u);
+}
+
+TEST(AllocatorTest, RepeatedThreadChurnDoesNotAccumulateCacheObjects) {
+  Allocator alloc;
+  constexpr std::size_t generations = 20;
+  constexpr std::size_t threads_per_generation = 8;
+  for (std::size_t generation = 0; generation < generations; ++generation) {
+    std::vector<std::thread> workers;
+    for (std::size_t i = 0; i < threads_per_generation; ++i) {
+      workers.emplace_back([&alloc] {
+        for (std::size_t j = 0; j < 32; ++j) {
+          void* pointer = alloc.allocate(24 + (j % 4) * 8);
+          if (pointer) alloc.deallocate(pointer);
+        }
+      });
+    }
+    for (auto& worker : workers) worker.join();
+    const auto stats = alloc.statistics();
+    EXPECT_EQ(stats.active_thread_caches, 0u);
+    EXPECT_EQ(stats.thread_cache_blocks, 0u);
+    EXPECT_EQ(stats.thread_cache_payload_bytes, 0u);
   }
-  for (auto& thread : threads) thread.join();
-  EXPECT_EQ(alloc.statistics().active_thread_caches, thread_count);
 }
 
 TEST(AllocatorTest, Reallocate) {
