@@ -6,6 +6,7 @@
 #include "size_classes.hpp"
 #include <array>
 #include <cstdint>
+#include <limits>
 
 namespace fragmentx {
 namespace runtime {
@@ -35,6 +36,21 @@ public:
   };
 
   std::array<PerClass, NUM_SIZE_CLASSES> per_class;
+
+  static constexpr std::size_t POLICY_ARENA_SLOTS = 8;
+  static constexpr std::size_t POLICY_CACHE_PER_CLASS = 8;
+  struct PolicyPerClass {
+    std::array<void*, POLICY_CACHE_PER_CLASS> slots{};
+    std::array<std::size_t, POLICY_CACHE_PER_CLASS> allocated_sizes{};
+    std::size_t count = 0;
+  };
+  struct PolicyArena {
+    uint32_t arena_id = std::numeric_limits<uint32_t>::max();
+    std::array<PolicyPerClass, NUM_SIZE_CLASSES> per_class{};
+  };
+  // Direct-mapped by arena ID. Collisions are flushed to their owning arena;
+  // this supports several policy arenas with fixed per-thread memory use.
+  std::array<PolicyArena, POLICY_ARENA_SLOTS> policy_arenas{};
 
   /// @brief Total blocks currently cached across all classes.
   [[nodiscard]] std::size_t total_cached() const noexcept {

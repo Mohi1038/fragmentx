@@ -52,6 +52,12 @@ public:
       uint64_t     site_hash,
       LifetimeHint hint) const noexcept;
 
+  /// @brief Route after the caller has established policy state under its
+  ///        lifecycle guard. Loads the immutable shared snapshot exactly once.
+  [[nodiscard]] RoutingDecision route_policy(
+      std::size_t size, std::size_t alignment, uint64_t site_hash,
+      LifetimeHint hint) const noexcept;
+
   /// @brief Route using permanent defaults without reading mutable policy state.
   /// Safe for an operation that observed no policy at its start: its linearized
   /// allocation may use the default arena while a policy is being installed.

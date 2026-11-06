@@ -1,0 +1,82 @@
+{
+  "context": {
+    "date": "2026-11-06T09:19:17+00:00",
+    "host_name": "cf05abf47256",
+    "executable": "./build_release/benchmarks/fragmentx_benchmarks",
+    "num_cpus": 10,
+    "mhz_per_cpu": 48,
+    "cpu_scaling_enabled": false,
+    "caches": [
+    ],
+    "load_avg": [1.27881,0.578125,0.425293],
+    "library_version": "v1.9.1",
+    "library_build_type": "release",
+    "json_schema_version": 1
+  },
+  "benchmarks": [
+    {
+      "name": "benchmark_system_allocator/64/real_time/threads:1",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_system_allocator/64/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 4007600,
+      "real_time": 3.4398496855996882e+01,
+      "cpu_time": 3.4399495209102703e+01,
+      "time_unit": "ns",
+      "bytes_per_second": 1.8605464148019166e+09,
+      "items_per_second": 2.9071037731279947e+07
+    },
+    {
+      "name": "benchmark_system_allocator/64/real_time/threads:8",
+      "family_index": 0,
+      "per_family_instance_index": 1,
+      "run_name": "benchmark_system_allocator/64/real_time/threads:8",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 8,
+      "iterations": 12720128,
+      "real_time": 1.2148688755643109e+01,
+      "cpu_time": 1.2147463453197958e+01,
+      "time_unit": "ns",
+      "bytes_per_second": 5.2680582478723707e+09,
+      "items_per_second": 8.2313410123005792e+07
+    },
+    {
+      "name": "benchmark_fragmentx_allocator/64/real_time/threads:1",
+      "family_index": 1,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_fragmentx_allocator/64/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 1573896,
+      "real_time": 1.1453361594562347e+02,
+      "cpu_time": 1.1453422462475289e+02,
+      "time_unit": "ns",
+      "bytes_per_second": 5.5878791105647922e+08,
+      "items_per_second": 8.7310611102574877e+06
+    },
+    {
+      "name": "benchmark_fragmentx_allocator/64/real_time/threads:8",
+      "family_index": 1,
+      "per_family_instance_index": 1,
+      "run_name": "benchmark_fragmentx_allocator/64/real_time/threads:8",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 8,
+      "iterations": 2014720,
+      "real_time": 7.1044156511009774e+01,
+      "cpu_time": 7.1044860327986086e+01,
+      "time_unit": "ns",
+      "bytes_per_second": 9.0084819277264369e+08,
+      "items_per_second": 1.4075753012072558e+07
+    }
+  ]
+}

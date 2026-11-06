@@ -48,6 +48,15 @@ RoutingDecision AllocationRouter::route(
     std::size_t size, std::size_t alignment,
     uint64_t site_hash, LifetimeHint hint) const noexcept
 {
+  if (!policy_loaded_.load(std::memory_order_acquire))
+    return route_default(size, alignment, hint);
+  return route_policy(size, alignment, site_hash, hint);
+}
+
+RoutingDecision AllocationRouter::route_policy(
+    std::size_t size, std::size_t alignment,
+    uint64_t site_hash, LifetimeHint hint) const noexcept
+{
   (void)alignment;
   RoutingDecision d;
   d.size_class_idx = SizeClassManager::class_index(size);
@@ -62,11 +71,14 @@ RoutingDecision AllocationRouter::route(
     return d;
   }
 
-  // Policy-based routing (highest priority).
-  if (policy_loaded_.load(std::memory_order_acquire)) {
+  // Policy-based routing (highest priority). The caller may already hold the
+  // allocator lifecycle guard; the immutable shared_ptr still pins the
+  // snapshot for this entire route and remains safe for direct router users.
+  {
     const auto snapshot = std::atomic_load_explicit(
         &policy_snapshot_, std::memory_order_acquire);
-    if (snapshot) {
+    if (!snapshot) return route_default(size, alignment, hint);
+    {
       const auto assignment = snapshot->arena_by_site.find(site_hash);
       if (assignment != snapshot->arena_by_site.end()) {
         d.arena_id = assignment->second;

@@ -1,5 +1,6 @@
 /// @file arena_manager.cpp
 #include "arena_manager.hpp"
+#include <algorithm>
 #include <cassert>
 #include <cstring>
 
@@ -23,7 +24,8 @@ void* Arena::allocate(std::size_t size, std::size_t alignment,
 
   // Fast path: check per-arena free list.
   if (type != ArenaType::Region && class_idx < NUM_SIZE_CLASSES) {
-    if (void* recycled = free_lists.pop(class_idx)) {
+    const std::size_t effective_alignment = alignment ? alignment : 16;
+    if (void* recycled = free_lists.pop_aligned(class_idx, effective_alignment)) {
       alloc_count.fetch_add(1, std::memory_order_relaxed);
       bytes_requested.fetch_add(size, std::memory_order_relaxed);
       return recycled;
@@ -72,16 +74,27 @@ uint32_t ArenaManager::create_arena(const ArenaConfig& config) {
   arena->size_classes = config.size_classes;
 
   const uint32_t id = arena->id;
+  Arena* arena_ptr = arena.get();
   arenas_.push_back(std::move(arena));
+  arena_index_.emplace(id, arena_ptr);
   return id;
 }
 
 Arena* ArenaManager::get_arena(uint32_t id) noexcept {
   std::lock_guard<std::mutex> lk(mutex_);
-  for (auto& a : arenas_) {
-    if (a->id == id && a->active) return a.get();
+  if (arenas_.size() <= 4) {
+    for (const auto& arena : arenas_)
+      if (arena->id == id && arena->active) return arena.get();
+    return nullptr;
   }
-  return nullptr;
+  const auto indexed = arena_index_.find(id);
+  if (indexed != arena_index_.end()) return indexed->second;
+  const auto it = std::lower_bound(arenas_.begin(), arenas_.end(), id,
+      [](const std::unique_ptr<Arena>& arena, uint32_t target) {
+        return arena->id < target;
+      });
+  return it == arenas_.end() || (*it)->id != id || !(*it)->active
+      ? nullptr : it->get();
 }
 
 void ArenaManager::destroy_arena(uint32_t id) {
@@ -90,6 +103,7 @@ void ArenaManager::destroy_arena(uint32_t id) {
     if ((*it)->id == id) {
       regions_.release((*it)->region);
       (*it)->active = false;
+      arena_index_.erase(id);
       arenas_.erase(it);
       return;
     }

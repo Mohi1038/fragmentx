@@ -10,6 +10,7 @@
 #include <mutex>
 #include <memory>
 #include <cstdint>
+#include <unordered_map>
 
 namespace fragmentx {
 namespace runtime {
@@ -27,6 +28,8 @@ struct Arena {
   std::atomic<uint64_t> free_count{0};
   std::atomic<uint64_t> bytes_requested{0};
   std::atomic<uint64_t> live_allocations{0};
+  // Blocks returned by users but retained in policy-aware TLS caches.
+  std::atomic<uint64_t> cached_blocks{0};
 
   std::string label;
   std::vector<std::size_t> size_classes;
@@ -70,6 +73,10 @@ private:
   std::size_t              default_region_size_;
   mutable std::mutex       mutex_;
   std::vector<std::unique_ptr<Arena>> arenas_;
+  // arenas_ is kept in monotonically increasing ID order. A short scan is
+  // cheapest for the common few-arena case; the active-only hash index scales
+  // larger sets without retaining destroyed IDs.
+  std::unordered_map<uint32_t, Arena*> arena_index_;
   uint32_t                 next_id_ = 1;
 };
 

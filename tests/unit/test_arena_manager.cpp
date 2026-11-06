@@ -32,3 +32,23 @@ TEST(ArenaManagerTest, CreateAndAllocate) {
   EXPECT_EQ(am.get_arena(id), nullptr);
 }
 
+TEST(ArenaManagerTest, SortedLookupTracksOnlyLiveArenaIds) {
+  RegionManager rm;
+  ArenaManager am(rm, 4096);
+  ArenaConfig cfg;
+  cfg.type = ArenaType::GeneralPurpose;
+  cfg.initial_size = 4096;
+  const auto old_id = am.create_arena(cfg);
+  ASSERT_NE(am.get_arena(old_id), nullptr);
+  am.destroy_arena(old_id);
+  EXPECT_EQ(am.get_arena(old_id), nullptr);
+
+  const auto new_id = am.create_arena(cfg);
+  ASSERT_NE(new_id, old_id);
+  ASSERT_NE(am.get_arena(new_id), nullptr);
+  EXPECT_EQ(am.count(), 1U);
+  am.destroy_arena(new_id);
+  EXPECT_EQ(am.count(), 0U);
+  EXPECT_EQ(am.get_arena(new_id), nullptr);
+}
+

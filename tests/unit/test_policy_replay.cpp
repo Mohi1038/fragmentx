@@ -183,6 +183,70 @@ TEST(PolicyReplayTest, PolicyRoutedAllocatorSupportsConcurrentChurn) {
   EXPECT_EQ(stats.live_bytes, 0U);
 }
 
+TEST(PolicyReplayTest, PolicyCachesPreserveOwnershipAcrossThreadsAndReplacement) {
+  fragmentx::Allocator allocator;
+  auto make_policy = [](std::string name, uint64_t first_site, uint64_t second_site) {
+    fragmentx::AllocationPolicy policy;
+    policy.name = std::move(name);
+    policy.strategy = "MultiArenaCacheTest";
+    for (uint32_t id : {31U, 32U}) {
+      fragmentx::PolicyArena arena;
+      arena.id = id;
+      arena.config.initial_size = 1024 * 1024;
+      arena.config.label = "policy-cache";
+      policy.arenas.push_back(std::move(arena));
+    }
+    policy.arena_assignments = {{first_site, 31, 0.0}, {second_site, 32, 0.0}};
+    return policy;
+  };
+
+  const auto original = make_policy("cache-original", 0xA01, 0xA02);
+  ASSERT_TRUE(allocator.apply_policy(original));
+  void* first = allocator.allocate_at_site(64, 0xA01);
+  void* second = allocator.allocate_at_site(64, 0xA02);
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
+  std::memset(first, 0x31, 64);
+  std::memset(second, 0x32, 64);
+
+  std::atomic<void*> reused_first{nullptr};
+  std::atomic<void*> reused_second{nullptr};
+  std::thread freeing_thread([&] {
+    allocator.deallocate(first);
+    allocator.deallocate(second);
+    reused_first.store(allocator.allocate_at_site(64, 0xA01));
+    reused_second.store(allocator.allocate_at_site(64, 0xA02));
+  });
+  freeing_thread.join();
+  EXPECT_EQ(reused_first.load(), first);
+  EXPECT_EQ(reused_second.load(), second);
+  EXPECT_GE(allocator.statistics().cache_hits, 2U);
+  allocator.deallocate(reused_first.load());
+  allocator.deallocate(reused_second.load());
+
+  // Outstanding allocations keep their old arenas alive. Cached frees are
+  // drained under the replacement lock before the old arenas are reclaimed.
+  void* outstanding = allocator.allocate_at_site(48, 0xA01);
+  ASSERT_NE(outstanding, nullptr);
+  std::memset(outstanding, 0x5A, 48);
+  const auto replacement = make_policy("cache-replacement", 0xB01, 0xB02);
+  ASSERT_TRUE(allocator.apply_policy(replacement));
+  EXPECT_EQ(allocator.statistics().active_arenas, 5U);
+  EXPECT_EQ(static_cast<unsigned char*>(outstanding)[0], 0x5A);
+  allocator.deallocate(outstanding);
+  EXPECT_EQ(allocator.statistics().active_arenas, 4U);
+
+  for (int i = 0; i < 24; ++i) {
+    auto policy = make_policy("cache-cycle", 0xC01, 0xC02);
+    ASSERT_TRUE(allocator.apply_policy(policy));
+    void* ptr = allocator.allocate_at_site(64, 0xC01);
+    ASSERT_NE(ptr, nullptr);
+    allocator.deallocate(ptr);
+  }
+  allocator.clear_policy();
+  EXPECT_EQ(allocator.statistics().active_arenas, 2U);
+}
+
 TEST(PolicyReplayTest, ReplaysAlignedAllocationAndReallocAsOneOperation) {
   const auto path = make_realloc_trace();
   std::string error;

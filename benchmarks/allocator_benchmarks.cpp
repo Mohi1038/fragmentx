@@ -308,6 +308,40 @@ void benchmark_metadata_lookup(benchmark::State& state) {
   state.SetItemsProcessed(state.iterations());
 }
 
+void benchmark_metadata_probe_diagnostics(benchmark::State& state) {
+  fragmentx::runtime::MetadataStore metadata(4096);
+  std::vector<void*> pointers;
+  pointers.reserve(2048);
+  fragmentx::runtime::AllocationRecord record;
+  for (std::size_t i = 0; i < 2048; ++i) {
+    void* ptr = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+        0x10000000U + i * 64U));
+    pointers.push_back(ptr);
+    record.ptr = ptr;
+    record.requested_size = 64;
+    record.allocated_size = 64;
+    metadata.insert(ptr, record);
+  }
+  for (std::size_t i = 0; i < pointers.size(); i += 2)
+    (void)metadata.take(pointers[i]);
+  const auto diagnostics = metadata.probe_diagnostics();
+  state.counters["table_slots"] = static_cast<double>(diagnostics.table_slots);
+  state.counters["live_entries"] = static_cast<double>(diagnostics.live_entries);
+  state.counters["tombstones"] = static_cast<double>(diagnostics.tombstones);
+  state.counters["metadata_bytes"] = static_cast<double>(metadata.memory_usage_bytes());
+  state.counters["successful_probe_mean"] = diagnostics.live_entries
+      ? static_cast<double>(diagnostics.successful_probe_total) /
+            static_cast<double>(diagnostics.live_entries)
+      : 0.0;
+  state.counters["successful_probe_p95"] =
+      static_cast<double>(diagnostics.successful_probe_p95);
+  state.counters["successful_probe_max"] =
+      static_cast<double>(diagnostics.successful_probe_max);
+  std::size_t observed_p95 = diagnostics.successful_probe_p95;
+  for (auto _ : state) benchmark::DoNotOptimize(observed_p95);
+  state.SetItemsProcessed(state.iterations());
+}
+
 void benchmark_default_routing(benchmark::State& state) {
   fragmentx::runtime::AllocationRouter router;
   for (auto _ : state) {
@@ -335,6 +369,30 @@ void benchmark_policy_routing(benchmark::State& state) {
   const std::uint64_t target_site = 0x1000U + assignment_count - 1;
   for (auto _ : state) {
     benchmark::DoNotOptimize(router.route(
+        128, alignof(std::max_align_t), target_site,
+        fragmentx::LifetimeHint::Unknown));
+  }
+  state.counters["site_assignments"] = static_cast<double>(assignment_count);
+}
+
+void benchmark_policy_routing_known_active(benchmark::State& state) {
+  const auto assignment_count = static_cast<std::size_t>(state.range(0));
+  fragmentx::runtime::AllocationRouter router;
+  fragmentx::AllocationPolicy policy;
+  policy.name = "routing-known-active-benchmark";
+  policy.strategy = "RoutingBenchmark";
+  fragmentx::PolicyArena arena;
+  arena.id = 7;
+  arena.config.type = fragmentx::ArenaType::GeneralPurpose;
+  arena.config.label = "routing-known-active-benchmark";
+  policy.arenas.push_back(arena);
+  policy.arena_assignments.reserve(assignment_count);
+  for (std::size_t i = 0; i < assignment_count; ++i)
+    policy.arena_assignments.push_back({0x1000U + i, 7, 1.0});
+  router.load_policy(policy);
+  const std::uint64_t target_site = 0x1000U + assignment_count - 1;
+  for (auto _ : state) {
+    benchmark::DoNotOptimize(router.route_policy(
         128, alignof(std::max_align_t), target_site,
         fragmentx::LifetimeHint::Unknown));
   }
@@ -605,20 +663,34 @@ void collect_system_size_metrics(
 }
 
 void collect_fragmentx_size_metrics(
-    benchmark::State& state, uint64_t,
-    const std::array<void*, 128>&,
-    const std::array<std::size_t, 128>&,
-    const fragmentx::Allocator& allocator) {
-  const auto stats = allocator.statistics();
+    benchmark::State& state, uint64_t requested_live,
+    const std::array<void*, 128>& pointers,
+    const std::array<std::size_t, 128>& sizes,
+    const std::vector<std::size_t>* custom_classes) {
+  // Compute each worker's exact class-rounded live capacity from the
+  // allocation policy. Reading global allocator counters here would mix
+  // concurrent benchmark workers at different setup phases.
+  uint64_t reserved_live = 0;
+  for (std::size_t i = 0; i < pointers.size(); ++i) {
+    if (!pointers[i]) continue;
+    std::size_t allocated = fragmentx::runtime::SizeClassManager::round_up(sizes[i]);
+    if (custom_classes) {
+      const auto bucket = std::lower_bound(
+          custom_classes->begin(), custom_classes->end(), sizes[i]);
+      if (bucket != custom_classes->end()) allocated = *bucket;
+    }
+    reserved_live += allocated;
+  }
   state.counters["half_live_requested_bytes"] = benchmark::Counter(
-      static_cast<double>(stats.live_bytes), benchmark::Counter::kAvgThreads);
-  state.counters["measured_internal_fragmentation_ratio"] =
-      benchmark::Counter(stats.internal_fragmentation_ratio,
+      static_cast<double>(requested_live), benchmark::Counter::kAvgThreads);
+  state.counters["policy_derived_internal_slack_ratio"] =
+      benchmark::Counter(reserved_live
+          ? static_cast<double>(reserved_live - requested_live) /
+                static_cast<double>(reserved_live)
+          : 0.0,
                           benchmark::Counter::kAvgThreads);
-  state.counters["allocator_reserved_bytes"] = benchmark::Counter(
-      static_cast<double>(stats.reserved_bytes), benchmark::Counter::kAvgThreads);
-  state.counters["region_bytes_total"] = benchmark::Counter(
-      static_cast<double>(stats.region_bytes_total), benchmark::Counter::kAvgThreads);
+  state.counters["class_rounded_reserved_bytes"] = benchmark::Counter(
+      static_cast<double>(reserved_live), benchmark::Counter::kAvgThreads);
 }
 
 void benchmark_strategy_sizes_system(benchmark::State& state) {
@@ -636,10 +708,11 @@ void benchmark_strategy_sizes_fragmentx_default(benchmark::State& state) {
         return allocator.allocate_at_site(size, site);
       },
       [&allocator](void* ptr) { allocator.deallocate(ptr); },
-      [&allocator](benchmark::State& metrics_state, uint64_t requested,
+      [](benchmark::State& metrics_state, uint64_t requested,
           const std::array<void*, 128>& pointers,
           const std::array<std::size_t, 128>& sizes) {
-        collect_fragmentx_size_metrics(metrics_state, requested, pointers, sizes, allocator);
+        collect_fragmentx_size_metrics(metrics_state, requested, pointers, sizes,
+                                       nullptr);
       });
 }
 
@@ -648,6 +721,7 @@ void benchmark_strategy_sizes_adaptive(benchmark::State& state) {
   auto model = make_size_strategy_model(workload);
   auto policy = fragmentx::optimizer::CandidateGenerator::
       make_adaptive_size_classes(model);
+  const auto& custom_classes = policy.arenas.front().config.size_classes;
   const std::size_t slot = workload == StrategyWorkload::ArbitrarySizes ? 0 : 1;
   auto& allocator = get_strategy_allocator(slot, policy);
   run_size_distribution(state, workload,
@@ -655,10 +729,11 @@ void benchmark_strategy_sizes_adaptive(benchmark::State& state) {
         return allocator.allocate_at_site(size, site);
       },
       [&allocator](void* ptr) { allocator.deallocate(ptr); },
-      [&allocator](benchmark::State& metrics_state, uint64_t requested,
+      [&custom_classes](benchmark::State& metrics_state, uint64_t requested,
           const std::array<void*, 128>& pointers,
           const std::array<std::size_t, 128>& sizes) {
-        collect_fragmentx_size_metrics(metrics_state, requested, pointers, sizes, allocator);
+        collect_fragmentx_size_metrics(metrics_state, requested, pointers, sizes,
+                                       &custom_classes);
       });
 }
 
@@ -958,12 +1033,17 @@ struct TraceBenchmarkRegistration {
 };
 const TraceBenchmarkRegistration trace_benchmark_registration{};
 
-BENCHMARK(benchmark_system_allocator)->RangeMultiplier(4)->Range(16, 4096);
-BENCHMARK(benchmark_fragmentx_allocator)->RangeMultiplier(4)->Range(16, 4096);
+BENCHMARK(benchmark_system_allocator)->RangeMultiplier(4)->Range(16, 4096)
+    ->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_fragmentx_allocator)->RangeMultiplier(4)->Range(16, 4096)
+    ->ThreadRange(1, 8)->UseRealTime();
 BENCHMARK(benchmark_metadata_insert_take)->ThreadRange(1, 8)->UseRealTime();
 BENCHMARK(benchmark_metadata_lookup)->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_metadata_probe_diagnostics);
 BENCHMARK(benchmark_default_routing)->RangeMultiplier(4)->Range(16, 4096);
 BENCHMARK(benchmark_policy_routing)->RangeMultiplier(16)->Range(1, 4096)
+    ->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_policy_routing_known_active)->RangeMultiplier(16)->Range(1, 4096)
     ->ThreadRange(1, 8)->UseRealTime();
 BENCHMARK(benchmark_adaptive_policy_routing)->ThreadRange(1, 8)->UseRealTime();
 BENCHMARK(benchmark_size_class_lookup)->RangeMultiplier(4)->Range(16, 4096);

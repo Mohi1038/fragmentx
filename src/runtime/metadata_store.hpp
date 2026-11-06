@@ -10,6 +10,7 @@
 #include <vector>
 #include <optional>
 #include <array>
+#include <vector>
 
 namespace fragmentx {
 namespace runtime {
@@ -30,6 +31,15 @@ struct AllocationRecord {
 /// Tombstone deletion for removed entries.
 class MetadataStore {
 public:
+  struct ProbeDiagnostics {
+    std::size_t table_slots = 0;
+    std::size_t live_entries = 0;
+    std::size_t tombstones = 0;
+    std::size_t successful_probe_total = 0;
+    std::size_t successful_probe_max = 0;
+    std::size_t successful_probe_p95 = 0;
+  };
+
   explicit MetadataStore(std::size_t initial_capacity = 65536);
   ~MetadataStore();
 
@@ -57,6 +67,9 @@ public:
   }
 
   [[nodiscard]] std::size_t memory_usage_bytes() const noexcept;
+  /// @brief Offline table/probe snapshot. This scans and locks each shard and
+  ///        is intended for diagnostics, not the allocation hot path.
+  [[nodiscard]] ProbeDiagnostics probe_diagnostics() const;
 
 private:
   struct Slot {
@@ -84,6 +97,9 @@ private:
     mutable std::mutex mutex;
     std::vector<Slot> table;
     std::atomic<std::size_t> size{0};
+    // Number of slots ever used since the last rehash (live + tombstones).
+    // Access is protected by mutex.
+    std::size_t used_slots = 0;
   };
 
   [[nodiscard]] static std::uint64_t hash_pointer(void* ptr) noexcept;

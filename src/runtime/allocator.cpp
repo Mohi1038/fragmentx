@@ -113,6 +113,42 @@ struct Allocator::Impl {
     return arenas.get_arena(id);
   }
 
+  bool is_active_policy_arena(uint32_t id) const noexcept {
+    return std::find(active_policy_arenas.begin(), active_policy_arenas.end(), id) !=
+        active_policy_arenas.end();
+  }
+
+  void flush_policy_cache(runtime::ThreadCache::PolicyArena& cache) noexcept {
+    if (cache.arena_id == UINT32_MAX) return;
+    runtime::Arena* arena = get_arena(cache.arena_id);
+    std::size_t flushed = 0;
+    if (arena) {
+      for (std::size_t class_idx = 0;
+           class_idx < cache.per_class.size(); ++class_idx) {
+        auto& pc = cache.per_class[class_idx];
+        for (std::size_t i = 0; i < pc.count; ++i) {
+          FX_UNPOISON(pc.slots[i], pc.allocated_sizes[i]);
+          arena->deallocate(pc.slots[i], static_cast<uint32_t>(class_idx));
+          ++flushed;
+        }
+        pc.count = 0;
+      }
+      if (flushed)
+        arena->cached_blocks.fetch_sub(flushed, std::memory_order_release);
+    }
+    cache.arena_id = UINT32_MAX;
+  }
+
+  void flush_policy_caches_locked() noexcept {
+    // Policy cache fields are only touched while holding lifecycle_mutex in
+    // shared mode. Default-cache operations may continue concurrently, but use
+    // disjoint fields in each ThreadCache.
+    std::lock_guard<std::mutex> registry_lock(cache_registry_mutex);
+    for (auto* cache : thread_caches)
+      for (auto& policy_cache : cache->policy_arenas)
+        flush_policy_cache(policy_cache);
+  }
+
   void count_allocation(std::size_t size, std::size_t reserved) noexcept {
     auto& counters = counters_for_current_thread();
     counters.allocations.fetch_add(1, std::memory_order_relaxed);
@@ -162,7 +198,8 @@ struct Allocator::Impl {
     auto it = retired_policy_arenas.begin();
     while (it != retired_policy_arenas.end()) {
       runtime::Arena* arena = arenas.get_arena(*it);
-      if (!arena || arena->live_allocations.load(std::memory_order_acquire) == 0) {
+      if (!arena || (arena->live_allocations.load(std::memory_order_acquire) == 0 &&
+                     arena->cached_blocks.load(std::memory_order_acquire) == 0)) {
         arenas.destroy_arena(*it);
         it = retired_policy_arenas.erase(it);
       } else {
@@ -232,6 +269,10 @@ struct Allocator::Impl {
           (!custom_target_class && !default_target_class &&
            !large_target_class)) return false;
     }
+    // Cache blocks belong to the currently active arenas. Drain them before
+    // checking the arena budget or moving those arenas to retirement.
+    flush_policy_caches_locked();
+    reclaim_retired_locked();
     remap.clear();
     for (const auto& definition : input.arenas) {
       ArenaConfig arena_config = definition.config;
@@ -273,6 +314,7 @@ struct Allocator::Impl {
 
   void clear_policy() {
     std::unique_lock lifecycle_lock(lifecycle_mutex);
+    flush_policy_caches_locked();
     router.clear_policy();
     retired_policy_arenas.insert(retired_policy_arenas.end(),
         active_policy_arenas.begin(), active_policy_arenas.end());
@@ -337,11 +379,13 @@ struct Allocator::Impl {
     // Permanent default arenas are never reclaimed. Keep policy installation
     // out of their hot path while preserving the shared lock for policy-owned
     // arenas, whose lifetime is tied to outstanding allocations.
-    const bool permanent_default_path = !router.has_policy() &&
+    bool policy_active = router.has_policy();
+    const bool permanent_default_path = !policy_active &&
         !has_retired_arenas.load(std::memory_order_acquire);
     std::shared_lock<std::shared_mutex> lifecycle_lock(lifecycle_mutex,
         std::defer_lock);
     if (!permanent_default_path) lifecycle_lock.lock();
+    if (lifecycle_lock.owns_lock()) policy_active = router.has_policy();
     if (size == 0) size = 1; // Guarantee unique non-null pointer.
     if (alignment == 0) alignment = config.default_alignment;
     if ((alignment & (alignment - 1)) != 0) return nullptr;
@@ -356,13 +400,14 @@ struct Allocator::Impl {
     const uint64_t site_hash = recorded_site ? recorded_site
                                              : site_hash_from_address(return_address);
 
-    auto decision = permanent_default_path
-        ? router.route_default(size, alignment, hint)
-        : router.route(size, alignment, site_hash, hint);
+    const auto decision = policy_active
+        ? router.route_policy(size, alignment, site_hash, hint)
+        : router.route_default(size, alignment, hint);
 
     // Try thread-local cache first (small allocations only).
-    if (!decision.use_fallback && !router.has_policy()
+    if (!decision.use_fallback && !policy_active
         && decision.arena_id == default_arena_id
+        && alignment == config.default_alignment
         && decision.size_class_idx < runtime::NUM_SIZE_CLASSES)
     {
       auto* cache = get_thread_cache();
@@ -383,6 +428,44 @@ struct Allocator::Impl {
         if (runtime::Arena* owner = get_arena(decision.arena_id))
           owner->live_allocations.fetch_add(1, std::memory_order_relaxed);
         return cached;
+      }
+      count_cache_miss();
+    }
+
+    // Policy-owned blocks use a small direct-mapped TLS cache keyed by arena
+    // and class. The lifecycle shared lock held above prevents replacement or
+    // reclamation while a cache slot is inspected or changed.
+    if (!decision.use_fallback && policy_active &&
+        alignment == config.default_alignment &&
+        decision.size_class_idx < runtime::NUM_SIZE_CLASSES) {
+      auto* cache = get_thread_cache();
+      auto& arena_cache = cache->policy_arenas[
+          decision.arena_id % runtime::ThreadCache::POLICY_ARENA_SLOTS];
+      if (arena_cache.arena_id != decision.arena_id) {
+        flush_policy_cache(arena_cache);
+        arena_cache.arena_id = decision.arena_id;
+      }
+      auto& pc = arena_cache.per_class[decision.size_class_idx];
+      if (pc.count) {
+        runtime::Arena* owner = get_arena(decision.arena_id);
+        if (owner) {
+          void* cached = pc.slots[--pc.count];
+          const std::size_t cached_size = pc.allocated_sizes[pc.count];
+          owner->cached_blocks.fetch_sub(1, std::memory_order_relaxed);
+          owner->live_allocations.fetch_add(1, std::memory_order_relaxed);
+          FX_UNPOISON(cached, cached_size);
+          count_cache_hit();
+          count_allocation(size, decision.rounded_size);
+          runtime::AllocationRecord rec{};
+          rec.ptr = cached;
+          rec.requested_size = size;
+          rec.allocated_size = decision.rounded_size;
+          rec.arena_id = decision.arena_id;
+          rec.size_class_index = decision.size_class_idx;
+          rec.alignment = alignment;
+          metadata.insert(cached, rec);
+          return cached;
+        }
       }
       count_cache_miss();
     }
@@ -463,7 +546,8 @@ struct Allocator::Impl {
         std::free(ptr);
 #endif
       } else if (class_idx < runtime::NUM_SIZE_CLASSES &&
-                 arena_id == default_arena_id && !router.has_policy()) {
+                 arena_id == default_arena_id && !router.has_policy() &&
+                 rec->alignment == config.default_alignment) {
         auto* cache = get_thread_cache();
         auto& pc = cache->per_class[class_idx];
         if (!pc.full()) {
@@ -487,13 +571,48 @@ struct Allocator::Impl {
       } else {
         runtime::Arena* arena = get_arena(arena_id);
         if (arena) {
-          if (arena->type == ArenaType::Region) {
+          const bool active_policy_owner = needs_lifecycle &&
+              is_active_policy_arena(arena_id);
+          if (active_policy_owner && arena->type != ArenaType::Region &&
+              class_idx < runtime::NUM_SIZE_CLASSES &&
+              rec->alignment == config.default_alignment) {
+            auto* cache = get_thread_cache();
+            auto& arena_cache = cache->policy_arenas[
+                arena_id % runtime::ThreadCache::POLICY_ARENA_SLOTS];
+            if (arena_cache.arena_id != arena_id) {
+              flush_policy_cache(arena_cache);
+              arena_cache.arena_id = arena_id;
+            }
+            auto& pc = arena_cache.per_class[class_idx];
+            if (pc.count == pc.slots.size()) {
+              for (std::size_t i = 0; i < pc.count; ++i) {
+                FX_UNPOISON(pc.slots[i], pc.allocated_sizes[i]);
+                arena->deallocate(pc.slots[i], class_idx);
+              }
+              arena->cached_blocks.fetch_sub(pc.count, std::memory_order_relaxed);
+              pc.count = 0;
+            }
             FX_POISON(ptr, alloc_sz);
+            pc.slots[pc.count] = ptr;
+            pc.allocated_sizes[pc.count] = alloc_sz;
+            ++pc.count;
+            arena->cached_blocks.fetch_add(1, std::memory_order_relaxed);
+            arena->live_allocations.fetch_sub(1, std::memory_order_release);
+            // Cached policy frees are counted above; the arena remains alive
+            // through cached_blocks until reuse or replacement drains the slot.
           } else {
-            FX_UNPOISON(ptr, alloc_sz);
+            if (arena->type == ArenaType::Region) {
+              FX_POISON(ptr, alloc_sz);
+            } else {
+              FX_UNPOISON(ptr, alloc_sz);
+            }
+            // Do not put differently aligned blocks into a class list that
+            // could later serve an incompatible alignment request. Such
+            // blocks are reclaimed with the region instead.
+            arena->deallocate(ptr, rec->alignment != config.default_alignment
+                ? UINT32_MAX : class_idx);
+            arena->live_allocations.fetch_sub(1, std::memory_order_release);
           }
-          arena->deallocate(ptr, class_idx);
-          arena->live_allocations.fetch_sub(1, std::memory_order_release);
         } else {
           FX_POISON(ptr, alloc_sz);
           std::free(ptr);

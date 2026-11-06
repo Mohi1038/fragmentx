@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <array>
 #include <cstring>
 #include <thread>
 #include <vector>
@@ -106,5 +107,34 @@ TEST(AllocatorTest, ArenaExhaustionFallbackUsesSystemOwnership) {
   EXPECT_EQ(allocator.statistics().fallback_allocations, 1U);
   allocator.deallocate(ptr);
   EXPECT_EQ(allocator.statistics().live_bytes, 0U);
+}
+
+TEST(AllocatorTest, OverAlignedBlocksDoNotEnterIncompatibleSizeClassCaches) {
+  fragmentx::Allocator allocator;
+  void* over_aligned = allocator.allocate(64, 64);
+  ASSERT_NE(over_aligned, nullptr);
+  ASSERT_EQ(reinterpret_cast<std::uintptr_t>(over_aligned) % 64, 0U);
+  allocator.deallocate(over_aligned);
+
+  void* ordinary = allocator.allocate(64);
+  ASSERT_NE(ordinary, nullptr);
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(ordinary) % 16, 0U);
+  EXPECT_NE(ordinary, over_aligned);
+  allocator.deallocate(ordinary);
+}
+
+TEST(AllocatorTest, OverAlignedAllocationSkipsMisalignedArenaFreeBlocks) {
+  fragmentx::Allocator allocator;
+  std::array<void*, 65> ordinary{};
+  for (auto& ptr : ordinary) {
+    ptr = allocator.allocate(32);
+    ASSERT_NE(ptr, nullptr);
+  }
+  for (void* ptr : ordinary) allocator.deallocate(ptr);
+
+  void* aligned = allocator.allocate(32, 64);
+  ASSERT_NE(aligned, nullptr);
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(aligned) % 64, 0U);
+  allocator.deallocate(aligned);
 }
 

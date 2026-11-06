@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstdint>
 
 namespace fragmentx::runtime {
@@ -73,6 +74,30 @@ TEST(MetadataStoreTest, GrowsAndRetainsAllRecords) {
     ASSERT_TRUE(found.has_value());
     EXPECT_EQ(found->requested_size, i + 1);
   }
+}
+
+TEST(MetadataStoreTest, CompactsTombstoneHeavyShardWithoutGrowing) {
+  MetadataStore store(1);
+  AllocationRecord record;
+  std::array<void*, 9> pointers{};
+  for (std::size_t i = 0; i < pointers.size(); ++i) {
+    pointers[i] = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x80000 + i * 16));
+    record.ptr = pointers[i];
+    store.insert(pointers[i], record);
+  }
+  for (void* ptr : pointers) EXPECT_TRUE(store.take(ptr).has_value());
+  const auto before = store.probe_diagnostics();
+  ASSERT_EQ(before.live_entries, 0U);
+  ASSERT_EQ(before.tombstones, pointers.size());
+
+  auto* replacement = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x90000));
+  record.ptr = replacement;
+  store.insert(replacement, record);
+  const auto after = store.probe_diagnostics();
+  EXPECT_EQ(after.table_slots, before.table_slots);
+  EXPECT_EQ(after.live_entries, 1U);
+  EXPECT_EQ(after.tombstones, 0U);
+  EXPECT_GE(after.successful_probe_p95, 1U);
 }
 
 } // namespace fragmentx::runtime

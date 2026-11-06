@@ -1,0 +1,78 @@
+{
+  "context": {
+    "date": "2026-11-06T09:04:34+00:00",
+    "host_name": "cf05abf47256",
+    "executable": "./build_release/benchmarks/fragmentx_benchmarks",
+    "num_cpus": 10,
+    "mhz_per_cpu": 48,
+    "cpu_scaling_enabled": false,
+    "caches": [
+    ],
+    "load_avg": [0.554688,0.447754,0.363281],
+    "library_version": "v1.9.1",
+    "library_build_type": "release",
+    "json_schema_version": 1
+  },
+  "benchmarks": [
+    {
+      "name": "benchmark_arena_manager_lookup/1",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_arena_manager_lookup/1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 19295829,
+      "real_time": 7.4801398787995197e+00,
+      "cpu_time": 7.4806278600416700e+00,
+      "time_unit": "ns",
+      "arena_count": 1.0000000000000000e+00
+    },
+    {
+      "name": "benchmark_arena_manager_lookup/16",
+      "family_index": 0,
+      "per_family_instance_index": 1,
+      "run_name": "benchmark_arena_manager_lookup/16",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 15707541,
+      "real_time": 9.0061704756441117e+00,
+      "cpu_time": 9.0009049156707590e+00,
+      "time_unit": "ns",
+      "arena_count": 1.6000000000000000e+01
+    },
+    {
+      "name": "benchmark_arena_manager_lookup/64",
+      "family_index": 0,
+      "per_family_instance_index": 2,
+      "run_name": "benchmark_arena_manager_lookup/64",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 15216316,
+      "real_time": 9.5566194208622299e+00,
+      "cpu_time": 9.5161145444140356e+00,
+      "time_unit": "ns",
+      "arena_count": 6.4000000000000000e+01
+    },
+    {
+      "name": "benchmark_arena_manager_lookup/256",
+      "family_index": 0,
+      "per_family_instance_index": 3,
+      "run_name": "benchmark_arena_manager_lookup/256",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 15995697,
+      "real_time": 8.9694017711118033e+00,
+      "cpu_time": 8.9702483111551778e+00,
+      "time_unit": "ns",
+      "arena_count": 2.5600000000000000e+02
+    }
+  ]
+}

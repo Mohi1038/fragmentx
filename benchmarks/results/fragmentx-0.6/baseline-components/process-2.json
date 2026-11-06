@@ -1,0 +1,108 @@
+{
+  "context": {
+    "date": "2026-11-06T09:01:37+00:00",
+    "host_name": "cf05abf47256",
+    "executable": "/src/build_release_baseline06/benchmarks/fragmentx_benchmarks",
+    "num_cpus": 10,
+    "mhz_per_cpu": 48,
+    "cpu_scaling_enabled": false,
+    "caches": [
+    ],
+    "load_avg": [0.472168,0.489258,0.359375],
+    "library_version": "v1.9.1",
+    "library_build_type": "release",
+    "json_schema_version": 1
+  },
+  "benchmarks": [
+    {
+      "name": "benchmark_metadata_insert_take/real_time/threads:1",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_metadata_insert_take/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 5331895,
+      "real_time": 2.6260097769834026e+01,
+      "cpu_time": 2.6256909222706000e+01,
+      "time_unit": "ns",
+      "items_per_second": 3.8080589370414987e+07
+    },
+    {
+      "name": "benchmark_metadata_insert_take/real_time/threads:8",
+      "family_index": 0,
+      "per_family_instance_index": 1,
+      "run_name": "benchmark_metadata_insert_take/real_time/threads:8",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 8,
+      "iterations": 3597920,
+      "real_time": 3.9045001555650565e+01,
+      "cpu_time": 3.9046332603281911e+01,
+      "time_unit": "ns",
+      "items_per_second": 2.5611472919900056e+07
+    },
+    {
+      "name": "benchmark_metadata_lookup/real_time/threads:1",
+      "family_index": 1,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_metadata_lookup/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 9807641,
+      "real_time": 1.4278883882155114e+01,
+      "cpu_time": 1.4279045185279525e+01,
+      "time_unit": "ns",
+      "items_per_second": 7.0033484987558410e+07
+    },
+    {
+      "name": "benchmark_metadata_lookup/real_time/threads:8",
+      "family_index": 1,
+      "per_family_instance_index": 1,
+      "run_name": "benchmark_metadata_lookup/real_time/threads:8",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 8,
+      "iterations": 9055232,
+      "real_time": 1.5649203466097957e+01,
+      "cpu_time": 1.5648691938538958e+01,
+      "time_unit": "ns",
+      "items_per_second": 6.3901015931345962e+07
+    },
+    {
+      "name": "benchmark_policy_routing/1/real_time/threads:1",
+      "family_index": 2,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_policy_routing/1/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 4522761,
+      "real_time": 3.0936955987977882e+01,
+      "cpu_time": 3.0935832116709207e+01,
+      "time_unit": "ns",
+      "site_assignments": 1.0000000000000000e+00
+    },
+    {
+      "name": "benchmark_policy_routing/1/real_time/threads:8",
+      "family_index": 2,
+      "per_family_instance_index": 1,
+      "run_name": "benchmark_policy_routing/1/real_time/threads:8",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 8,
+      "iterations": 1362760,
+      "real_time": 1.0490074774461327e+02,
+      "cpu_time": 1.0444000997974699e+02,
+      "time_unit": "ns",
+      "site_assignments": 8.0000000000000000e+00
+    }
+  ]
+}

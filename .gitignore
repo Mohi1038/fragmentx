@@ -21,6 +21,8 @@ compile_commands.json
 *.fxpolicy
 *.fxreport
 benchmarks/results/*/
+!benchmarks/results/fragmentx-0.6/
+!benchmarks/results/fragmentx-0.6/**
 
 # ─── IDE and editor ──────────────────────────────────────────────────────────
 .vscode/

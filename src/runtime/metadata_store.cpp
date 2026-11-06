@@ -39,6 +39,46 @@ std::size_t MetadataStore::memory_usage_bytes() const noexcept {
   return bytes;
 }
 
+MetadataStore::ProbeDiagnostics MetadataStore::probe_diagnostics() const {
+  ProbeDiagnostics diagnostics;
+  std::vector<std::size_t> probes;
+  probes.reserve(size());
+  for (std::size_t shard_index = 0; shard_index < active_shards_; ++shard_index) {
+    const Shard& shard = shards_[shard_index];
+    std::lock_guard<std::mutex> lock(shard.mutex);
+    diagnostics.table_slots += shard.table.size();
+    for (std::size_t index = 0; index < shard.table.size(); ++index) {
+      const Slot& slot = shard.table[index];
+      const auto state = slot.state.load(std::memory_order_relaxed);
+      if (state == Slot::State::Tombstone) {
+        ++diagnostics.tombstones;
+        continue;
+      }
+      if (state != Slot::State::Occupied) continue;
+      ++diagnostics.live_entries;
+      const std::uint64_t hash = hash_pointer(slot.key);
+      const std::size_t mask = shard.table.size() - 1;
+      const std::size_t start = static_cast<std::size_t>(hash >> shard_bits_) & mask;
+      std::size_t distance = 0;
+      while (((start + distance) & mask) != index &&
+             distance < shard.table.size()) ++distance;
+      const std::size_t probe_count = distance + 1;
+      diagnostics.successful_probe_total += probe_count;
+      diagnostics.successful_probe_max =
+          std::max(diagnostics.successful_probe_max, probe_count);
+      probes.push_back(probe_count);
+    }
+  }
+  if (!probes.empty()) {
+    const std::size_t p95_index = (probes.size() * 95 + 99) / 100 - 1;
+    using ProbeIndex = std::vector<std::size_t>::difference_type;
+    std::nth_element(probes.begin(), probes.begin() +
+        static_cast<ProbeIndex>(p95_index), probes.end());
+    diagnostics.successful_probe_p95 = probes[p95_index];
+  }
+  return diagnostics;
+}
+
 
 std::uint64_t MetadataStore::hash_pointer(void* ptr) noexcept {
   std::uint64_t hash = static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(ptr));
@@ -94,6 +134,8 @@ void MetadataStore::insert(void* ptr, const AllocationRecord& record) {
       const std::size_t destination = reusable_slot == shard.table.size()
           ? index : reusable_slot;
       Slot& target = shard.table[destination];
+      shard.used_slots += static_cast<std::size_t>(
+          reusable_slot == shard.table.size());
       target.key = ptr;
       target.value = record;
       target.state.store(Slot::State::Occupied, std::memory_order_release);
@@ -163,11 +205,15 @@ std::optional<AllocationRecord> MetadataStore::take(void* ptr) {
 }
 
 void MetadataStore::maybe_rehash(Shard& shard, std::size_t shard_bits) {
-  if ((shard.size.load(std::memory_order_relaxed) + 1) * 10 <
+  if ((shard.used_slots + 1) * 10 <
       shard.table.size() * 6) return;
+  const std::size_t live = shard.size.load(std::memory_order_relaxed);
+  const std::size_t capacity = (live + 1) * 10 < shard.table.size() * 6
+      ? shard.table.size() : shard.table.size() * 2;
   std::vector<Slot> old = std::move(shard.table);
-  shard.table.assign(old.size() * 2, Slot{});
+  shard.table.assign(capacity, Slot{});
   shard.size.store(0, std::memory_order_relaxed);
+  shard.used_slots = 0;
   for (const Slot& source : old) {
     if (source.state.load(std::memory_order_relaxed) != Slot::State::Occupied) continue;
     const std::uint64_t hash = hash_pointer(source.key);
@@ -180,6 +226,7 @@ void MetadataStore::maybe_rehash(Shard& shard, std::size_t shard_bits) {
         destination.value = source.value;
         destination.state.store(Slot::State::Occupied, std::memory_order_relaxed);
         shard.size.fetch_add(1, std::memory_order_relaxed);
+        ++shard.used_slots;
         break;
       }
     }
