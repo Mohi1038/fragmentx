@@ -5,6 +5,7 @@
 #include "free_list.hpp"
 #include "size_classes.hpp"
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <limits>
 
@@ -36,6 +37,10 @@ public:
   };
 
   std::array<PerClass, NUM_SIZE_CLASSES> per_class;
+  // Per-cache counters avoid a shared statistics cache line on every fast-path
+  // push/pop while allowing race-free point-in-time statistics snapshots.
+  std::atomic<uint64_t> cached_blocks{0};
+  std::atomic<uint64_t> cached_payload_bytes{0};
 
   static constexpr std::size_t POLICY_ARENA_SLOTS = 8;
   static constexpr std::size_t POLICY_CACHE_PER_CLASS = 8;
