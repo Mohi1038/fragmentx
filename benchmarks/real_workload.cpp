@@ -374,6 +374,9 @@ int run(int argc, char** argv) {
     << ",\"fragmentx_metadata_bytes_reported\":" << stats.metadata_bytes
     << ",\"fragmentx_free_list_bytes_reported\":null"
     << ",\"fragmentx_registered_thread_cache_objects_measured\":" << (use_fragmentx ? std::to_string(stats.active_thread_caches) : "null")
+    << ",\"fragmentx_thread_cache_blocks_measured_after_workers_exit\":" << (use_fragmentx ? std::to_string(stats.thread_cache_blocks) : "null")
+    << ",\"fragmentx_thread_cache_payload_bytes_measured_after_workers_exit\":" << (use_fragmentx ? std::to_string(stats.thread_cache_payload_bytes) : "null")
+    << ",\"fragmentx_thread_cache_object_bytes_measured_after_workers_exit\":" << (use_fragmentx ? std::to_string(stats.thread_cache_object_bytes) : "null")
     << ",\"fragmentx_regions_released\":" << stats.regions_released
     << ",\"system_usable_bytes_sampled\":" << usable_sum
     << ",\"requested_bytes_sampled\":" << requested_sum
