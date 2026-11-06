@@ -24,6 +24,13 @@ so analysis and optimization do not depend on the capture mechanism. The
 instrumented API remains available on platforms without a process injection
 backend.
 
+Process interposition currently captures libc allocation calls; it does not
+replace the target process allocator. Accordingly, `fragmentx run --policy`
+fails with an explicit unsupported message and does not launch the target.
+Applications must link to and call FragmentX's allocator API to use FragmentX
+allocations. Trace replay evaluates an ordered allocation trace and does not
+represent application execution under FragmentX.
+
 The process backends currently record calls routed through the common C heap
 functions (`malloc`, `calloc`, `realloc`, and `free`), including aligned
 allocation entry points. Allocator-specific information such as the true

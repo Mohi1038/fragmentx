@@ -50,3 +50,9 @@ target_link_libraries(fragmentx_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(fragmentx_tests)
 
+add_test(NAME FragmentXRunRejectsUnappliedPolicy
+  COMMAND ${CMAKE_COMMAND}
+    -DFRAGMENTX_CLI=$<TARGET_FILE:fragmentx>
+    -DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/test_run_policy_rejection.cmake)
+

@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <fragmentx/trace.hpp>
+#include "analysis/trace_parser.hpp"
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -147,6 +148,52 @@ TEST(TraceTest, RejectsMalformedAllocationRecordLength) {
   EXPECT_FALSE(reader->next_record(type, payload));
   EXPECT_NE(reader->error().find("invalid record payload size"), std::string::npos);
   delete reader;
+  std::remove(tmp_file.c_str());
+}
+
+TEST(TraceTest, TraceParserCountsReallocLifetimesAsDeallocations) {
+  const std::string tmp_file = "test_realloc_lifetime_counts.fxtrace";
+  auto writer = TraceWriter::create_file_writer();
+  ASSERT_TRUE(writer->open(tmp_file));
+
+  AllocPayload initial{};
+  initial.event_id = 1;
+  initial.address = 0x1000;
+  initial.requested_size = 16;
+  initial.timestamp_ns = 10;
+  writer->write_alloc(initial);
+
+  ReallocPayload moved{};
+  moved.event_id = 2;
+  moved.old_address = 0x1000;
+  moved.new_address = 0x2000;
+  moved.old_size = 16;
+  moved.requested_size = 64;
+  moved.timestamp_ns = 20;
+  moved.flags = TRACE_REALLOC_SUCCEEDED | TRACE_REALLOC_OLD_FREED;
+  writer->write_realloc(moved);
+
+  FreePayload release{};
+  release.event_id = 3;
+  release.address = 0x2000;
+  release.timestamp_ns = 30;
+  writer->write_free(release);
+
+  AllocPayload live = initial;
+  live.event_id = 4;
+  live.address = 0x3000;
+  live.requested_size = 32;
+  live.timestamp_ns = 40;
+  writer->write_alloc(live);
+  writer->close();
+  delete writer;
+
+  const auto database = fragmentx::analysis::TraceParser::parse(tmp_file);
+  ASSERT_TRUE(database.error.empty()) << database.error;
+  EXPECT_EQ(database.total_allocs, 3u);
+  EXPECT_EQ(database.total_frees, 2u);
+  EXPECT_EQ(database.unmatched_allocs, 1u);
+  EXPECT_EQ(database.events.size(), 3u);
   std::remove(tmp_file.c_str());
 }
 

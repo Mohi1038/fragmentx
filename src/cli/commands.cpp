@@ -533,22 +533,19 @@ int cmd_run(int argc, char** argv) {
     return 2;
   }
 
-  std::cout << "Running with FragmentX policy: " << policy_file << "\n";
-#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
-  ::execvp(argv[cmd_start], &argv[cmd_start]);
-  perror("execvp failed");
-  return 1;
-#elif defined(FRAGMENTX_PLATFORM_WINDOWS)
-  std::vector<const char*> target_args;
-  for (char** arg = &argv[cmd_start]; *arg != nullptr; ++arg) target_args.push_back(*arg);
-  target_args.push_back(nullptr);
-  const intptr_t status = ::_spawnvp(_P_WAIT, argv[cmd_start], target_args.data());
-  if (status == -1) { std::perror("_spawnvp failed"); return 1; }
-  return static_cast<int>(status);
-#else
-  std::cerr << "Launching target processes is unsupported on this platform.\n";
+  if (policy_file.empty()) {
+    std::cerr << "Error: --policy is required.\n";
+    return 2;
+  }
+
+  // The current interposition library records libc allocation calls; it does
+  // not replace the target process allocator. Executing the command here
+  // would silently ignore the policy and falsely imply it was applied.
+  std::cerr << "FragmentX cannot apply a policy to an arbitrary process yet. "
+               "Process interposition currently captures allocations only; "
+               "no target process was launched. Link the application to the "
+               "FragmentX Allocator API for in-process allocation.\n";
   return 3;
-#endif
 }
 
 } // namespace cli

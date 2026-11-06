@@ -40,6 +40,11 @@ retained in `benchmarks/results/fragmentx-0.10/baseline-reproduced-*`.
   scheduling/contention, RSS of the original process, or application wall
   time. Multithreaded replay is intentionally not presented as multithreaded
   evidence.
+- The trace-to-workload parser derived `total_frees` by subtracting allocation
+  lifetime records from all raw allocation/free/realloc/failure records.
+  Realloc and failure records therefore inflated the deallocation count. This
+  is a confirmed analysis bug; 0.10 counts ended lifetimes directly and adds a
+  realloc regression trace.
 - `run_real_workloads.py` provides deterministic in-repository workload
   controls, isolated processes, backend rotation and raw JSON. It records
   latency and peak RSS but has no warm-up; API latency includes clock overhead
@@ -53,9 +58,9 @@ retained in `benchmarks/results/fragmentx-0.10/baseline-reproduced-*`.
   pre-0.4 tree is accurately labeled `fragmentx-0.3-accumulated`; no artificial
   milestone commits will be created. The 0.4–0.9 source/evidence commits and
   reports remain in history.
-- Release metadata is stale: CMake and `fragmentx version` identify the
-  current 0.9 source as `0.3.0`. Fixing version identity is required for
-  unambiguous binary provenance. Existing APIs have no formal ABI stability
+- Release metadata was stale: CMake and `fragmentx version` identified the
+  0.9 source as `0.3.0`; the 0.10 work now sets it to `0.10.0`. Existing APIs
+  have no formal ABI stability
   declaration; the project builds a static library by default and currently
   has tests for core ownership, alignment, realloc, policy replacement,
   capture and replay.
