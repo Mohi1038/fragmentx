@@ -73,6 +73,8 @@ struct Allocator::Impl {
   uint32_t default_arena_id   = 0;
   uint32_t longlived_arena_id = 0;
   uint32_t fallback_arena_id  = 0;  // Not a real FragmentX arena; marker only.
+  runtime::Arena* default_arena = nullptr;
+  runtime::Arena* longlived_arena = nullptr;
 
   // Per-thread cache (thread_local means one instance per thread per Impl).
   // We use a pointer to allow cleanup in destructors.
@@ -103,6 +105,12 @@ struct Allocator::Impl {
 
   CounterShard& counters_for_current_thread() noexcept {
     return counter_shards[current_counter_shard()];
+  }
+
+  runtime::Arena* get_arena(uint32_t id) noexcept {
+    if (id == default_arena_id) return default_arena;
+    if (id == longlived_arena_id) return longlived_arena;
+    return arenas.get_arena(id);
   }
 
   void count_allocation(std::size_t size, std::size_t reserved) noexcept {
@@ -286,12 +294,14 @@ struct Allocator::Impl {
     gen_cfg.initial_size = cfg.region_size;
     gen_cfg.label        = "default";
     default_arena_id     = arenas.create_arena(gen_cfg);
+    default_arena        = arenas.get_arena(default_arena_id);
 
     ArenaConfig ll_cfg;
     ll_cfg.type          = ArenaType::LongLived;
     ll_cfg.initial_size  = cfg.region_size / 2;
     ll_cfg.label         = "longlived";
     longlived_arena_id   = arenas.create_arena(ll_cfg);
+    longlived_arena      = arenas.get_arena(longlived_arena_id);
 
     router.set_default_arena(default_arena_id);
     router.set_longlived_arena(longlived_arena_id);
@@ -370,7 +380,7 @@ struct Allocator::Impl {
         rec.size_class_index = decision.size_class_idx;
         rec.alignment        = alignment ? alignment : config.default_alignment;
         metadata.insert(cached, rec);
-        if (runtime::Arena* owner = arenas.get_arena(decision.arena_id))
+        if (runtime::Arena* owner = get_arena(decision.arena_id))
           owner->live_allocations.fetch_add(1, std::memory_order_relaxed);
         return cached;
       }
@@ -394,8 +404,8 @@ struct Allocator::Impl {
     }
 
     // Serve from arena.
-    runtime::Arena* arena = arenas.get_arena(decision.arena_id);
-    if (!arena) arena = arenas.get_arena(default_arena_id);
+    runtime::Arena* arena = get_arena(decision.arena_id);
+    if (!arena) arena = get_arena(default_arena_id);
     if (!arena) return nullptr;
 
     const std::size_t eff_align = alignment;
@@ -460,7 +470,7 @@ struct Allocator::Impl {
           FX_POISON(ptr, alloc_sz);
           pc.push(ptr);
         } else {
-          runtime::Arena* arena = arenas.get_arena(arena_id);
+          runtime::Arena* arena = get_arena(arena_id);
           if (arena) {
             for (std::size_t i = 0; i < pc.count / 2; ++i) {
               FX_UNPOISON(pc.slots[i], runtime::SIZE_CLASS_SIZES[class_idx]);
@@ -475,7 +485,7 @@ struct Allocator::Impl {
           pc.push(ptr);
         }
       } else {
-        runtime::Arena* arena = arenas.get_arena(arena_id);
+        runtime::Arena* arena = get_arena(arena_id);
         if (arena) {
           if (arena->type == ArenaType::Region) {
             FX_POISON(ptr, alloc_sz);
