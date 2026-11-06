@@ -3,7 +3,10 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <thread>
+#include <vector>
 
 namespace fragmentx::runtime {
 
@@ -76,6 +79,28 @@ TEST(MetadataStoreTest, GrowsAndRetainsAllRecords) {
   }
 }
 
+TEST(MetadataStoreTest, DefaultCapacityGrowsForLargerLiveSets) {
+  MetadataStore store;
+  constexpr std::size_t count = 20000;
+  for (std::size_t i = 0; i < count; ++i) {
+    auto* ptr = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+        0x5000000 + i * 16));
+    AllocationRecord record;
+    record.ptr = ptr;
+    record.requested_size = i + 1;
+    store.insert(ptr, record);
+  }
+  EXPECT_EQ(store.size(), count);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto* ptr = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+        0x5000000 + i * 16));
+    const auto found = store.lookup(ptr);
+    ASSERT_TRUE(found.has_value());
+    EXPECT_EQ(found->requested_size, i + 1);
+  }
+  EXPECT_GT(store.memory_usage_bytes(), sizeof(store));
+}
+
 TEST(MetadataStoreTest, CompactsTombstoneHeavyShardWithoutGrowing) {
   MetadataStore store(1);
   AllocationRecord record;
@@ -98,6 +123,89 @@ TEST(MetadataStoreTest, CompactsTombstoneHeavyShardWithoutGrowing) {
   EXPECT_EQ(after.live_entries, 1U);
   EXPECT_EQ(after.tombstones, 0U);
   EXPECT_GE(after.successful_probe_p95, 1U);
+}
+
+TEST(MetadataStoreTest, ReusedAddressReceivesFreshRecord) {
+  MetadataStore store(64);
+  auto* ptr = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0xA0000));
+  AllocationRecord first;
+  first.ptr = ptr;
+  first.requested_size = 32;
+  store.insert(ptr, first);
+  ASSERT_TRUE(store.take(ptr).has_value());
+
+  AllocationRecord second;
+  second.ptr = ptr;
+  second.requested_size = 96;
+  second.alignment = 64;
+  store.insert(ptr, second);
+  const auto found = store.lookup(ptr);
+  ASSERT_TRUE(found.has_value());
+  EXPECT_EQ(found->requested_size, 96U);
+  EXPECT_EQ(found->alignment, 64U);
+  EXPECT_EQ(store.size(), 1U);
+}
+
+TEST(MetadataStoreTest, ReportsMultipleShardsAndHandlesHashCollisions) {
+  MetadataStore store(4096);
+  AllocationRecord record;
+  constexpr std::size_t count = 4096;
+  for (std::size_t i = 0; i < count; ++i) {
+    auto* ptr = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0xB0000 + i * 16));
+    record.ptr = ptr;
+    record.requested_size = i + 1;
+    store.insert(ptr, record);
+  }
+  const auto diagnostics = store.probe_diagnostics();
+  EXPECT_GT(diagnostics.shard_count, 1U);
+  EXPECT_EQ(diagnostics.live_entries, count);
+  EXPECT_GT(diagnostics.successful_probe_max, 1U);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto* ptr = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0xB0000 + i * 16));
+    ASSERT_TRUE(store.take(ptr).has_value());
+  }
+  EXPECT_EQ(store.size(), 0U);
+}
+
+TEST(MetadataStoreTest, SupportsConcurrentInsertLookupAndCrossThreadTake) {
+  MetadataStore store(8192);
+  constexpr std::size_t thread_count = 8;
+  constexpr std::size_t entries_per_thread = 1000;
+  std::atomic<bool> failed{false};
+  std::vector<std::thread> workers;
+  workers.reserve(thread_count);
+  for (std::size_t worker = 0; worker < thread_count; ++worker) {
+    workers.emplace_back([&, worker] {
+      const std::uintptr_t base = 0x1000000 + worker * entries_per_thread * 16;
+      for (std::size_t i = 0; i < entries_per_thread; ++i) {
+        void* ptr = reinterpret_cast<void*>(base + i * 16);
+        AllocationRecord record;
+        record.ptr = ptr;
+        record.requested_size = worker * entries_per_thread + i + 1;
+        store.insert(ptr, record);
+        const auto found = store.lookup(ptr);
+        if (!found || found->requested_size != record.requested_size)
+          failed.store(true, std::memory_order_relaxed);
+      }
+    });
+  }
+  for (auto& worker : workers) worker.join();
+  EXPECT_FALSE(failed.load(std::memory_order_relaxed));
+  EXPECT_EQ(store.size(), thread_count * entries_per_thread);
+
+  // A distinct consumer performs the ownership transfer for all producer records.
+  std::thread consumer([&] {
+    for (std::size_t worker = 0; worker < thread_count; ++worker) {
+      const std::uintptr_t base = 0x1000000 + worker * entries_per_thread * 16;
+      for (std::size_t i = 0; i < entries_per_thread; ++i) {
+        void* ptr = reinterpret_cast<void*>(base + i * 16);
+        if (!store.take(ptr)) failed.store(true, std::memory_order_relaxed);
+      }
+    }
+  });
+  consumer.join();
+  EXPECT_FALSE(failed.load(std::memory_order_relaxed));
+  EXPECT_EQ(store.size(), 0U);
 }
 
 } // namespace fragmentx::runtime

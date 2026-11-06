@@ -308,12 +308,95 @@ void benchmark_metadata_lookup(benchmark::State& state) {
   state.SetItemsProcessed(state.iterations());
 }
 
-void benchmark_metadata_probe_diagnostics(benchmark::State& state) {
+void benchmark_metadata_insert(benchmark::State& state) {
+  constexpr std::size_t batch_size = 256;
   fragmentx::runtime::MetadataStore metadata(4096);
-  std::vector<void*> pointers;
-  pointers.reserve(2048);
   fragmentx::runtime::AllocationRecord record;
-  for (std::size_t i = 0; i < 2048; ++i) {
+  record.requested_size = 64;
+  record.allocated_size = 64;
+  std::array<void*, batch_size> pointers{};
+  for (std::size_t i = 0; i < batch_size; ++i)
+    pointers[i] = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+        0x300000U + static_cast<unsigned int>(state.thread_index()) * 0x100000U + i * 16U));
+  for (auto _ : state) {
+    state.PauseTiming();
+    for (void* ptr : pointers) (void)metadata.take(ptr);
+    state.ResumeTiming();
+    for (void* ptr : pointers) {
+      record.ptr = ptr;
+      metadata.insert(ptr, record);
+    }
+    benchmark::ClobberMemory();
+  }
+  state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(batch_size));
+}
+
+void benchmark_metadata_take(benchmark::State& state) {
+  constexpr std::size_t batch_size = 256;
+  fragmentx::runtime::MetadataStore metadata(4096);
+  fragmentx::runtime::AllocationRecord record;
+  record.requested_size = 64;
+  record.allocated_size = 64;
+  std::array<void*, batch_size> pointers{};
+  for (std::size_t i = 0; i < batch_size; ++i) {
+    pointers[i] = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+        0x400000U + static_cast<unsigned int>(state.thread_index()) * 0x100000U + i * 16U));
+    record.ptr = pointers[i];
+    metadata.insert(pointers[i], record);
+  }
+  bool initialized = true;
+  for (auto _ : state) {
+    if (!initialized) {
+      state.PauseTiming();
+      for (void* ptr : pointers) {
+        record.ptr = ptr;
+        metadata.insert(ptr, record);
+      }
+      state.ResumeTiming();
+    }
+    for (void* ptr : pointers) benchmark::DoNotOptimize(metadata.take(ptr));
+    initialized = false;
+  }
+  state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(batch_size));
+}
+
+void benchmark_metadata_remove(benchmark::State& state) {
+  constexpr std::size_t batch_size = 256;
+  fragmentx::runtime::MetadataStore metadata(4096);
+  fragmentx::runtime::AllocationRecord record;
+  record.requested_size = 64;
+  record.allocated_size = 64;
+  std::array<void*, batch_size> pointers{};
+  for (std::size_t i = 0; i < batch_size; ++i) {
+    pointers[i] = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+        0x500000U + static_cast<unsigned int>(state.thread_index()) * 0x100000U + i * 16U));
+    record.ptr = pointers[i];
+    metadata.insert(pointers[i], record);
+  }
+  bool initialized = true;
+  for (auto _ : state) {
+    if (!initialized) {
+      state.PauseTiming();
+      for (void* ptr : pointers) {
+        record.ptr = ptr;
+        metadata.insert(ptr, record);
+      }
+      state.ResumeTiming();
+    }
+    for (void* ptr : pointers) benchmark::DoNotOptimize(metadata.remove(ptr));
+    initialized = false;
+  }
+  state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(batch_size));
+}
+
+void benchmark_metadata_probe_diagnostics(benchmark::State& state) {
+  const std::size_t object_count = static_cast<std::size_t>(state.range(0));
+  fragmentx::runtime::MetadataStore metadata(std::max<std::size_t>(
+      object_count * 2, 64));
+  std::vector<void*> pointers;
+  pointers.reserve(object_count);
+  fragmentx::runtime::AllocationRecord record;
+  for (std::size_t i = 0; i < object_count; ++i) {
     void* ptr = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
         0x10000000U + i * 64U));
     pointers.push_back(ptr);
@@ -322,13 +405,32 @@ void benchmark_metadata_probe_diagnostics(benchmark::State& state) {
     record.allocated_size = 64;
     metadata.insert(ptr, record);
   }
+  // Compare the allocator's production default reservation policy with the
+  // explicitly sized table above. Diagnostics remain outside timed work.
+  fragmentx::runtime::MetadataStore default_capacity_metadata;
+  for (void* ptr : pointers) {
+    record.ptr = ptr;
+    default_capacity_metadata.insert(ptr, record);
+  }
+  const auto default_diagnostics = default_capacity_metadata.probe_diagnostics();
+  state.counters["default_capacity_metadata_bytes"] = static_cast<double>(
+      default_capacity_metadata.memory_usage_bytes());
+  state.counters["default_capacity_table_slots"] = static_cast<double>(
+      default_diagnostics.table_slots);
+  state.counters["default_capacity_shards"] = static_cast<double>(
+      default_diagnostics.shard_count);
   for (std::size_t i = 0; i < pointers.size(); i += 2)
     (void)metadata.take(pointers[i]);
   const auto diagnostics = metadata.probe_diagnostics();
   state.counters["table_slots"] = static_cast<double>(diagnostics.table_slots);
+  state.counters["shard_count"] = static_cast<double>(diagnostics.shard_count);
   state.counters["live_entries"] = static_cast<double>(diagnostics.live_entries);
   state.counters["tombstones"] = static_cast<double>(diagnostics.tombstones);
   state.counters["metadata_bytes"] = static_cast<double>(metadata.memory_usage_bytes());
+  state.counters["metadata_bytes_per_live_entry"] = diagnostics.live_entries
+      ? static_cast<double>(metadata.memory_usage_bytes()) /
+            static_cast<double>(diagnostics.live_entries)
+      : 0.0;
   state.counters["successful_probe_mean"] = diagnostics.live_entries
       ? static_cast<double>(diagnostics.successful_probe_total) /
             static_cast<double>(diagnostics.live_entries)
@@ -1038,8 +1140,12 @@ BENCHMARK(benchmark_system_allocator)->RangeMultiplier(4)->Range(16, 4096)
 BENCHMARK(benchmark_fragmentx_allocator)->RangeMultiplier(4)->Range(16, 4096)
     ->ThreadRange(1, 8)->UseRealTime();
 BENCHMARK(benchmark_metadata_insert_take)->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_metadata_insert)->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_metadata_take)->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_metadata_remove)->ThreadRange(1, 8)->UseRealTime();
 BENCHMARK(benchmark_metadata_lookup)->ThreadRange(1, 8)->UseRealTime();
-BENCHMARK(benchmark_metadata_probe_diagnostics);
+BENCHMARK(benchmark_metadata_probe_diagnostics)
+    ->Arg(256)->Arg(2048)->Arg(16384)->Arg(65536);
 BENCHMARK(benchmark_default_routing)->RangeMultiplier(4)->Range(16, 4096);
 BENCHMARK(benchmark_policy_routing)->RangeMultiplier(16)->Range(1, 4096)
     ->ThreadRange(1, 8)->UseRealTime();

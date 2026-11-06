@@ -82,6 +82,25 @@ TEST(AllocatorTest, SharedAllocatorSupportsConcurrentChurn) {
   EXPECT_EQ(stats.total_deallocations, thread_count * operations_per_thread);
 }
 
+TEST(AllocatorTest, DestructionAfterCrossThreadFreesHasNoOutstandingMetadata) {
+  {
+    Allocator allocator;
+    std::array<void*, 128> pointers{};
+    for (auto& pointer : pointers) {
+      pointer = allocator.allocate(48);
+      ASSERT_NE(pointer, nullptr);
+    }
+    std::thread consumer([&] {
+      for (void* pointer : pointers) allocator.deallocate(pointer);
+    });
+    consumer.join();
+    const auto stats = allocator.statistics();
+    EXPECT_EQ(stats.live_bytes, 0U);
+    EXPECT_EQ(stats.total_allocations, pointers.size());
+    EXPECT_EQ(stats.total_deallocations, pointers.size());
+  }
+}
+
 TEST(AllocatorTest, ThreadExitDrainsAndReclaimsCacheObject) {
   Allocator alloc;
   std::atomic<bool> cached{false};

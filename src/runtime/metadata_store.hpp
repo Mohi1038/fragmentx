@@ -10,7 +10,6 @@
 #include <vector>
 #include <optional>
 #include <array>
-#include <vector>
 
 namespace fragmentx {
 namespace runtime {
@@ -33,6 +32,7 @@ class MetadataStore {
 public:
   struct ProbeDiagnostics {
     std::size_t table_slots = 0;
+    std::size_t shard_count = 0;
     std::size_t live_entries = 0;
     std::size_t tombstones = 0;
     std::size_t successful_probe_total = 0;
@@ -40,7 +40,7 @@ public:
     std::size_t successful_probe_p95 = 0;
   };
 
-  explicit MetadataStore(std::size_t initial_capacity = 65536);
+  explicit MetadataStore(std::size_t initial_capacity = 16384);
   ~MetadataStore();
 
   MetadataStore(const MetadataStore&)            = delete;
@@ -74,21 +74,11 @@ public:
 private:
   struct Slot {
     enum class State : uint8_t { Empty, Occupied, Tombstone };
-    std::atomic<State>  state{State::Empty};
+    // Every slot access is protected by its owning shard mutex. Keeping this
+    // non-atomic avoids redundant barriers on the metadata hot path.
+    State               state = State::Empty;
     void*               key   = nullptr;
     AllocationRecord    value = {};
-
-    Slot() noexcept = default;
-    Slot(const Slot& other) noexcept
-        : state(other.state.load(std::memory_order_relaxed)), key(other.key), value(other.value) {}
-    Slot& operator=(const Slot& other) noexcept {
-      key = other.key;
-      value = other.value;
-      state.store(other.state.load(std::memory_order_relaxed), std::memory_order_relaxed);
-      return *this;
-    }
-    Slot(Slot&& other) noexcept : Slot(other) {}
-    Slot& operator=(Slot&& other) noexcept { return *this = other; }
   };
 
   static constexpr std::size_t MAX_SHARD_BITS = 10;
