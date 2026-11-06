@@ -4,7 +4,12 @@
 #include <fragmentx/trace.hpp>
 #include "optimizer/candidate_generator.hpp"
 #include "runtime/allocation_router.hpp"
+#include "runtime/arena_manager.hpp"
+#include "runtime/free_list.hpp"
 #include "runtime/metadata_store.hpp"
+#include "runtime/region_manager.hpp"
+#include "runtime/size_classes.hpp"
+#include "runtime/thread_cache.hpp"
 
 #include <cstdlib>
 #include <cstddef>
@@ -17,6 +22,7 @@
 #include <string>
 #include <unordered_map>
 #include <mutex>
+#include <shared_mutex>
 
 #if defined(_WIN32)
 #  include <malloc.h>
@@ -333,6 +339,124 @@ void benchmark_policy_routing(benchmark::State& state) {
         fragmentx::LifetimeHint::Unknown));
   }
   state.counters["site_assignments"] = static_cast<double>(assignment_count);
+}
+
+void benchmark_adaptive_policy_routing(benchmark::State& state) {
+  fragmentx::runtime::AllocationRouter router;
+  fragmentx::AllocationPolicy policy;
+  policy.name = "adaptive-routing-forensics";
+  policy.strategy = "Forensics";
+  fragmentx::PolicyArena arena;
+  arena.id = 7;
+  arena.config.label = "adaptive-routing-forensics";
+  arena.config.size_classes = {
+      8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512,
+      768, 1024, 1536, 2048, 3072, 4096};
+  policy.arenas.push_back(arena);
+  policy.arena_assignments.push_back({0xF005, 7, 1.0});
+  router.load_policy(policy);
+  for (auto _ : state)
+    benchmark::DoNotOptimize(router.route(
+        129, alignof(std::max_align_t), 0xF005,
+        fragmentx::LifetimeHint::Unknown));
+}
+
+void benchmark_size_class_lookup(benchmark::State& state) {
+  const auto size = static_cast<std::size_t>(state.range(0));
+  for (auto _ : state)
+    benchmark::DoNotOptimize(fragmentx::runtime::SizeClassManager::class_index(size));
+}
+
+void benchmark_free_list_pair(benchmark::State& state) {
+  fragmentx::runtime::FreeList list;
+  alignas(std::max_align_t) std::array<std::byte, 64> block{};
+  for (auto _ : state) {
+    list.push(block.data());
+    benchmark::DoNotOptimize(list.pop());
+  }
+}
+
+void benchmark_thread_cache_pair(benchmark::State& state) {
+  fragmentx::runtime::ThreadLocalFreeList<> cache;
+  alignas(std::max_align_t) std::array<std::byte, 64> block{};
+  for (auto _ : state) {
+    cache.push(block.data());
+    benchmark::DoNotOptimize(cache.pop());
+  }
+}
+
+void benchmark_shared_lock_cycle(benchmark::State& state) {
+  std::shared_mutex mutex;
+  for (auto _ : state) {
+    std::shared_lock lock(mutex);
+    benchmark::DoNotOptimize(lock);
+  }
+}
+
+void benchmark_arena_manager_lookup(benchmark::State& state) {
+  fragmentx::runtime::RegionManager regions;
+  fragmentx::runtime::ArenaManager arenas(regions, 4096);
+  uint32_t target = 0;
+  for (int64_t i = 0; i < state.range(0); ++i) {
+    fragmentx::ArenaConfig config;
+    config.initial_size = 4096;
+    config.label = "lookup-forensics";
+    target = arenas.create_arena(config);
+  }
+  for (auto _ : state)
+    benchmark::DoNotOptimize(arenas.get_arena(target));
+  state.counters["arena_count"] = static_cast<double>(state.range(0));
+}
+
+void benchmark_region_bump_alloc(benchmark::State& state) {
+  constexpr std::size_t capacity = 256 * 1024 * 1024;
+  auto* base = static_cast<std::byte*>(std::malloc(capacity));
+  if (!base) {
+    state.SkipWithError("region backing allocation failed");
+    return;
+  }
+  fragmentx::runtime::Region region{};
+  region.base = base;
+  region.size = capacity;
+  for (auto _ : state) {
+    void* ptr = region.bump_alloc(64, 16);
+    if (!ptr) {
+      region.cursor = 0;
+      ptr = region.bump_alloc(64, 16);
+    }
+    benchmark::DoNotOptimize(ptr);
+  }
+  std::free(base);
+}
+
+void benchmark_region_acquire_release(benchmark::State& state) {
+  fragmentx::runtime::RegionManager regions;
+  for (auto _ : state) {
+    auto* region = regions.acquire(64 * 1024);
+    benchmark::DoNotOptimize(region);
+    if (region) regions.release(region);
+  }
+}
+
+void benchmark_arena_allocate_free(benchmark::State& state) {
+  fragmentx::runtime::RegionManager regions;
+  fragmentx::runtime::ArenaManager manager(regions, 64 * 1024 * 1024);
+  fragmentx::ArenaConfig config;
+  config.initial_size = 64 * 1024 * 1024;
+  config.label = "arena-path-forensics";
+  const auto id = manager.create_arena(config);
+  auto* arena = manager.get_arena(id);
+  if (!arena) {
+    state.SkipWithError("arena setup failed");
+    return;
+  }
+  constexpr std::size_t object_size = 64;
+  constexpr uint32_t class_idx = 3;
+  for (auto _ : state) {
+    void* ptr = arena->allocate(object_size, 16, class_idx);
+    benchmark::DoNotOptimize(ptr);
+    arena->deallocate(ptr, class_idx);
+  }
 }
 
 enum class StrategyWorkload : int64_t { ArbitrarySizes = 0, CanonicalSizes = 1 };
@@ -782,6 +906,25 @@ void benchmark_trace_replay_system(benchmark::State& state) {
       static_cast<double>(trace.operations.size());
 }
 
+void benchmark_trace_replay_harness_only(benchmark::State& state) {
+  const auto& trace = trace_input();
+  if (!trace.error.empty()) {
+    state.SkipWithError(trace.error.c_str());
+    return;
+  }
+  std::vector<void*> live(trace.address_count, nullptr);
+  for (auto _ : state) {
+    replay_trace_once(trace.operations, live,
+        [](std::size_t) { return reinterpret_cast<void*>(std::uintptr_t{1}); },
+        [](void*) {});
+  }
+  state.SetItemsProcessed(state.iterations() *
+      static_cast<int64_t>(trace.operations.size()));
+  state.counters["trace_operations_per_replay"] =
+      static_cast<double>(trace.operations.size());
+  state.counters["note"] = 1.0; // trace decoding and validation are outside timing
+}
+
 void benchmark_trace_replay_fragmentx(benchmark::State& state) {
   const auto& trace = trace_input();
   if (!trace.error.empty()) {
@@ -804,6 +947,8 @@ void benchmark_trace_replay_fragmentx(benchmark::State& state) {
 struct TraceBenchmarkRegistration {
   TraceBenchmarkRegistration() {
     if (std::getenv("FRAGMENTX_BENCH_TRACE")) {
+      benchmark::RegisterBenchmark("benchmark_trace_replay_harness_only",
+                                   benchmark_trace_replay_harness_only);
       benchmark::RegisterBenchmark("benchmark_trace_replay_system",
                                    benchmark_trace_replay_system);
       benchmark::RegisterBenchmark("benchmark_trace_replay_fragmentx",
@@ -820,6 +965,15 @@ BENCHMARK(benchmark_metadata_lookup)->ThreadRange(1, 8)->UseRealTime();
 BENCHMARK(benchmark_default_routing)->RangeMultiplier(4)->Range(16, 4096);
 BENCHMARK(benchmark_policy_routing)->RangeMultiplier(16)->Range(1, 4096)
     ->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_adaptive_policy_routing)->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_size_class_lookup)->RangeMultiplier(4)->Range(16, 4096);
+BENCHMARK(benchmark_free_list_pair);
+BENCHMARK(benchmark_thread_cache_pair);
+BENCHMARK(benchmark_shared_lock_cycle)->ThreadRange(1, 8)->UseRealTime();
+BENCHMARK(benchmark_arena_manager_lookup)->RangeMultiplier(4)->Range(1, 256);
+BENCHMARK(benchmark_region_bump_alloc);
+BENCHMARK(benchmark_region_acquire_release);
+BENCHMARK(benchmark_arena_allocate_free);
 BENCHMARK(benchmark_strategy_sizes_system)->Arg(0)->Arg(1)
     ->ThreadRange(1, 8)->UseRealTime();
 BENCHMARK(benchmark_strategy_sizes_fragmentx_default)->Arg(0)->Arg(1)
