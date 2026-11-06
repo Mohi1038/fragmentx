@@ -433,11 +433,17 @@ struct Allocator::Impl {
   runtime::ThreadCache* get_thread_cache() {
     if (tl_caches.last_instance_id == instance_id && tl_caches.last_cache)
       return tl_caches.last_cache;
-    for (auto& entry : tl_caches.entries) {
-      if (entry.instance_id != instance_id) continue;
-      tl_caches.last_instance_id = instance_id;
-      tl_caches.last_cache = entry.cache;
-      return entry.cache;
+    for (auto it = tl_caches.entries.begin(); it != tl_caches.entries.end();) {
+      if (it->registry.expired()) {
+        it = tl_caches.entries.erase(it);
+        continue;
+      }
+      if (it->instance_id == instance_id) {
+        tl_caches.last_instance_id = instance_id;
+        tl_caches.last_cache = it->cache;
+        return it->cache;
+      }
+      ++it;
     }
     auto* cache = new runtime::ThreadCache{};
     {
