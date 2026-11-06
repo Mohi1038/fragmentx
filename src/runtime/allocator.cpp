@@ -241,13 +241,17 @@ struct Allocator::Impl {
   }
 
   void* allocate_fallback(std::size_t size, std::size_t alignment) noexcept {
-    const std::size_t effective = std::max(alignment, sizeof(void*));
-    void* ptr = nullptr;
+    const std::size_t ps = runtime::RegionManager::page_size();
+    const std::size_t effective = std::max(alignment, alignof(std::max_align_t));
+    (void)effective;
+    const std::size_t aligned_size = (size + ps - 1) & ~(ps - 1);
 #if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
-    if (::posix_memalign(&ptr, effective, size) != 0) return nullptr;
+    void* ptr = ::mmap(nullptr, aligned_size, PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (ptr == MAP_FAILED) return nullptr;
     return ptr;
 #elif defined(FRAGMENTX_PLATFORM_WINDOWS)
-    return ::_aligned_malloc(size, effective);
+    return ::VirtualAlloc(nullptr, aligned_size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
 #else
     const std::size_t rounded = (size + effective - 1) & ~(effective - 1);
     return std::aligned_alloc(effective, rounded);
@@ -611,10 +615,10 @@ struct Allocator::Impl {
     return ptr;
   }
 
-  void deallocate(void* ptr) noexcept {
-    if (!ptr) return;
+  bool deallocate_if_owned(void* ptr) noexcept {
+    if (!ptr) return false;
     const auto rec = metadata.take(ptr);
-    if (!rec) { std::free(ptr); return; }
+    if (!rec) return false;
     const uint32_t arena_id = rec->arena_id;
     const bool needs_lifecycle = arena_id != UINT32_MAX &&
         arena_id != default_arena_id && arena_id != longlived_arena_id;
@@ -629,8 +633,12 @@ struct Allocator::Impl {
       const std::size_t alloc_sz = rec->allocated_size;
       count_free(rec->requested_size, alloc_sz);
       if (arena_id == UINT32_MAX) {
-#if defined(FRAGMENTX_PLATFORM_WINDOWS)
-        ::_aligned_free(ptr);
+        const std::size_t ps = runtime::RegionManager::page_size();
+        const std::size_t aligned_size = (alloc_sz + ps - 1) & ~(ps - 1);
+#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
+        ::munmap(ptr, aligned_size);
+#elif defined(FRAGMENTX_PLATFORM_WINDOWS)
+        ::VirtualFree(ptr, 0, MEM_RELEASE);
 #else
         std::free(ptr);
 #endif
@@ -701,7 +709,7 @@ struct Allocator::Impl {
             ++pc.count;
             cache->cached_blocks.fetch_add(1, std::memory_order_relaxed);
             cache->cached_payload_bytes.fetch_add(alloc_sz,
-                                                            std::memory_order_relaxed);
+                                                  std::memory_order_relaxed);
             arena->cached_blocks.fetch_add(1, std::memory_order_relaxed);
             arena->live_allocations.fetch_sub(1, std::memory_order_release);
             // Cached policy frees are counted above; the arena remains alive
@@ -721,11 +729,27 @@ struct Allocator::Impl {
           }
         } else {
           FX_POISON(ptr, alloc_sz);
+          const std::size_t ps = runtime::RegionManager::page_size();
+          const std::size_t aligned_size = (alloc_sz + ps - 1) & ~(ps - 1);
+#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
+          ::munmap(ptr, aligned_size);
+#elif defined(FRAGMENTX_PLATFORM_WINDOWS)
+          ::VirtualFree(ptr, 0, MEM_RELEASE);
+#else
           std::free(ptr);
+#endif
         }
       }
     }
     if (needs_lifecycle) reclaim_retired();
+    return true;
+  }
+
+  void deallocate(void* ptr) noexcept {
+    if (!ptr) return;
+    if (!deallocate_if_owned(ptr)) {
+      std::free(ptr);
+    }
   }
 };
 
@@ -757,6 +781,21 @@ void* Allocator::allocate_with_hint(std::size_t size, std::size_t alignment,
 
 void Allocator::deallocate(void* ptr) noexcept {
   impl_->deallocate(ptr);
+}
+
+bool Allocator::deallocate_if_owned(void* ptr) noexcept {
+  return impl_->deallocate_if_owned(ptr);
+}
+
+bool Allocator::owns(const void* ptr) const noexcept {
+  if (!ptr) return false;
+  return impl_->metadata.lookup(const_cast<void*>(ptr)).has_value();
+}
+
+std::size_t Allocator::usable_size(const void* ptr) const noexcept {
+  if (!ptr) return 0;
+  const auto rec = impl_->metadata.lookup(const_cast<void*>(ptr));
+  return rec ? rec->allocated_size : 0;
 }
 
 void* Allocator::reallocate(void* ptr, std::size_t new_size) noexcept {

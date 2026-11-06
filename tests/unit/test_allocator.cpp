@@ -208,3 +208,28 @@ TEST(AllocatorTest, OverAlignedAllocationSkipsMisalignedArenaFreeBlocks) {
   allocator.deallocate(aligned);
 }
 
+TEST(AllocatorTest, OwnershipAndUsableSizeQueries) {
+  fragmentx::Allocator allocator;
+  void* ptr = allocator.allocate(100);
+  ASSERT_NE(ptr, nullptr);
+
+  EXPECT_TRUE(allocator.owns(ptr));
+  EXPECT_GE(allocator.usable_size(ptr), 100U);
+
+  int stack_var = 42;
+  EXPECT_FALSE(allocator.owns(&stack_var));
+  EXPECT_EQ(allocator.usable_size(&stack_var), 0U);
+  EXPECT_FALSE(allocator.deallocate_if_owned(&stack_var));
+
+  void* foreign = std::malloc(64);
+  ASSERT_NE(foreign, nullptr);
+  EXPECT_FALSE(allocator.owns(foreign));
+  EXPECT_EQ(allocator.usable_size(foreign), 0U);
+  EXPECT_FALSE(allocator.deallocate_if_owned(foreign));
+  std::free(foreign);
+
+  EXPECT_TRUE(allocator.deallocate_if_owned(ptr));
+  EXPECT_FALSE(allocator.owns(ptr));
+  EXPECT_EQ(allocator.usable_size(ptr), 0U);
+}
+

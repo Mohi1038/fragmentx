@@ -74,6 +74,18 @@ public:
   /// Passing nullptr is a no-op.
   void deallocate(void* ptr) noexcept;
 
+  /// @brief Check whether memory at @p ptr is owned by this Allocator instance.
+  /// @param ptr Address to check. nullptr returns false.
+  [[nodiscard]] bool owns(const void* ptr) const noexcept;
+
+  /// @brief Atomically deallocate @p ptr if it is owned by this Allocator.
+  /// @param ptr Pointer previously allocated. If nullptr or not owned, returns false.
+  /// @return true if the pointer was owned and reclaimed by FragmentX; false otherwise.
+  bool deallocate_if_owned(void* ptr) noexcept;
+
+  /// @brief Return the usable capacity allocated for @p ptr, or 0 if not owned.
+  [[nodiscard]] std::size_t usable_size(const void* ptr) const noexcept;
+
   /// @brief Resize an allocation.
   ///
   /// Attempts in-place resize first. Falls back to allocate + memcpy + free.
