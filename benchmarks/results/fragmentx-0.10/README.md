@@ -43,3 +43,76 @@ wall time includes worker startup/join, synchronization, and sample
 bookkeeping. RSS uses per-process `getrusage` peak. Use the raw per-process JSON
 for comparisons; do not infer application performance from these in-repository
 controls. The source revision and executable hash are in each `metadata.json`.
+
+## 0.10 real-application experiment reproduction
+
+The retained final app matrices are `app-sqlite-linuxkit-verified`,
+`app-git-pack-linuxkit-verified`, `app-sqlite-macos-verified`, and
+`app-git-pack-macos-system`. LinuxKit app runner metadata records source
+revision `e1ffdc81261cefa6666a47e6b3c89f4f4617967d` and `source_dirty=false`;
+the final additive realloc instrumentation hook landed afterward and does not
+change the external app runner or allocator. App binary/library hashes and
+invocation arguments are in each directory's `metadata.json`. SQLite input is
+`benchmarks/workloads/sqlite_mixed_lifetimes.sql`; Git input is the retained
+`git-rev-list-0.9.txt` object list and fixed repository revision.
+
+Inside the LinuxKit container, with the repository mounted at `/src` and the
+same allocator libraries installed, reproduce the app matrices with:
+
+```sh
+python3 benchmarks/run_external_workload.py \
+  --app sqlite --executable /usr/bin/sqlite3 \
+  --input benchmarks/workloads/sqlite_mixed_lifetimes.sql \
+  --output-dir benchmarks/results/fragmentx-0.10/app-sqlite-linuxkit-verified \
+  --backends system,jemalloc,mimalloc \
+  --allocator-library jemalloc=/lib/aarch64-linux-gnu/libjemalloc.so.2 \
+  --allocator-library mimalloc=/lib/aarch64-linux-gnu/libmimalloc.so.2 \
+  --repetitions 5
+
+python3 benchmarks/run_external_workload.py \
+  --app git-pack --executable /usr/bin/git \
+  --input benchmarks/results/fragmentx-0.10/git-rev-list-0.9.txt \
+  --repository . --git-threads 4 \
+  --output-dir benchmarks/results/fragmentx-0.10/app-git-pack-linuxkit-verified \
+  --backends system,jemalloc,mimalloc \
+  --allocator-library jemalloc=/lib/aarch64-linux-gnu/libjemalloc.so.2 \
+  --allocator-library mimalloc=/lib/aarch64-linux-gnu/libmimalloc.so.2 \
+  --repetitions 5
+```
+
+The SQLite binary path differs on the native macOS host; use the exact path
+recorded in `app-sqlite-macos-verified/metadata.json`. The native macOS Git
+system-only command is likewise recorded in its metadata. The final validated
+captures are `captures-linuxkit-final/sqlite.fxtrace` and
+`captures-linuxkit-final/git-pack.fxtrace`. They were captured with the
+FragmentX `capture` command and are accepted only after trace validation and
+zero loss-counter checks. The two traces are captured from LinuxKit processes,
+not native Linux.
+
+For each captured trace, the replay reproduction on a host is:
+
+```sh
+python3 benchmarks/run_trace_replay.py \
+  --fragmentx build_010_dev_macos/src/cli/fragmentx \
+  --trace benchmarks/results/fragmentx-0.10/captures-linuxkit-final/sqlite.fxtrace \
+  --output-dir benchmarks/results/fragmentx-0.10/replay-sqlite-linuxkit-trace-on-macos \
+  --repetitions 5 --runs-per-process 5
+```
+
+Use `build_010_dev_linux/src/cli/fragmentx` and the matching LinuxKit output
+directory for the container replay. The retained per-process stdout/stderr, JSON summaries and
+paired analyses are the source for the report tables. Replay executes the
+allocation lifetime sequence serially; it does not reproduce the Git worker
+schedule or app execution. Do not interpret it as application timing or RSS.
+
+The macOS profile was collected with `/usr/bin/sample` against the Git trace
+replay benchmark; raw stacks are retained in `profiles/`. The samples are
+inclusive stacks, not additive component times. Hardware counters were not
+available in the recorded environments.
+
+## Final validation logs
+
+The `test-{debug,release,asan,tsan,ubsan}-{macos,linuxkit}-final.txt` files
+record final 69/69 CTest results. LinuxKit means the same Apple-hosted
+container described above. The earlier `test-baseline-*` files record the
+pre-edit 0.9 result of 67/67.

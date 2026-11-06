@@ -1,0 +1,122 @@
+[
+  {
+    "repetition": 1,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/sqlite.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 512055042,
+    "trace_multithreaded": false,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 23.9035,
+    "system_throughput_ops_s_derived": 41834900.0,
+    "system_peak_live_requested_bytes_measured": 5079181,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 21.834,
+    "fragmentx_latency_ns_per_op_measured": 110.495,
+    "fragmentx_throughput_ops_s_derived": 9050180.0,
+    "fragmentx_peak_live_requested_bytes_measured": 5079181,
+    "fragmentx_internal_fragmentation_pct_derived": 21.7469,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 94172640,
+    "fragmentx_vs_system_latency_ratio_derived": 4.622544815612776
+  },
+  {
+    "repetition": 2,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/sqlite.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 506829667,
+    "trace_multithreaded": false,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 24.0618,
+    "system_throughput_ops_s_derived": 41559600.0,
+    "system_peak_live_requested_bytes_measured": 5079181,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 21.834,
+    "fragmentx_latency_ns_per_op_measured": 91.7754,
+    "fragmentx_throughput_ops_s_derived": 10896200.0,
+    "fragmentx_peak_live_requested_bytes_measured": 5079181,
+    "fragmentx_internal_fragmentation_pct_derived": 21.7469,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 94172640,
+    "fragmentx_vs_system_latency_ratio_derived": 3.814153554596913
+  },
+  {
+    "repetition": 3,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/sqlite.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 530954667,
+    "trace_multithreaded": false,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 24.0598,
+    "system_throughput_ops_s_derived": 41563100.0,
+    "system_peak_live_requested_bytes_measured": 5079181,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 21.834,
+    "fragmentx_latency_ns_per_op_measured": 115.485,
+    "fragmentx_throughput_ops_s_derived": 8659120.0,
+    "fragmentx_peak_live_requested_bytes_measured": 5079181,
+    "fragmentx_internal_fragmentation_pct_derived": 21.7469,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 94172640,
+    "fragmentx_vs_system_latency_ratio_derived": 4.799915211265264
+  },
+  {
+    "repetition": 4,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/sqlite.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 504676208,
+    "trace_multithreaded": false,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 24.0015,
+    "system_throughput_ops_s_derived": 41664100.0,
+    "system_peak_live_requested_bytes_measured": 5079181,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 21.834,
+    "fragmentx_latency_ns_per_op_measured": 98.8846,
+    "fragmentx_throughput_ops_s_derived": 10112800.0,
+    "fragmentx_peak_live_requested_bytes_measured": 5079181,
+    "fragmentx_internal_fragmentation_pct_derived": 21.7469,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 94172640,
+    "fragmentx_vs_system_latency_ratio_derived": 4.119934170780993
+  },
+  {
+    "repetition": 5,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/sqlite.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 506565125,
+    "trace_multithreaded": false,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 24.3167,
+    "system_throughput_ops_s_derived": 41124000.0,
+    "system_peak_live_requested_bytes_measured": 5079181,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 21.834,
+    "fragmentx_latency_ns_per_op_measured": 104.559,
+    "fragmentx_throughput_ops_s_derived": 9563980.0,
+    "fragmentx_peak_live_requested_bytes_measured": 5079181,
+    "fragmentx_internal_fragmentation_pct_derived": 21.7469,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 94172640,
+    "fragmentx_vs_system_latency_ratio_derived": 4.2998844415566255
+  }
+]

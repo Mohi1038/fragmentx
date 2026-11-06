@@ -1,0 +1,27 @@
+{
+  "app": "git-pack",
+  "backend": "system",
+  "repetition": 4,
+  "command": [
+    "/usr/bin/git",
+    "-C",
+    "/Users/mohi1038/fragmentx",
+    "pack-objects",
+    "--stdout",
+    "--threads=4"
+  ],
+  "exit_code": 0,
+  "elapsed_ns_measured": 93253333,
+  "child_user_cpu_ns_measured": 109202000,
+  "child_system_cpu_ns_measured": 10480999,
+  "peak_rss_bytes_measured": 49512448,
+  "work_units_derived": 16397,
+  "work_units_per_second_derived": 175832.85736285694,
+  "stdout_bytes_measured": 5643358,
+  "stdout_sha256": "839dce89d60ff5aab5927a6043a6aeaeddc4f0d957ae8dfd7d7e12b1a322807d",
+  "stderr": "",
+  "input_sha256": "3f7ff23d16c297106cddd8395a8376e930ea865095c0240099c658285a78d044",
+  "pack_validation_exit_code": 0,
+  "pack_validation_stderr": "",
+  "pack_validated": true
+}

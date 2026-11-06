@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-11-06T17:29:26.365698+00:00",
+  "platform": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "machine": "aarch64",
+  "logical_cpus": 10,
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "source_revision": "e1ffdc81261cefa6666a47e6b3c89f4f4617967d",
+  "source_dirty": false,
+  "fragmentx_executable": "/src/build_010_dev_linux/src/cli/fragmentx",
+  "fragmentx_sha256": "b730b636e9a65e040cb13932b64cbc906f864ced2184b1b780ecb4732ba01585",
+  "trace": "/src/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/git-pack.fxtrace",
+  "trace_sha256": "fb4006344368255546fbac62d1fea020c3858c2666d6c0c476754f9dd725cf4d",
+  "fresh_process_repetitions": 5,
+  "replay_runs_per_process": 5,
+  "scope": "serial ordered trace replay; not application execution or schedule reproduction"
+}

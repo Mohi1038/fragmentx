@@ -1,0 +1,62 @@
+{
+  "timestamp": "2026-11-06T17:27:35.557554+00:00",
+  "host": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "machine": "aarch64",
+  "logical_cpus": 10,
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "source_revision": "e1ffdc81261cefa6666a47e6b3c89f4f4617967d",
+  "source_dirty": false,
+  "runner_argv": [
+    "/src/benchmarks/run_external_workload.py",
+    "--app",
+    "git-pack",
+    "--executable",
+    "/usr/bin/git",
+    "--input",
+    "/src/benchmarks/results/fragmentx-0.10/git-rev-list-0.9.txt",
+    "--repository",
+    "/src",
+    "--git-threads",
+    "4",
+    "--output-dir",
+    "/src/benchmarks/results/fragmentx-0.10/app-git-pack-linuxkit-verified",
+    "--backends",
+    "system,jemalloc,mimalloc",
+    "--allocator-library",
+    "jemalloc=/lib/aarch64-linux-gnu/libjemalloc.so.2",
+    "--allocator-library",
+    "mimalloc=/lib/aarch64-linux-gnu/libmimalloc.so.2",
+    "--repetitions",
+    "5"
+  ],
+  "app": "git-pack",
+  "application_version": "git version 2.43.0",
+  "application_path": "/usr/bin/git",
+  "application_sha256": "068c11a6747b848c3ed35599f714250864d2bd94b4165d27770ce5c36e83894f",
+  "input_path": "/src/benchmarks/results/fragmentx-0.10/git-rev-list-0.9.txt",
+  "input_sha256": "3f7ff23d16c297106cddd8395a8376e930ea865095c0240099c658285a78d044",
+  "input_bytes": 2053434,
+  "work_units": 16397,
+  "work_unit_definition": "object-ID lines in fixed git-rev-list input (derived)",
+  "repository": "/src",
+  "git_threads": 4,
+  "backends": [
+    "system",
+    "jemalloc",
+    "mimalloc"
+  ],
+  "repetitions": 5,
+  "allocator_libraries": {
+    "jemalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libjemalloc.so.2",
+      "sha256": "39c59a40497eb25b3ec67c806caf5df784f5c40db4be0d70167333e1a3b263f1"
+    },
+    "mimalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libmimalloc.so.2.1",
+      "sha256": "4969431b6ab1fbd837719056af045db76e409b8ee010e1dbe533fc08e44d5fca"
+    }
+  },
+  "time_scope": "one application process; includes its file I/O and process startup",
+  "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
+  "allocator_scope": "only system malloc or the named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocator; FragmentX is not a process allocator backend"
+}

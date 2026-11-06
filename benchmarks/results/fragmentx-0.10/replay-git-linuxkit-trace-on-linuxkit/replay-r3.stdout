@@ -1,0 +1,9 @@
+
+Empirical ordered trace replay (5 repetitions)
+  System allocator: 34.4666 ns/op, 2.90136e+07 ops/s, peak live 23396507 B, internal fragmentation 21.4286%
+  FragmentX:        76.8003 ns/op, 1.30208e+07 ops/s, peak live 23396507 B, internal fragmentation 18.8455%
+  FragmentX reserved-region slack bytes: 77158968
+  Internal fragmentation is derived from requested and allocator-reported usable/capacity bytes.
+  Reserved-region slack is a virtual reservation difference, not RSS.
+  Source trace multithreaded: yes; replayed concurrently: no; original schedule reproduced: no.
+  External fragmentation is unavailable: runtime free-space topology is not exposed.
