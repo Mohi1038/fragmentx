@@ -46,8 +46,11 @@ def command_for(args: argparse.Namespace, database: pathlib.Path | None) -> list
 def worker(args: argparse.Namespace) -> int:
     output_file = pathlib.Path(args.worker_output)
     database = output_file.with_suffix(".sqlite") if args.app == "sqlite" else None
+    pack_path = output_file.with_suffix(".pack") if args.app == "git-pack" else None
     if database is not None:
         database.unlink(missing_ok=True)
+    if pack_path is not None:
+        pack_path.unlink(missing_ok=True)
     command = command_for(args, database)
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     start = time.perf_counter_ns()
@@ -60,16 +63,11 @@ def worker(args: argparse.Namespace) -> int:
             output_digest = hashlib.sha256(out_bytes).hexdigest()
             output_size = len(out_bytes)
         else:
-            with tempfile.TemporaryFile() as packed:
+            with pack_path.open("wb") as packed:
                 run = subprocess.run(command, stdin=stdin_stream, stdout=packed,
                                      stderr=subprocess.PIPE, check=False)
-                packed.seek(0)
-                output_hash = hashlib.sha256()
-                output_size = 0
-                for chunk in iter(lambda: packed.read(1024 * 1024), b""):
-                    output_size += len(chunk)
-                    output_hash.update(chunk)
-                output_digest = output_hash.hexdigest()
+            output_digest = sha256(pack_path)
+            output_size = pack_path.stat().st_size
             stderr = run.stderr
     elapsed = time.perf_counter_ns() - start
     after = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -91,11 +89,32 @@ def worker(args: argparse.Namespace) -> int:
         "stderr": stderr.decode(errors="replace"),
         "input_sha256": sha256(args.input),
     }
+    if pack_path is not None:
+        with tempfile.TemporaryDirectory(prefix="fragmentx-git-pack-check-") as temp_dir:
+            repository = pathlib.Path(temp_dir) / "verify-repository"
+            init = subprocess.run([str(args.executable), "init", "--quiet", str(repository)],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+            if init.returncode == 0:
+                with pack_path.open("rb") as packed:
+                    verified = subprocess.run([str(args.executable), "-C", str(repository),
+                                                "index-pack", "--stdin"], stdin=packed,
+                                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                               check=False)
+                record["pack_validation_exit_code"] = verified.returncode
+                record["pack_validation_stderr"] = verified.stderr.decode(errors="replace")
+                record["pack_validated"] = verified.returncode == 0
+            else:
+                record["pack_validation_exit_code"] = init.returncode
+                record["pack_validation_stderr"] = init.stderr.decode(errors="replace")
+                record["pack_validated"] = False
+        pack_path.unlink(missing_ok=True)
     if database is not None and database.exists():
         record["database_bytes_measured"] = database.stat().st_size
         record["database_sha256"] = sha256(database)
         database.unlink()
     output_file.write_text(json.dumps(record, indent=2) + "\n")
+    if pack_path is not None and not record.get("pack_validated", False):
+        return 2
     return run.returncode
 
 
@@ -207,6 +226,10 @@ def main() -> int:
             consistency[str(repetition)]["database_hashes_identical"] = len(
                 {row.get("database_sha256") for row in group}) == 1
     (output / "output-consistency.json").write_text(json.dumps(consistency, indent=2) + "\n")
+    if args.app == "sqlite" and any(
+            not result["stdout_hashes_identical"] or not result["database_hashes_identical"]
+            for result in consistency.values()):
+        raise SystemExit("SQLite output/database differs across allocator backends; raw results retained")
     print(f"raw application results: {output}")
     return 0
 

@@ -126,6 +126,8 @@ python3 benchmarks/run_external_workload.py \
   --backends system,jemalloc,mimalloc --repetitions 5 \
   --allocator-library jemalloc=/path/to/libjemalloc.so \
   --allocator-library mimalloc=/path/to/libmimalloc.so
+python3 benchmarks/analyze_external_workload.py \
+  benchmarks/results/sqlite-linux
 
 git rev-list --objects <fixed-source-revision> > /tmp/fx-objects.txt
 python3 benchmarks/run_external_workload.py \
@@ -148,6 +150,8 @@ build/src/cli/fragmentx capture --output git-pack.fxtrace -- \
   /usr/bin/git -C "$PWD" pack-objects --stdout --threads=4 \
   < /tmp/fx-objects.txt > /dev/null
 build/src/cli/fragmentx benchmark git-pack.fxtrace --runs 5
+python3 benchmarks/summarize_trace_records.py git-pack.fxtrace \
+  --output git-pack-record-summary.json
 ```
 
 On macOS, system-allocator runs are possible where the CLI is available.
