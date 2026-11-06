@@ -154,6 +154,14 @@ void hook_realloc(void* old_ptr, void* new_ptr, std::size_t old_size,
                  uint64_t site_hash, uint64_t thread_id,
                  uint32_t arena_id = 0, bool old_freed = false) noexcept;
 
+/// @brief Record realloc addresses without reconstructing an expired pointer.
+/// @note Intended for wrappers that must emit the old address after realloc.
+void hook_realloc_addresses(uintptr_t old_address, uintptr_t new_address,
+                            std::size_t old_size, std::size_t requested_size,
+                            std::size_t alignment, uint64_t site_hash,
+                            uint64_t thread_id, uint32_t arena_id = 0,
+                            bool old_freed = false) noexcept;
+
 } // namespace capture
 
 // ─── Capture-site helpers ────────────────────────────────────────────────────

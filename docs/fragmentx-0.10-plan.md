@@ -45,6 +45,11 @@ retained in `benchmarks/results/fragmentx-0.10/baseline-reproduced-*`.
   Realloc and failure records therefore inflated the deallocation count. This
   is a confirmed analysis bug; 0.10 counts ended lifetimes directly and adds a
   realloc regression trace.
+- GCC warned that the source instrumentation wrapper reconstructed the old
+  pointer after `realloc` solely to serialize its address. The wrapper now
+  passes integer addresses to an additive address-based hook; the existing
+  pointer-based hook remains source-compatible. ASan/TSan and realloc capture
+  tests cover the changed path.
 - `run_real_workloads.py` provides deterministic in-repository workload
   controls, isolated processes, backend rotation and raw JSON. It records
   latency and peak RSS but has no warm-up; API latency includes clock overhead

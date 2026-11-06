@@ -114,13 +114,15 @@ inline void* instrumented_realloc(void* ptr, std::size_t size) noexcept {
   const uintptr_t old_address = reinterpret_cast<uintptr_t>(ptr);
   if (ptr && size == 0) {
     std::free(ptr);
-    hook_realloc(reinterpret_cast<void*>(old_address), nullptr, old_size, 0,
-                 alignof(std::max_align_t), site, thread, 0, true);
+    hook_realloc_addresses(old_address, 0, old_size, 0,
+                           alignof(std::max_align_t), site, thread, 0, true);
     return nullptr;
   }
   void* replacement = std::realloc(ptr, size);
-  hook_realloc(reinterpret_cast<void*>(old_address), replacement, old_size, size, alignof(std::max_align_t),
-               site, thread, 0, replacement != nullptr && had_old);
+  const uintptr_t new_address = reinterpret_cast<uintptr_t>(replacement);
+  hook_realloc_addresses(old_address, new_address, old_size, size,
+                         alignof(std::max_align_t), site, thread, 0,
+                         replacement != nullptr && had_old);
   return replacement;
 }
 

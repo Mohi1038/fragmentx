@@ -103,14 +103,25 @@ void hook_realloc(void* old_ptr, void* new_ptr, std::size_t old_size,
                   std::size_t requested_size, std::size_t alignment,
                   uint64_t site_hash, uint64_t thread_id, uint32_t arena_id,
                   bool old_freed) noexcept {
+  hook_realloc_addresses(reinterpret_cast<uintptr_t>(old_ptr),
+                         reinterpret_cast<uintptr_t>(new_ptr), old_size,
+                         requested_size, alignment, site_hash, thread_id,
+                         arena_id, old_freed);
+}
+
+void hook_realloc_addresses(uintptr_t old_address, uintptr_t new_address,
+                            std::size_t old_size, std::size_t requested_size,
+                            std::size_t alignment, uint64_t site_hash,
+                            uint64_t thread_id, uint32_t arena_id,
+                            bool old_freed) noexcept {
   if (t_in_hook) return;
   EventRecorder* recorder = acquire_recorder();
   if (!recorder) return;
   t_in_hook = true;
   ReallocPayload p{};
   p.event_id = g_event_id.fetch_add(1, std::memory_order_relaxed);
-  p.old_address = reinterpret_cast<uint64_t>(old_ptr);
-  p.new_address = reinterpret_cast<uint64_t>(new_ptr);
+  p.old_address = static_cast<uint64_t>(old_address);
+  p.new_address = static_cast<uint64_t>(new_address);
   p.old_size = old_size;
   p.requested_size = requested_size;
   p.allocated_size = requested_size;
@@ -119,7 +130,7 @@ void hook_realloc(void* old_ptr, void* new_ptr, std::size_t old_size,
   p.thread_id = thread_id;
   p.alignment = alignment;
   p.arena_id = arena_id;
-  if (new_ptr) p.flags |= TRACE_REALLOC_SUCCEEDED;
+  if (new_address != 0) p.flags |= TRACE_REALLOC_SUCCEEDED;
   if (old_freed) p.flags |= TRACE_REALLOC_OLD_FREED;
   recorder->record_realloc(p);
   t_in_hook = false;
