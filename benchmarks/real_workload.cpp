@@ -146,7 +146,10 @@ fragmentx::AllocationPolicy make_policy(const std::string& scenario,
         if (scenario == "mixed") { state ^= state << 13; state ^= state >> 7; state ^= state << 17; }
         const uint64_t phase = i / std::max<uint64_t>(1, ops / 12);
         const std::size_t size = size_for(scenario, scenario == "mixed" ? state : i+t*ops, phase);
-        if ((size <= 256 ? uint64_t{0xF001} : uint64_t{0xF002}) != site) continue;
+        const uint64_t allocation_site = scenario == "lifetimes"
+            ? ((scenario == "lifetimes" && ((i + t * ops) % 4 == 0)) ? uint64_t{0xF002} : uint64_t{0xF001})
+            : (size <= 256 ? uint64_t{0xF001} : uint64_t{0xF002});
+        if (allocation_site != site) continue;
         ++profile.size_dist.exact_counts[size];
         profile.total_bytes += size;
       }
@@ -157,7 +160,8 @@ fragmentx::AllocationPolicy make_policy(const std::string& scenario,
       profile.size_dist.min_bytes = profile.size_dist.min_bytes == 0 ? size : std::min<uint64_t>(profile.size_dist.min_bytes, size);
       profile.size_dist.max_bytes = std::max<uint64_t>(profile.size_dist.max_bytes, size);
     }
-    const uint64_t live_limit = scenario == "lifetimes" ? 512 :
+    const uint64_t live_limit = scenario == "lifetimes"
+        ? (site == 0xF002 ? (ops + 3) / 4 : 4) :
         (scenario == "bursty" ? 2048 : (scenario == "cross_thread" ? 256 :
          (scenario == "thread_lifecycle" || scenario == "churn" ? 1 : 128)));
     const uint64_t mean_size = profile.total_allocations
@@ -217,7 +221,10 @@ int run(int argc, char** argv) {
   auto alloc_item = [&](uint64_t index, uint64_t phase, WorkerSamples& out) {
     const std::size_t size = size_for(scenario, index, phase);
     const auto start = Clock::now();
-    void* ptr = backend.allocate(size, size <= 256 ? 0xF001 : 0xF002);
+    const uint64_t site = scenario == "lifetimes"
+        ? ((index % 4 == 0) ? uint64_t{0xF002} : uint64_t{0xF001})
+        : (size <= 256 ? uint64_t{0xF001} : uint64_t{0xF002});
+    void* ptr = backend.allocate(size, site);
     out.alloc_ns.push_back(elapsed_ns(start));
     if (!ptr) { totals.failures.fetch_add(1, std::memory_order_relaxed); return Sample{}; }
     const std::size_t usable = use_fragmentx ? class_capacity(size, policy_classes) : usable_size(ptr);
@@ -282,7 +289,7 @@ int run(int argc, char** argv) {
       auto& out = samples[t];
       out.alloc_ns.reserve(static_cast<std::size_t>(ops * 2));
       out.free_ns.reserve(static_cast<std::size_t>(ops * 2));
-      std::vector<Sample> live;
+      std::vector<Sample> live, short_lived, long_lived;
       const std::size_t live_limit = scenario == "lifetimes" ? 512 :
           (scenario == "bursty" ? 2048 : 128);
       live.reserve(live_limit);
@@ -296,7 +303,19 @@ int run(int argc, char** argv) {
           std::erase_if(live, [](const Sample& item) { return item.ptr == nullptr; });
         }
         const uint64_t index = scenario == "mixed" ? state : i + t * ops;
-        live.push_back(alloc_item(index, phase, out));
+        Sample allocated = alloc_item(index, phase, out);
+        if (scenario == "lifetimes") {
+          if (index % 4 == 0) long_lived.push_back(allocated);
+          else {
+            short_lived.push_back(allocated);
+            if (short_lived.size() > 4) {
+              free_item(short_lived.front(), out);
+              short_lived.erase(short_lived.begin());
+            }
+          }
+          continue;
+        }
+        live.push_back(allocated);
         if (live.size() > live_limit) {
           const std::size_t victim = scenario == "lifetimes" ? live.size() - live_limit - 1 : 0;
           free_item(live[victim], out);
@@ -304,6 +323,8 @@ int run(int argc, char** argv) {
         }
       }
       for (auto& item : live) free_item(item, out);
+      for (auto& item : short_lived) free_item(item, out);
+      for (auto& item : long_lived) free_item(item, out);
     });
     for (auto& worker : workers) worker.join();
   }
