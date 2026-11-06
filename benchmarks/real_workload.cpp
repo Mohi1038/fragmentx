@@ -373,7 +373,7 @@ int run(int argc, char** argv) {
     << ",\"fragmentx_region_committed_bytes\":" << stats.region_bytes_committed
     << ",\"fragmentx_metadata_bytes_reported\":" << stats.metadata_bytes
     << ",\"fragmentx_free_list_bytes_reported\":null"
-    << ",\"fragmentx_active_thread_caches_reported\":null"
+    << ",\"fragmentx_registered_thread_cache_objects_measured\":" << (use_fragmentx ? std::to_string(stats.active_thread_caches) : "null")
     << ",\"fragmentx_regions_released\":" << stats.regions_released
     << ",\"system_usable_bytes_sampled\":" << usable_sum
     << ",\"requested_bytes_sampled\":" << requested_sum

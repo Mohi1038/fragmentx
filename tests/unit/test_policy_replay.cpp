@@ -455,7 +455,10 @@ TEST(PolicyReplayTest, RepeatedReplacementReclaimsUnusedPolicyArenas) {
     policy.arenas.push_back(arena);
     policy.arena_assignments.push_back({0x333, arena.id, 0.0});
     ASSERT_TRUE(allocator.apply_policy(policy));
-    EXPECT_EQ(allocator.statistics().active_arenas, 3U);
+    const auto stats = allocator.statistics();
+    EXPECT_EQ(stats.active_arenas, 3U);
+    EXPECT_EQ(stats.regions_acquired, i + 3U);
+    EXPECT_EQ(stats.regions_released, i);
   }
 }
 

@@ -82,6 +82,21 @@ TEST(AllocatorTest, SharedAllocatorSupportsConcurrentChurn) {
   EXPECT_EQ(stats.total_deallocations, thread_count * operations_per_thread);
 }
 
+TEST(AllocatorTest, CacheRegistryCountsWorkerCachesAfterThreadExit) {
+  Allocator alloc;
+  constexpr std::size_t thread_count = 4;
+  std::vector<std::thread> threads;
+  for (std::size_t i = 0; i < thread_count; ++i) {
+    threads.emplace_back([&alloc] {
+      void* pointer = alloc.allocate(64);
+      EXPECT_NE(pointer, nullptr);
+      alloc.deallocate(pointer);
+    });
+  }
+  for (auto& thread : threads) thread.join();
+  EXPECT_EQ(alloc.statistics().active_thread_caches, thread_count);
+}
+
 TEST(AllocatorTest, Reallocate) {
   Config cfg;
   Allocator alloc(cfg);

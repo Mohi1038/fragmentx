@@ -722,6 +722,10 @@ AllocatorStatistics Allocator::statistics() const noexcept {
   s.regions_acquired      = rs.regions_acquired;
   s.regions_released      = rs.regions_released;
   s.active_arenas         = impl_->arenas.count();
+  {
+    std::lock_guard<std::mutex> cache_lock(impl_->cache_registry_mutex);
+    s.active_thread_caches = static_cast<uint32_t>(impl_->thread_caches.size());
+  }
   s.metadata_bytes        = impl_->metadata.memory_usage_bytes();
 
   if (s.reserved_bytes > s.live_bytes) {

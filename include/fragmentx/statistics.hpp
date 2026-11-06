@@ -76,7 +76,9 @@ struct AllocatorStatistics {
   /// Number of active arenas.
   uint32_t active_arenas        = 0;
 
-  /// Number of active thread-local caches.
+  /// Number of registered thread-local cache objects. This includes objects
+  /// whose worker thread has exited; they remain registered until allocator
+  /// destruction so policy replacement can safely drain them.
   uint32_t active_thread_caches = 0;
 };
 
