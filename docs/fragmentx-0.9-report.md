@@ -146,24 +146,26 @@ host.
 `memory_usage_bytes()` counts `sizeof(MetadataStore)` and slot-vector capacity;
 it excludes system allocator bookkeeping and is not RSS. The 1,024 cache-line
 aligned shard objects occupy a fixed baseline even when only some shards are
-active. For each row, the benchmark inserted twice the listed live-record
-count into the default-constructed store and retained all listed records. It
-also measured an explicitly sized table after removing half its records; those
-probe and tombstone counters are in the paired raw JSON and CSV files.
+active. For each row, the benchmark inserted the listed live-record count into
+the default-constructed store and retained all inserted records.
+Separately, it inserted the same count into an explicitly sized store and
+removed half of those records to measure probe and tombstone behavior.
 
 | Live records | 0.8 default-store bytes | 0.9 default-store bytes | Reduction | 0.9 bytes / live record | 0.9 active shards |
 |---:|---:|---:|---:|---:|---:|
-| 128 | 3,801,152 | 1,048,640 | 72.4% | 8,192.5 | 256 |
-| 1,024 | 3,801,152 | 1,048,640 | 72.4% | 1,024.1 | 256 |
-| 8,192 | 3,801,152 | 2,131,008 | 43.9% | 260.1 | 256 |
-| 32,768 | 7,854,656 | 7,471,168 | 4.9% | 228.0 | 256 |
+| 256 | 3,801,152 | 1,048,640 | 72.4% | 4,096.3 | 256 |
+| 2,048 | 3,801,152 | 1,048,640 | 72.4% | 512.0 | 256 |
+| 16,384 | 3,801,152 | 2,131,008 | 43.9% | 130.1 | 256 |
+| 65,536 | 7,854,656 | 7,471,168 | 4.9% | 114.0 | 256 |
 
 The 0.8 store begins with 65,536 slots across 1,024 shards; 0.9 begins with
 16,384 slots across 256 shards. At larger counts, both grow their per-shard
-tables. For the separate explicitly sized table sweep, probe p95 was 3 for the
-first three test sizes and 4 at 32,768 live records; maximum probes grew from
-6 to 26 across the same sweep. The max is sensitive to a few clustered hashes;
-no pathological correctness case was observed.
+tables. The separate explicitly sized table had 128, 1,024, 8,192, and 32,768
+live records after half the inserted entries were removed. Its reported
+metadata was 163,392; 385,600; 2,231,360; and 7,858,240 bytes respectively.
+Probe p95 was 3 for the first three sizes and 4 at 32,768 live records;
+maximum probes grew from 6 to 26 across the sweep. The max is sensitive to a
+few clustered hashes; no pathological correctness case was observed.
 
 The workload executable reports 3,801,152 metadata bytes after its small
 churn workload under 0.8 and 1,048,640 under 0.9, independent of 1, 8, or 16
