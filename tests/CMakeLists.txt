@@ -56,3 +56,61 @@ add_test(NAME FragmentXRunRejectsUnappliedPolicy
     -DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/test_run_policy_rejection.cmake)
 
+if(TARGET fragmentx_malloc AND
+   (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Darwin"))
+  add_executable(fragmentx_malloc_smoke integration/malloc_smoke.c)
+  target_link_libraries(fragmentx_malloc_smoke PRIVATE Threads::Threads)
+  add_dependencies(fragmentx_malloc_smoke fragmentx_malloc)
+  add_executable(fragmentx_malloc_cpp_smoke integration/malloc_cpp_smoke.cpp)
+  target_compile_features(fragmentx_malloc_cpp_smoke PRIVATE cxx_std_20)
+  target_link_libraries(fragmentx_malloc_cpp_smoke PRIVATE Threads::Threads)
+  add_dependencies(fragmentx_malloc_cpp_smoke fragmentx_malloc)
+  add_executable(fragmentx_site_hash_probe integration/site_hash_probe.cpp)
+  target_link_libraries(fragmentx_site_hash_probe PRIVATE fragmentx_runtime)
+  find_package(SQLite3 QUIET)
+  if(SQLite3_FOUND)
+    add_executable(fragmentx_sqlite_workload integration/sqlite_workload.c)
+    if(TARGET SQLite3::SQLite3)
+      target_link_libraries(fragmentx_sqlite_workload PRIVATE SQLite3::SQLite3)
+    else()
+      target_link_libraries(fragmentx_sqlite_workload PRIVATE SQLite::SQLite3)
+    endif()
+    set(FRAGMENTX_SQLITE_SMOKE_ARG $<TARGET_FILE:fragmentx_sqlite_workload>)
+  else()
+    set(FRAGMENTX_SQLITE_SMOKE_ARG "")
+  endif()
+
+  # Sanitizer runtimes also interpose allocator symbols, so loading the
+  # FragmentX replacement into a sanitizer process gives an invalid test of
+  # allocator semantics. The replacement path is tested in unsanitized Debug
+  # and Release configurations; sanitizer builds cover the core runtime.
+  if(NOT FRAGMENTX_ENABLE_ASAN AND NOT FRAGMENTX_ENABLE_TSAN AND
+     NOT FRAGMENTX_ENABLE_UBSAN)
+    add_test(NAME FragmentXNativeAllocatorIntegration
+      COMMAND ${CMAKE_COMMAND}
+        -DFRAGMENTX_CLI=$<TARGET_FILE:fragmentx>
+        -DFRAGMENTX_SMOKE=$<TARGET_FILE:fragmentx_malloc_smoke>
+        -DFRAGMENTX_CPP_SMOKE=$<TARGET_FILE:fragmentx_malloc_cpp_smoke>
+        -DFRAGMENTX_SQLITE_SMOKE=${FRAGMENTX_SQLITE_SMOKE_ARG}
+        -DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/test_run_allocator_integration.cmake)
+  endif()
+
+  add_test(NAME FragmentXStableSiteHashAcrossProcesses
+    COMMAND ${CMAKE_COMMAND}
+      -DSITE_HASH_PROBE=$<TARGET_FILE:fragmentx_site_hash_probe>
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/test_site_hash_stability.cmake)
+
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_program(FRAGMENTX_GIT_EXECUTABLE git)
+    if(FRAGMENTX_GIT_EXECUTABLE)
+      add_test(NAME FragmentXGitNativeAllocatorIntegration
+        COMMAND ${CMAKE_COMMAND}
+          -DFRAGMENTX_CLI=$<TARGET_FILE:fragmentx>
+          -DGIT_EXECUTABLE=${FRAGMENTX_GIT_EXECUTABLE}
+          -DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/test_run_git_integration.cmake)
+    endif()
+  endif()
+endif()
+
