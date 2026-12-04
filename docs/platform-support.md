@@ -8,7 +8,7 @@ system's dynamic loader, so that part has a separate backend for each OS.
 | --- | --- | --- |
 | Linux | `LD_PRELOAD` shared library | Static binaries and secure-execution programs can reject loader injection. |
 | macOS | `DYLD_INSERT_LIBRARIES` interposition library | SIP and hardened runtime can block injection for protected programs. |
-| Windows | No process injection backend yet | Applications can use the instrumented `CaptureSession` API. |
+| Windows | No process capture or allocator replacement backend | Applications can use the instrumented `CaptureSession` API and allocator library. |
 
 Build on Linux or macOS with process capture enabled (it is enabled by default):
 
@@ -24,16 +24,28 @@ so analysis and optimization do not depend on the capture mechanism. The
 instrumented API remains available on platforms without a process injection
 backend.
 
-Process interposition currently captures libc allocation calls; it does not
-replace the target process allocator. Accordingly, `fragmentx run --policy`
-fails with an explicit unsupported message and does not launch the target.
-Applications must link to and call FragmentX's allocator API to use FragmentX
-allocations. Trace replay evaluates an ordered allocation trace and does not
-represent application execution under FragmentX.
+Process capture and allocator replacement are separate modes. `fragmentx
+capture` records eligible process allocation calls. `fragmentx run --summary --
+<program>` launches an eligible target using the native FragmentX malloc shim,
+and `fragmentx run --policy <policy.json> --summary -- <program>` requests
+policy routing. The CLI waits for a runtime initialization handshake and, for
+policy runs, verifies that allocations reached a policy arena. It returns an
+error if the dynamic loader ignored the shim or if no policy allocation was
+routed. This prevents an unsupported target from appearing to have run under
+FragmentX.
 
-The process backends currently record calls routed through the common C heap
-functions (`malloc`, `calloc`, `realloc`, and `free`), including aligned
-allocation entry points. Allocator-specific information such as the true
-usable size is not available in this mode; traces therefore leave
+On macOS, protected or hardened system executables can ignore
+`DYLD_INSERT_LIBRARIES`; they cannot be forced to load the replacement with
+this mechanism. Linux secure-execution binaries can likewise ignore
+`LD_PRELOAD`. Static executables and programs using their own allocator may
+bypass interposition. The runtime replacement API coverage and current
+validation matrix are documented in `fragmentx-0.11-report.md`.
+
+Trace replay evaluates an ordered allocation trace. It does not execute an
+application and is not evidence that an application used FragmentX.
+
+The process capture backends record calls through common C heap functions,
+including aligned allocation entry points. Allocator-specific information
+such as true usable size may be unavailable, so traces can leave
 `allocated_size` unset. Static binaries, custom allocators that bypass these
 entry points, or protected processes can produce incomplete traces.
