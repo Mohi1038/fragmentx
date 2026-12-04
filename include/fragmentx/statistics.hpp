@@ -36,6 +36,9 @@ struct AllocatorStatistics {
   /// Total number of allocations that fell back to the system allocator.
   uint64_t fallback_allocations = 0;
 
+  /// Allocations successfully routed through a non-default policy arena.
+  uint64_t policy_routed_allocations = 0;
+
   /// Number of times a new region was acquired from the OS.
   uint64_t regions_acquired     = 0;
 

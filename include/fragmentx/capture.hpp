@@ -9,6 +9,10 @@
 #include <cstddef>
 #include <string>
 #include <functional>
+#include <cstring>
+#if defined(__linux__) || defined(__APPLE__)
+#  include <dlfcn.h>
+#endif
 
 namespace fragmentx {
 
@@ -51,7 +55,8 @@ struct AllocationEvent {
   /// was freed. 0 until the analyzer matches ALLOC+FREE pairs.
   uint64_t free_timestamp_ns = 0;
 
-  /// FNV-1a hash of the call site (return address at the allocation call).
+  /// FNV-1a hash of the call site (module basename plus module-relative return
+  /// address on Linux/macOS, making policy site keys stable across ASLR runs).
   uint64_t site_hash = 0;
 
   /// Thread identifier. Process interposition stores the process ID in the
@@ -166,14 +171,39 @@ void hook_realloc_addresses(uintptr_t old_address, uintptr_t new_address,
 
 // ─── Capture-site helpers ────────────────────────────────────────────────────
 
-/// @brief Compute an FNV-1a site hash from a return address.
-/// @param return_address  Value of __builtin_return_address(0) at the call site.
+/// @brief Compute an ASLR-stable FNV-1a site hash from a return address.
+/// The module basename and module-relative offset are hashed when the platform
+/// can identify the containing image. This allows a policy captured from one
+/// process run to match the same call site in a later ASLR-randomized run.
 [[nodiscard]] inline uint64_t site_hash_from_address(const void* return_address) noexcept {
-  // FNV-1a 64-bit hash of the pointer value.
   uint64_t hash = 14695981039346656037ULL;
-  auto val = reinterpret_cast<uintptr_t>(return_address);
+#if defined(__linux__) || defined(__APPLE__)
+  Dl_info image{};
+  if (return_address && ::dladdr(return_address, &image) != 0 &&
+      image.dli_fname && image.dli_fbase) {
+    const char* module = std::strrchr(image.dli_fname, '/');
+    module = module ? module + 1 : image.dli_fname;
+    for (const unsigned char* p =
+             reinterpret_cast<const unsigned char*>(module); *p; ++p) {
+      hash ^= *p;
+      hash *= 1099511628211ULL;
+    }
+    hash ^= 0;
+    hash *= 1099511628211ULL;
+    uintptr_t val = reinterpret_cast<uintptr_t>(return_address) -
+                    reinterpret_cast<uintptr_t>(image.dli_fbase);
+    for (std::size_t i = 0; i < sizeof(val); ++i) {
+      hash ^= static_cast<uint8_t>(val & 0xffU);
+      hash *= 1099511628211ULL;
+      val >>= 8U;
+    }
+    return hash;
+  }
+#endif
+  // Stable module information is not available on every supported platform.
+  uintptr_t val = reinterpret_cast<uintptr_t>(return_address);
   for (std::size_t i = 0; i < sizeof(val); ++i) {
-    hash ^= static_cast<uint8_t>(val & 0xFF);
+    hash ^= static_cast<uint8_t>(val & 0xffU);
     hash *= 1099511628211ULL;
     val >>= 8;
   }

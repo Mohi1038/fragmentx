@@ -68,6 +68,8 @@ static_assert(sizeof(TraceHeader) == 48, "TraceHeader must be 48 bytes");
 /// `reserved[0]` flag: addresses in allocation/free records are process-scoped
 /// by the process ID stored in the upper 32 bits of thread_id.
 inline constexpr uint8_t TRACE_HEADER_FLAG_PROCESS_SCOPED_ADDRESSES = 0x01;
+/// `reserved[0]` flag: allocation-site hashes use module-relative addresses.
+inline constexpr uint8_t TRACE_HEADER_FLAG_STABLE_SITE_HASHES = 0x02;
 
 /// @brief Variable-length record header preceding each record payload.
 #pragma pack(push, 1)

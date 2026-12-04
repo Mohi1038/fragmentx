@@ -118,6 +118,7 @@ struct Allocator::Impl {
     std::atomic<uint64_t> reallocations{0};
     std::atomic<uint64_t> requested_bytes{0};
     std::atomic<uint64_t> fallback_allocations{0};
+    std::atomic<uint64_t> policy_routed_allocations{0};
     std::atomic<uint64_t> cache_hits{0};
     std::atomic<uint64_t> cache_misses{0};
     std::atomic<uint64_t> live_requested_bytes{0};
@@ -232,6 +233,10 @@ struct Allocator::Impl {
   }
   void count_fallback() noexcept {
     counters_for_current_thread().fallback_allocations.fetch_add(1, std::memory_order_relaxed);
+  }
+  void count_policy_route() noexcept {
+    counters_for_current_thread().policy_routed_allocations.fetch_add(1,
+        std::memory_order_relaxed);
   }
   void count_cache_hit() noexcept {
     counters_for_current_thread().cache_hits.fetch_add(1, std::memory_order_relaxed);
@@ -506,6 +511,8 @@ struct Allocator::Impl {
         FX_UNPOISON(cached, decision.rounded_size);
         count_cache_hit();
         count_allocation(size, decision.rounded_size);
+        if (policy_active && decision.arena_id != default_arena_id)
+          count_policy_route();
         // Store metadata.
         runtime::AllocationRecord rec{};
         rec.ptr              = cached;
@@ -549,6 +556,8 @@ struct Allocator::Impl {
           FX_UNPOISON(cached, cached_size);
           count_cache_hit();
           count_allocation(size, decision.rounded_size);
+          if (decision.arena_id != default_arena_id)
+            count_policy_route();
           runtime::AllocationRecord rec{};
           rec.ptr = cached;
           rec.requested_size = size;
@@ -601,6 +610,9 @@ struct Allocator::Impl {
       const std::size_t actual_size = system_fallback ? size : decision.rounded_size;
       FX_UNPOISON(ptr, actual_size);
       count_allocation(size, actual_size);
+      if (policy_active && !system_fallback &&
+          decision.arena_id != default_arena_id)
+        count_policy_route();
       runtime::AllocationRecord rec{};
       rec.ptr              = ptr;
       rec.requested_size   = size;
@@ -855,6 +867,7 @@ AllocatorStatistics Allocator::statistics() const noexcept {
     s.cache_hits += counters.cache_hits.load(std::memory_order_relaxed);
     s.cache_misses += counters.cache_misses.load(std::memory_order_relaxed);
     s.fallback_allocations += counters.fallback_allocations.load(std::memory_order_relaxed);
+    s.policy_routed_allocations += counters.policy_routed_allocations.load(std::memory_order_relaxed);
     s.requested_bytes += counters.requested_bytes.load(std::memory_order_relaxed);
     s.live_bytes += counters.live_requested_bytes.load(std::memory_order_relaxed);
     s.reserved_bytes += counters.live_reserved_bytes.load(std::memory_order_relaxed);

@@ -29,6 +29,8 @@
 #  include <unistd.h>
 #  include <sys/mman.h>
 #  include <sys/wait.h>
+#  include <poll.h>
+#  include <signal.h>
 #endif
 #if defined(FRAGMENTX_PLATFORM_MACOS)
 #  include <mach-o/dyld.h>
@@ -618,30 +620,95 @@ int cmd_run(int argc, char** argv) {
     ::unsetenv("FRAGMENTX_SUMMARY");
   }
 
+  int status_pipe[2] = {-1, -1};
+  if (::pipe(status_pipe) != 0) {
+    std::perror("Unable to create allocator status pipe");
+    return 1;
+  }
+  const std::string status_fd = std::to_string(status_pipe[1]);
+  if (::setenv("FRAGMENTX_RUNTIME_STATUS_FD", status_fd.c_str(), 1) != 0) {
+    std::perror("Unable to configure allocator status pipe");
+    ::close(status_pipe[0]);
+    ::close(status_pipe[1]);
+    return 1;
+  }
+
   const pid_t pid = ::fork();
   if (pid == 0) {
+    ::close(status_pipe[0]);
     ::execvp(argv[cmd_start], &argv[cmd_start]);
     std::perror("execvp failed");
     _exit(errno == ENOENT ? 127 : 126);
   }
 
   const int fork_error = errno;
+  ::close(status_pipe[1]);
   ::unsetenv(preload_variable);
   ::unsetenv("FRAGMENTX_POLICY");
   ::unsetenv("FRAGMENTX_SUMMARY");
+  ::unsetenv("FRAGMENTX_RUNTIME_STATUS_FD");
 
   if (pid < 0) {
+    ::close(status_pipe[0]);
     errno = fork_error;
     std::perror("fork failed");
     return 1;
+  }
+
+  pollfd status_event{status_pipe[0], POLLIN | POLLHUP, 0};
+  int poll_result;
+  do {
+    poll_result = ::poll(&status_event, 1, 10000);
+  } while (poll_result < 0 && errno == EINTR);
+  char runtime_status = '\0';
+  if (poll_result > 0 && (status_event.revents & POLLIN))
+    (void)::read(status_pipe[0], &runtime_status, sizeof(runtime_status));
+
+  if (poll_result <= 0 || runtime_status != 'R') {
+    ::close(status_pipe[0]);
+    // LD_PRELOAD/DYLD_INSERT_LIBRARIES can be ignored for protected binaries.
+    // Stop the target before it can run under an unintended system allocator.
+    (void)::kill(pid, SIGKILL);
+    int ignored_status = 0;
+    while (::waitpid(pid, &ignored_status, 0) < 0 && errno == EINTR) {}
+    std::cerr << "FragmentX allocator initialization was not confirmed for target '"
+              << argv[cmd_start] << "'. The target may block dynamic-loader injection "
+                 "or FragmentX initialization may have failed; it was stopped to avoid "
+                 "silently running with another allocator.\n";
+    return 3;
+  }
+  if (canonical_policy_path.empty()) {
+    ::close(status_pipe[0]);
+    status_pipe[0] = -1;
   }
 
   int status = 0;
   while (::waitpid(pid, &status, 0) < 0) {
     if (errno == EINTR) continue;
     std::perror("waitpid failed");
+    if (status_pipe[0] >= 0) ::close(status_pipe[0]);
     return 1;
   }
+
+  if (!canonical_policy_path.empty() && WIFEXITED(status) &&
+      WEXITSTATUS(status) == 0) {
+    pollfd policy_event{status_pipe[0], POLLIN | POLLHUP, 0};
+    int policy_poll;
+    do {
+      policy_poll = ::poll(&policy_event, 1, 2000);
+    } while (policy_poll < 0 && errno == EINTR);
+    char policy_status = '\0';
+    if (policy_poll > 0 && (policy_event.revents & POLLIN))
+      (void)::read(status_pipe[0], &policy_status, sizeof(policy_status));
+    ::close(status_pipe[0]);
+    if (policy_status != 'P') {
+      std::cerr << "FragmentX loaded the requested policy, but the target did not "
+                   "route any successful allocations through a policy arena. "
+                   "The policy may not match this executable or workload.\n";
+      return 3;
+    }
+  }
+  if (status_pipe[0] >= 0) ::close(status_pipe[0]);
 
   if (WIFEXITED(status)) return WEXITSTATUS(status);
   if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);

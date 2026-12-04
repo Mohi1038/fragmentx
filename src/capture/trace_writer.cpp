@@ -38,6 +38,9 @@ public:
     hdr.format_version    = TRACE_FORMAT_VERSION;
     hdr.pointer_size      = static_cast<uint8_t>(sizeof(void*));
     hdr.platform          = PLATFORM_ID;
+#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
+    hdr.reserved[0]       = TRACE_HEADER_FLAG_STABLE_SITE_HASHES;
+#endif
 
     // Timestamps.
     auto now = std::chrono::steady_clock::now();

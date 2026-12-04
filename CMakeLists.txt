@@ -5,7 +5,7 @@ project(
   VERSION 0.11.0
   DESCRIPTION "Adaptive Memory Allocation and Heap Optimization for C/C++"
   HOMEPAGE_URL "https://github.com/fragmentx/fragmentx"
-  LANGUAGES CXX
+  LANGUAGES C CXX
 )
 
 # ─── C++ Standard ────────────────────────────────────────────────────────────
@@ -154,13 +154,18 @@ if(FRAGMENTX_INSTALL)
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fragmentx
   )
 
-  install(TARGETS
+  set(FRAGMENTX_INSTALL_TARGETS
       fragmentx_runtime
       fragmentx_capture
       fragmentx_analysis
       fragmentx_optimizer
-      fragmentx_malloc
       fragmentx_compile_options
+  )
+  if(TARGET fragmentx_malloc)
+    list(APPEND FRAGMENTX_INSTALL_TARGETS fragmentx_malloc)
+  endif()
+
+  install(TARGETS ${FRAGMENTX_INSTALL_TARGETS}
     EXPORT FragmentXTargets
     LIBRARY  DESTINATION ${CMAKE_INSTALL_LIBDIR}
     ARCHIVE  DESTINATION ${CMAKE_INSTALL_LIBDIR}

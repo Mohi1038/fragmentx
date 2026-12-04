@@ -115,14 +115,7 @@ uint64_t current_thread_id() noexcept {
 }
 
 uint64_t hash_site(const void* address) noexcept {
-  uint64_t hash = 14695981039346656037ULL;
-  uintptr_t value = reinterpret_cast<uintptr_t>(address);
-  for (std::size_t i = 0; i < sizeof(value); ++i) {
-    hash ^= static_cast<uint8_t>(value & 0xffU);
-    hash *= 1099511628211ULL;
-    value >>= 8U;
-  }
-  return hash;
+  return fragmentx::site_hash_from_address(address);
 }
 
 bool write_all(const void* data, std::size_t size) noexcept {
@@ -248,7 +241,8 @@ extern "C" __attribute__((constructor)) void fragmentx_capture_init() noexcept {
   header.format_version = fragmentx::TRACE_FORMAT_VERSION;
   header.pointer_size = static_cast<uint8_t>(sizeof(void*));
   header.platform = 0;
-  header.reserved[0] = fragmentx::TRACE_HEADER_FLAG_PROCESS_SCOPED_ADDRESSES;
+  header.reserved[0] = fragmentx::TRACE_HEADER_FLAG_PROCESS_SCOPED_ADDRESSES |
+                       fragmentx::TRACE_HEADER_FLAG_STABLE_SITE_HASHES;
   header.timestamp_base_ns = now_ns();
   timespec wall{};
   if (::clock_gettime(CLOCK_REALTIME, &wall) == 0) {
