@@ -1,0 +1,75 @@
+{
+  "timestamp": "2026-12-05T21:44:39.314793+05:30",
+  "host": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "cpu_model": null,
+  "logical_cpus": 10,
+  "libc": [
+    "",
+    ""
+  ],
+  "container_detected": false,
+  "python": "3.14.2 (main, Dec  5 2025, 16:49:16) [Clang 17.0.0 (clang-1700.4.4.1)]",
+  "source_revision": "89d6d451877d0d86bc3557575987acb5a4c5c7a7",
+  "source_dirty": false,
+  "runner_sha256": "54589e345dee6a04b349b2a5d248e4d8f3c4e61b19ee0fa80d26eaf41aa9f73a",
+  "runner_argv": [
+    "benchmarks/run_external_workload.py",
+    "--app",
+    "sqlite",
+    "--executable",
+    "/opt/homebrew/opt/sqlite/bin/sqlite3",
+    "--input",
+    "benchmarks/workloads/sqlite_mixed_lifetimes.sql",
+    "--output-dir",
+    "benchmarks/results/production-readiness/sqlite-macos-arm64-owned-gate-rejection",
+    "--backends",
+    "system,fragmentx-default",
+    "--repetitions",
+    "5",
+    "--allocator-library",
+    "fragmentx=/Users/mohi1038/fragmentx/build_011_release_macos/src/runtime/libfragmentx_malloc.dylib",
+    "--minimum-fragmentx-owned-allocations",
+    "1000"
+  ],
+  "app": "sqlite",
+  "application_version": "3.51.2 2026-01-09 17:27:48 b270f8339eb13b504d0b2ba154ebca966b7dde08e40c3ed7d559749818cb2075 (64-bit)",
+  "application_path": "/opt/homebrew/Cellar/sqlite/3.51.2_1/bin/sqlite3",
+  "application_sha256": "f384befd1b678da6ef98633ce3b7a12ce1792b8d665c900687e37c2d3b255695",
+  "input_path": "/Users/mohi1038/fragmentx/benchmarks/workloads/sqlite_mixed_lifetimes.sql",
+  "input_sha256": "64e7ea672e9239a48759550f126710f340cad565e1ad4e56c43d7efab9f797af",
+  "input_bytes": 824,
+  "work_units": 28484,
+  "work_unit_definition": "SQLite inserted + updated + deleted rows (derived from fixed SQL input)",
+  "repository": null,
+  "git_threads": null,
+  "backends": [
+    "system",
+    "fragmentx-default"
+  ],
+  "repetitions": 5,
+  "minimum_fragmentx_owned_allocations": 1000,
+  "coverage_validation_scope": "declared minimum of FragmentX-owned allocations (total attempts minus reported system fallbacks); does not establish full allocator API coverage",
+  "allocator_libraries": {
+    "fragmentx": {
+      "path": "/Users/mohi1038/fragmentx/build_011_release_macos/src/runtime/libfragmentx_malloc.0.11.0.dylib",
+      "sha256": "3734c98ed1f0848bd4282579bd19bd9f1050dbfe8625efd17a75220586525a17"
+    }
+  },
+  "fragmentx_build": {
+    "build_dir": "/Users/mohi1038/fragmentx/build_011_release_macos",
+    "build_type": "Release",
+    "compiler": "/usr/bin/c++",
+    "compiler_id": "Clang",
+    "compiler_version": "21.0.0",
+    "compiler_banner": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+    "cxx_standard": null,
+    "cxx_flags": "",
+    "release_flags": "-O3 -DNDEBUG"
+  },
+  "time_scope": "one application process; includes its file I/O and process startup",
+  "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
+  "allocator_scope": "system malloc, named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocators, or FragmentX native allocator replacement; FragmentX runs require runtime and policy-routing counters",
+  "fragmentx_policy": null,
+  "fragmentx_policy_sha256": null
+}
