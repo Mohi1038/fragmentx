@@ -43,6 +43,21 @@ The latest ownership-gated repeat performed five independent fresh-process repet
 
 Ratios and intervals are calculated from paired per-repetition values; tiny interval widths for some RSS rows reflect the coarse but repeatable `getrusage` peak-RSS measurement in this container. They do not imply native-machine precision.
 
+### Repeated container comparison after the site-hash cache
+
+To check whether the allocator microbenchmark reduction transfers to application runs, both workloads were repeated with the cached source against all four comparison allocators in the same session. These are Ubuntu 24.04 arm64 Docker Desktop measurements on Apple Silicon, not native Linux hardware. The new session was much slower across all allocator/workload combinations than the earlier one (for example, system SQLite 58.6 ms vs 26.0 ms; system Git 2735.6 ms vs 1013.3 ms). Treat the paired within-session ratios below as the valid comparisons; cross-session times are not evidence of the cache's causal application impact.
+
+| Workload/backend | Median wall time | Paired ratio vs system (95% CI) | Median peak RSS | RSS ratio |
+|---|---:|---:|---:|---:|
+| SQLite / system | 58.6 ms | 1.00 | 17.1 MiB | 1.00 |
+| SQLite / FragmentX default | 63.3 ms | 1.03 (0.88–1.19) | 23.0 MiB | 1.35 |
+| SQLite / FragmentX policy | 69.9 ms | 1.23 (1.02–1.49) | 25.1 MiB | 1.47 |
+| Git / system | 2735.6 ms | 1.00 | 40.6 MiB | 1.00 |
+| Git / FragmentX default | 2576.0 ms | 0.96 (0.52–1.79) | 112.8 MiB | 2.78 |
+| Git / FragmentX policy | 2777.8 ms | 0.97 (0.52–1.84) | 108.1 MiB | 2.66 |
+
+The SQLite default interval includes parity; policy mode is slower in this run. Git intervals are too wide to identify a runtime winner. FragmentX RSS remains substantially higher on both workloads. SQLite outputs/database hashes and Git pack outputs matched across repetitions. Git default still falls back on 67.9% of allocation attempts; policy falls back on 36.6%. Raw records and reproduction details are in [`sqlite-sitehash-cache-ubuntu24-arm64/`](../benchmarks/results/production-readiness/sqlite-sitehash-cache-ubuntu24-arm64/) and [`git-pack-sitehash-cache-ubuntu24-arm64/`](../benchmarks/results/production-readiness/git-pack-sitehash-cache-ubuntu24-arm64/).
+
 ### Correctness and routing evidence
 
 - SQLite was 3.45.1 on Ubuntu 24.04 arm64, glibc 2.39. All backends produced identical stdout and final database size/hash within every repetition.
