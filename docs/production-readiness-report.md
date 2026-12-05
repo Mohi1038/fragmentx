@@ -17,20 +17,20 @@ The installed package relocation test passed locally on macOS arm64 and Ubuntu 2
 
 ## Application comparison results
 
-The paired runner performed five independent fresh-process repetitions per backend, rotating backend order. It used one SQLite SQL input and one fixed Git object-ID list across all allocators. Each process wrote raw JSON; paired analysis reports Student-t 95% intervals over log ratios. These are two workload results, not a general allocator ranking.
+The latest coverage-gated repeat performed five independent fresh-process repetitions per backend, rotating backend order. It used one SQLite SQL input and one fixed Git object-ID list across all allocators. Each process wrote raw JSON; paired analysis reports Student-t 95% intervals over log ratios. The initial pre-gate runs remain preserved in the sibling result directories. These are two workload results, not a general allocator ranking.
 
 | Workload/backend | Median wall time | Paired wall-time ratio vs system malloc (95% CI) | Median peak RSS | Paired RSS ratio vs system malloc (95% CI) |
 |---|---:|---:|---:|---:|
-| SQLite / system malloc | 29.8 ms | 1.00 | 16.96 MiB | 1.00 |
-| SQLite / jemalloc 5.3.0 | 32.6 ms | 1.05 (0.88–1.24) | 19.89 MiB | 1.17 (1.17–1.17) |
-| SQLite / mimalloc 2.1.2 | 31.7 ms | 1.01 (0.85–1.20) | 16.96 MiB | 1.00 (1.00–1.00) |
-| SQLite / FragmentX default | 124.1 ms | 3.88 (3.07–4.91) | 23.11 MiB | 1.36 (1.36–1.37) |
-| SQLite / FragmentX top-site policy | 112.0 ms | 3.64 (3.14–4.21) | 25.12 MiB | 1.48 (1.48–1.49) |
-| Git `pack-objects --threads=1` / system malloc | 1072.9 ms | 1.00 | 40.61 MiB | 1.00 |
-| Git / jemalloc 5.3.0 | 1074.2 ms | 0.96 (0.86–1.07) | 62.15 MiB | 1.55 (1.50–1.59) |
-| Git / mimalloc 2.1.2 | 1068.5 ms | 0.94 (0.81–1.10) | 51.25 MiB | 1.26 (1.26–1.27) |
-| Git / FragmentX default | 1256.5 ms | 1.11 (0.95–1.30) | 112.79 MiB | 2.78 (2.78–2.78) |
-| Git / FragmentX top-site policy | 1196.8 ms | 1.06 (0.89–1.26) | 108.09 MiB | 2.66 (2.66–2.67) |
+| SQLite / system malloc | 36.5 ms | 1.00 | 17.09 MiB | 1.00 |
+| SQLite / jemalloc 5.3.0 | 50.2 ms | 1.18 (0.86–1.62) | 19.88 MiB | 1.16 (1.16–1.17) |
+| SQLite / mimalloc 2.1.2 | 45.2 ms | 1.12 (0.94–1.32) | 17.09 MiB | 1.00 (1.00–1.00) |
+| SQLite / FragmentX default | 159.5 ms | 3.88 (3.17–4.76) | 23.08 MiB | 1.35 (1.35–1.35) |
+| SQLite / FragmentX top-site policy | 143.7 ms | 3.68 (2.79–4.84) | 25.13 MiB | 1.47 (1.47–1.47) |
+| Git `pack-objects --threads=1` / system malloc | 1761.9 ms | 1.00 | 40.60 MiB | 1.00 |
+| Git / jemalloc 5.3.0 | 1816.4 ms | 1.06 (0.96–1.18) | 64.34 MiB | 1.58 (1.53–1.63) |
+| Git / mimalloc 2.1.2 | 1850.1 ms | 1.14 (0.77–1.68) | 50.42 MiB | 1.24 (1.24–1.24) |
+| Git / FragmentX default | 2022.7 ms | 1.34 (0.95–1.88) | 112.79 MiB | 2.78 (2.77–2.78) |
+| Git / FragmentX top-site policy | 1941.5 ms | 1.27 (0.97–1.67) | 108.09 MiB | 2.66 (2.66–2.67) |
 
 Ratios and intervals are calculated from paired per-repetition values; tiny interval widths for some RSS rows reflect the coarse but repeatable `getrusage` peak-RSS measurement in this container. They do not imply native-machine precision.
 
@@ -38,6 +38,7 @@ Ratios and intervals are calculated from paired per-repetition values; tiny inte
 
 - SQLite was 3.45.1 on Ubuntu 24.04 arm64, glibc 2.39. All backends produced identical stdout and final database size/hash within every repetition.
 - The SQLite top-site policy was generated from the committed stable-hash capture. FragmentX reported 24,780 policy-routed allocations out of 24,820 runtime allocations and zero arena-exhaustion fallbacks. This proves the policy reached the runtime; its higher latency and RSS show that routing success is not optimization success.
+- The coverage-gated repeats declared lower bounds of 20,000 SQLite allocations and 50,000 Git allocations. Every Linux FragmentX process reported 24,820 SQLite allocations or 80,488–80,489 Git allocations and cleared its floor. These thresholds detect grossly incomplete interposition but do not prove all allocation APIs were intercepted.
 - Git was 2.43.0, packing 18,737 fixed object IDs from source revision `18600085238b9dbb53642f5f9cf097975d14c7ed`, with one pack thread. All backends produced identical 8,044,018-byte packs across repetitions, and each pack passed `git index-pack` validation.
 - Git's manually generated top-site policy routed 24,290 of 80,488 reported FragmentX allocations; 29,420 allocations used the system fallback. The policy was partial and is not suitable as evidence of a workload-optimized policy.
 - A separate four-thread Git run produced valid packs whose sizes/hashes varied across allocator runs. It is retained as a methodology finding, not used for the main paired timing comparison. Single-thread pack generation was chosen to eliminate compression-output variation.
@@ -52,7 +53,7 @@ Trace capture and runtime execution also reported different allocation counts: S
 
 Measurements ran in Ubuntu 24.04 arm64 Docker Desktop (`Linux 6.10.14-linuxkit-aarch64`, glibc 2.39) hosted on an Apple M4. The container did not expose a CPU model. SQLite was package `3.45.1-1ubuntu2.12`; Git was `2.43.0-1ubuntu7.5`; jemalloc was `5.3.0-2build1`; mimalloc was `2.1.2+ds-2`. FragmentX used Release, GCC 13.3.0, C++20, `-O3 -DNDEBUG`. Do not present these measurements as native Linux hardware results.
 
-The clean source revisions and runner hashes are recorded separately in each raw `metadata.json`. Raw per-process records, paired analysis, policies, traces and fixed inputs are saved under [`benchmarks/results/production-readiness/`](../benchmarks/results/production-readiness/). Inputs include:
+The clean source revisions and runner hashes are recorded separately in each raw `metadata.json`. The current coverage-gated runs are under [`sqlite-ubuntu24-arm64-coverage-gated/`](../benchmarks/results/production-readiness/sqlite-ubuntu24-arm64-coverage-gated/) and [`git-pack-ubuntu24-arm64-coverage-gated/`](../benchmarks/results/production-readiness/git-pack-ubuntu24-arm64-coverage-gated/); initial pre-gate results remain preserved. Raw per-process records, paired analysis, policies, traces and fixed inputs are saved under [`benchmarks/results/production-readiness/`](../benchmarks/results/production-readiness/). Inputs include:
 
 - [`sqlite-ubuntu24-arm64.fxtrace`](../benchmarks/results/production-readiness/inputs/sqlite-ubuntu24-arm64.fxtrace) and its reproducible top-site policy.
 - [`git-pack-ubuntu24-arm64.fxtrace.gz`](../benchmarks/results/production-readiness/inputs/git-pack-ubuntu24-arm64.fxtrace.gz), the exact Git object list, and its site-routing policy.
@@ -82,14 +83,14 @@ The current measurements are a **no-go for recommending FragmentX as a general p
 
 ### Native macOS interposition audit
 
-A five-run comparison with Homebrew SQLite 3.51.2 on native macOS arm64 produced identical database and stdout hashes. The measured medians were 42.27 ms / 8.69 MiB RSS for system malloc and 49.45 ms / 10.14 MiB for the FragmentX preload (latency ratio 1.08, 95% CI 0.72–1.62). These values are **not valid evidence of FragmentX versus system allocator performance**: the larger 400,000-row profile showed `sqlite3MemMalloc` calling `malloc_zone_malloc` / `_malloc_zone_malloc_instrumented_or_legacy` directly, bypassing FragmentX's ordinary `malloc` interposition. FragmentX reported just 151 allocations for that workload, which is not representative of SQLite's allocation activity. The runner's current “at least one allocation observed” acceptance check is therefore insufficient to prove allocator coverage. The raw comparison and profile are retained under [`sqlite-macos-arm64/`](../benchmarks/results/production-readiness/sqlite-macos-arm64/), explicitly as a harness/platform compatibility finding, not as a benchmark result.
+A five-run comparison with Homebrew SQLite 3.51.2 on native macOS arm64 produced identical database and stdout hashes. The measured medians were 42.27 ms / 8.69 MiB RSS for system malloc and 49.45 ms / 10.14 MiB for the FragmentX preload (latency ratio 1.08, 95% CI 0.72–1.62). These values are **not valid evidence of FragmentX versus system allocator performance**: the larger 400,000-row profile showed `sqlite3MemMalloc` calling `malloc_zone_malloc` / `_malloc_zone_malloc_instrumented_or_legacy` directly, bypassing FragmentX's ordinary `malloc` interposition. FragmentX reported just 151 allocations for that workload, which is not representative of SQLite's allocation activity. The old “at least one allocation observed” acceptance check was insufficient. The current runner requires an explicit floor and correctly rejects this sample at a floor of 1,000, but passing a floor still does not prove complete API coverage. The raw comparison and profile are retained under [`sqlite-macos-arm64/`](../benchmarks/results/production-readiness/sqlite-macos-arm64/), explicitly as a harness/platform compatibility finding, not as a benchmark result.
 
 The system profile and FragmentX profile include full `sample` call trees. The container did not have `perf`, and `perf_event_paranoid=2`; this host only has Command Line Tools, not full Xcode/Instruments. The macOS `sample` output is useful for identifying the allocator-zone bypass, but it is not hardware-counter evidence or a complete latency attribution. Avoid extending the preload benchmark to applications that use allocator-specific APIs until the backend supports those entry points or the application's allocator is configurable.
 
 1. Profile the complete replacement path on native Linux x86_64 and arm64. Separate metadata allocation, arena growth/fallback, site hashing, `malloc_usable_size` queries, cache behavior and allocator startup. Use `perf`/hardware counters where permissions allow and retain call stacks.
 2. Investigate why per-process FragmentX metadata reports roughly 1 MiB at these small workloads and why Git RSS is over 2.5× system. Measure committed/mapped pages, not only reported allocator capacity. Do not optimize until profiles identify causes.
 3. Verify trace/runtime event-count differences on SQLite and Git and check site-key parity between capture and replacement paths.
-4. Make external-workload validation detect incomplete allocator coverage. SQLite on macOS uses allocator-zone APIs that the current replacement does not intercept; the presence of some FragmentX events is not enough. Define an application-specific coverage check or support the necessary platform APIs before calling it a FragmentX comparison.
+4. Complete the macOS coverage audit. The runner now requires a workload-specific allocation-count floor, but SQLite on macOS uses allocator-zone APIs that the current replacement does not intercept. Either support those APIs with ownership-safe semantics and tests, or exclude such applications from the supported workload contract. Do not treat a passing floor as proof of full coverage.
 5. Add native Linux x86_64 Release and sanitizer runs; container arm64 validation is not a substitute. Run the changed CI workflow on hosted Linux/macOS runners. Linux arm64 ASan+UBSan and TSan core runs now pass in the Ubuntu container; native Linux CI coverage remains pending.
 6. Expand actual workloads (including multi-threaded Git and at least one long-running application), memory-pressure/failure behavior, third-party allocator coexistence, and shutdown/child-process behavior.
 7. Establish acceptable latency/RSS budgets for named workloads. If FragmentX remains materially slower or more memory-hungry without a measurable compensating benefit, do not call it production-ready; release it as experimental with a narrow support statement.

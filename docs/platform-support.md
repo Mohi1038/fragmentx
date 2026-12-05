@@ -38,8 +38,13 @@ On macOS, protected or hardened system executables can ignore
 `DYLD_INSERT_LIBRARIES`; they cannot be forced to load the replacement with
 this mechanism. Linux secure-execution binaries can likewise ignore
 `LD_PRELOAD`. Static executables and programs using their own allocator may
-bypass interposition. The runtime replacement API coverage and current
-validation matrix are documented in `fragmentx-0.11-report.md`.
+bypass interposition. On macOS, direct calls to allocator-zone entry points
+such as `malloc_zone_malloc` are not interposed by the current replacement;
+the runtime handshake proves the library loaded, not that every allocation
+uses FragmentX. Applications using those APIs require a separate coverage
+audit and are not currently validated as fully replaced. The runtime
+replacement API coverage and current validation matrix are documented in
+`fragmentx-0.11-report.md`.
 
 Trace replay evaluates an ordered allocation trace. It does not execute an
 application and is not evidence that an application used FragmentX.

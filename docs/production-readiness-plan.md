@@ -11,7 +11,7 @@ and explicit.
 |---|---|---|
 | Preserve the 0.10 baseline and isolate 0.11 history | Passed | The 0.10 report and benchmark artifacts remain in history. 0.11 implementation, tests, and report are separate commits on `fragmentx-0.11`. |
 | Core correctness on supported host platforms | Partial | macOS arm64 Debug/Release (73/73 each) and Linux arm64 Ubuntu-container Debug/Release (74/74 each) passed, including install relocation. Linux x86_64 and native Linux remain untested. macOS protected targets cannot accept dyld injection. |
-| Native replacement API semantics | Partial | C/C++ fixtures cover malloc/free/calloc/realloc/alignment/overflow/cross-thread free; actual SQLite and Git workloads use FragmentX. Need stress around allocation failure, huge allocations, foreign allocator pointers, early loader activity, shutdown and long-running processes on each supported libc. |
+| Native replacement API semantics | Partial | C/C++ fixtures cover malloc/free/calloc/realloc/alignment/overflow/cross-thread free. Linux SQLite and Git runs clear declared allocation-count floors; the floor is not a complete API-coverage proof. Native macOS SQLite calls allocator-zone APIs that bypass the current shim. Need allocation-failure, huge-allocation, foreign-pointer, early-loader, shutdown, and long-running-process stress on each supported libc. |
 | Sanitizer and concurrency safety | Partial | macOS ASan+UBSan and TSan core suites passed; Linux arm64 Ubuntu-container ASan+UBSan and TSan core suites each passed 71/71. Replacement is intentionally not tested under sanitizer preload because both runtimes interpose malloc. Native Linux sanitizer runs and long-duration race stress remain. |
 | Installable, relocatable package | Passed on tested targets | `cmake --install`, moved prefix, external CMake consumer, and runtime discovery passed on macOS arm64 and Ubuntu-container arm64. Hosted CI and native Linux install tests remain. |
 | Reproducible actual-application allocator comparison | Partial; first evidence recorded | Five process runs each for SQLite and Git on Ubuntu arm64 container against system malloc, jemalloc, mimalloc, FragmentX default, and a trace-derived routing policy. Raw JSON, traces, inputs and paired intervals are committed. A native macOS SQLite sample was rejected by the new 1,000-allocation coverage floor after recording only 151 FragmentX allocations; profile evidence shows allocator-zone bypass. The floor is not proof of full coverage. No valid native macOS or native Linux allocator comparison yet. |
@@ -57,10 +57,10 @@ and explicit.
 ## Immediate next work
 
 1. Resolve allocator coverage on macOS. The native SQLite profile shows that
-   `malloc_zone_malloc` traffic bypasses the current malloc interposer. Either
-   add and validate complete zone API ownership support or document those
-   applications as unsupported, and make the benchmark runner enforce a
-   workload-specific coverage criterion.
+   `malloc_zone_malloc` traffic bypasses the current malloc interposer. The
+   runner now enforces an explicit allocation-count floor, but that is only a
+   sanity check. Add and validate complete zone API ownership support, or
+   formally exclude zone-API applications from the supported use cases.
 2. Run the saved SQLite and Git workloads on native Linux x86_64 with
    `perf`/hardware counters. The available Linux environment is an arm64
    Docker container on Apple Silicon and cannot provide that evidence.

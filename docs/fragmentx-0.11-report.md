@@ -41,6 +41,15 @@ The native integration fixture checks C allocation calls (`malloc`, `calloc`, `r
 
 An in-repository SQLite workload links against the SQLite library, creates/indexes/inserts/updates/deletes rows, and checks `rows=4000 sum=10000000`. It runs through FragmentX in default and policy mode; the integration test verifies the result and policy-routing count. This proves allocator integration for this built SQLite workload. It is not a benchmark of a production SQLite application.
 
+A later native macOS audit found that Homebrew SQLite 3.51.2 can call
+`malloc_zone_malloc` directly. The current macOS interposition list above does
+not include allocator-zone APIs, so the library can initialize and handle some
+allocations while other application allocations bypass FragmentX. The small
+linked SQLite fixture proves functional behavior for its observed calls; it
+does not establish complete allocator coverage. See the
+[production-readiness report](production-readiness-report.md) for the profile
+and rejected coverage-gated run.
+
 On this macOS machine, `/usr/bin/git` is a protected binary. dyld ignored injection, which the status handshake detects; `fragmentx run --summary -- /usr/bin/git --version` returned 3 and stopped the target. It was not counted as a successful FragmentX application run. On Linux, a real Git binary ran `status --porcelain` against a 100-file repository under FragmentX and reported the expected modified file. SQLite validation links an application workload against the SQLite library; it is not the protected SQLite CLI executable.
 
 No system-malloc/jemalloc/mimalloc performance comparison, allocator latency distribution, RSS comparison, or production workload performance claim is made here. The current integration tests establish correctness and actual routing, not superiority or acceptable overhead.
@@ -144,10 +153,11 @@ fragmentx              ae31099438b3331b49893eec621bc85d6ab817d8085b00afa310d45e6
 - `DYLD_INSERT_LIBRARIES` cannot replace allocators in protected/hardened binaries. The CLI now detects and reports this rather than silently proceeding.
 - Linux arm64 container build/integration is validated; Linux x86_64 and native Linux hardware remain untested.
 - The system allocator fallback and allocator initialization path have different platform mechanisms. More libc/libSystem variants and real applications need testing.
+- macOS applications that call allocator-zone APIs directly are not fully covered by the current replacement. A successful runtime handshake is not proof that every allocation is routed through FragmentX.
 - The bootstrap buffer is finite (8 MiB) and its early allocations are retained until process exit. Runtime state likewise intentionally lasts to process exit.
 - At 0.11 milestone completion, no allocator performance comparison had been produced. The subsequent [production-readiness report](production-readiness-report.md) records the first SQLite and Git comparisons; those results do not support a general production recommendation.
 - Legacy policy/capture files created with absolute-address site hashes may not route under the stable module-relative hash scheme. Regenerate site-dependent policies from captures using the current hash format.
-- This branch is **not ready for a broad 0.11 release** until native Linux validation, supported allocator ABI review, and profiled application performance/overhead are acceptable for named use cases. macOS support should be described narrowly as non-protected targets that allow dyld interposition.
+- This branch is **not ready for a broad 0.11 release** until native Linux validation, supported allocator ABI review, and profiled application performance/overhead are acceptable for named use cases. macOS support should be limited to non-protected targets that use the interposed interfaces; allocator-zone callers require separate support and coverage validation.
 
 ## 0.11 changelog
 
