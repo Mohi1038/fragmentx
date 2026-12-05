@@ -74,6 +74,10 @@ benchmarks/results/fragmentx-0.7/linux-container-mimalloc-registry-run.log
 benchmarks/results/fragmentx-0.7/macos-native-registry/
 benchmarks/results/fragmentx-0.7/macos-native-registry-run.log
 
+# Keep reproducibility artifacts for current production-readiness gates.
+!benchmarks/results/production-readiness/
+!benchmarks/results/production-readiness/**
+
 # ─── IDE and editor ──────────────────────────────────────────────────────────
 .vscode/
 .idea/
