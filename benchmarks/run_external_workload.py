@@ -3,7 +3,8 @@
 
 Supported targets are the SQLite CLI and Git pack-objects. One worker process
 executes exactly one target process so RUSAGE_CHILDREN describes that target's
-CPU time and peak RSS rather than a cumulative suite maximum.
+CPU time and peak RSS rather than a cumulative suite maximum. FragmentX runs
+are accepted only when its exit summary proves runtime use and policy routing.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ import json
 import os
 import pathlib
 import platform
+import re
 import resource
 import subprocess
 import sys
@@ -52,12 +54,24 @@ def worker(args: argparse.Namespace) -> int:
     if pack_path is not None:
         pack_path.unlink(missing_ok=True)
     command = command_for(args, database)
+    target_env = os.environ.copy()
+    target_env.pop("LD_PRELOAD", None)
+    target_env.pop("DYLD_INSERT_LIBRARIES", None)
+    target_env.pop("FRAGMENTX_POLICY", None)
+    target_env.pop("FRAGMENTX_SUMMARY", None)
+    if args.allocator_path:
+        variable = "DYLD_INSERT_LIBRARIES" if platform.system() == "Darwin" else "LD_PRELOAD"
+        target_env[variable] = str(pathlib.Path(args.allocator_path).resolve())
+    if args.backend in ("fragmentx-default", "fragmentx-policy"):
+        target_env["FRAGMENTX_SUMMARY"] = "1"
+    if args.backend == "fragmentx-policy":
+        target_env["FRAGMENTX_POLICY"] = str(args.fragmentx_policy)
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     start = time.perf_counter_ns()
     with args.input.open("rb") as stdin_stream:
         if args.app == "sqlite":
             run = subprocess.run(command, stdin=stdin_stream, stdout=subprocess.PIPE,
-                                 stderr=subprocess.PIPE, check=False)
+                                 stderr=subprocess.PIPE, check=False, env=target_env)
             out_bytes = run.stdout
             stderr = run.stderr
             output_digest = hashlib.sha256(out_bytes).hexdigest()
@@ -65,7 +79,7 @@ def worker(args: argparse.Namespace) -> int:
         else:
             with pack_path.open("wb") as packed:
                 run = subprocess.run(command, stdin=stdin_stream, stdout=packed,
-                                     stderr=subprocess.PIPE, check=False)
+                                     stderr=subprocess.PIPE, check=False, env=target_env)
             output_digest = sha256(pack_path)
             output_size = pack_path.stat().st_size
             stderr = run.stderr
@@ -112,6 +126,29 @@ def worker(args: argparse.Namespace) -> int:
         record["database_bytes_measured"] = database.stat().st_size
         record["database_sha256"] = sha256(database)
         database.unlink()
+    if args.backend in ("fragmentx-default", "fragmentx-policy"):
+        stderr_text = stderr.decode(errors="replace")
+        if "FragmentX Native Allocator Runtime Summary" not in stderr_text:
+            record["fragmentx_runtime_confirmed"] = False
+            output_file.write_text(json.dumps(record, indent=2) + "\n")
+            return 3
+        record["fragmentx_runtime_confirmed"] = True
+        for key, pattern in {
+            "fragmentx_policy": r"Active Policy:\s*(.+)",
+            "fragmentx_allocations": r"Total Allocations:\s*(\d+)",
+            "fragmentx_deallocations": r"Total Deallocations:\s*(\d+)",
+            "fragmentx_fallback_allocations": r"Fallback Allocations:\s*(\d+)",
+            "fragmentx_policy_routed_allocations": r"Policy-routed Allocations:\s*(\d+)",
+        }.items():
+            match = re.search(pattern, stderr_text)
+            if match:
+                record[key] = match.group(1).strip() if key == "fragmentx_policy" else int(match.group(1))
+        if not record.get("fragmentx_allocations", 0):
+            output_file.write_text(json.dumps(record, indent=2) + "\n")
+            return 3
+        if args.backend == "fragmentx-policy" and not record.get("fragmentx_policy_routed_allocations", 0):
+            output_file.write_text(json.dumps(record, indent=2) + "\n")
+            return 3
     output_file.write_text(json.dumps(record, indent=2) + "\n")
     if pack_path is not None and not record.get("pack_validated", False):
         return 2
@@ -131,9 +168,12 @@ def main() -> int:
     parser.add_argument("--backends", default="system")
     parser.add_argument("--allocator-library", action="append", default=[],
                         help="backend=/absolute/path/to/allocator shared library")
+    parser.add_argument("--fragmentx-policy", type=pathlib.Path,
+                        help="policy JSON used by the fragmentx-policy backend")
     parser.add_argument("--repetitions", type=int, default=5)
     parser.add_argument("--worker-output", help=argparse.SUPPRESS)
     parser.add_argument("--backend", help=argparse.SUPPRESS)
+    parser.add_argument("--allocator-path", help=argparse.SUPPRESS)
     parser.add_argument("--repetition", type=int, default=0, help=argparse.SUPPRESS)
     parser.add_argument("--work-units", type=int, default=0, help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -145,6 +185,12 @@ def main() -> int:
         parser.error("executable and input must exist")
     if args.app == "git-pack" and not args.repository:
         parser.error("--repository is required for git-pack")
+    if args.repetitions < 5:
+        parser.error("at least five independent process repetitions are required")
+    if "fragmentx-policy" in args.backends.split(","):
+        if args.fragmentx_policy is None or not args.fragmentx_policy.is_file():
+            parser.error("fragmentx-policy backend requires --fragmentx-policy <policy.json>")
+        args.fragmentx_policy = args.fragmentx_policy.resolve()
     if args.worker_output:
         return worker(args)
 
@@ -156,8 +202,13 @@ def main() -> int:
             parser.error(f"invalid allocator mapping: {assignment}")
         libs[name] = path
     backends = args.backends.split(",")
-    if any(name != "system" and name not in libs for name in backends):
+    if any(name != "system" and
+           ("fragmentx" if name in ("fragmentx-default", "fragmentx-policy") else name) not in libs
+           for name in backends):
         parser.error("each non-system backend needs a matching --allocator-library mapping")
+    unknown = set(backends) - {"system", "fragmentx-default", "fragmentx-policy"} - set(libs)
+    if unknown:
+        parser.error(f"unknown backend(s): {', '.join(sorted(unknown))}")
 
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -183,7 +234,9 @@ def main() -> int:
                                 for name, path in libs.items()},
         "time_scope": "one application process; includes its file I/O and process startup",
         "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
-        "allocator_scope": "only system malloc or the named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocator; FragmentX is not a process allocator backend",
+        "allocator_scope": "system malloc, named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocators, or FragmentX native allocator replacement; FragmentX runs require runtime and policy-routing counters",
+        "fragmentx_policy": str(args.fragmentx_policy) if args.fragmentx_policy else None,
+        "fragmentx_policy_sha256": sha256(args.fragmentx_policy) if args.fragmentx_policy else None,
     }
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     rows = []
@@ -198,17 +251,21 @@ def main() -> int:
                            "--worker-output", str(result_path), "--backend", backend,
                            "--repetition", str(repetition),
                            "--work-units", str(metadata["work_units"])]
+            if backend != "system":
+                library_key = "fragmentx" if backend in ("fragmentx-default", "fragmentx-policy") else backend
+                worker_args += ["--allocator-path", str(libs[library_key])]
+            if args.fragmentx_policy:
+                worker_args += ["--fragmentx-policy", str(args.fragmentx_policy)]
             if args.repository:
                 worker_args += ["--repository", str(args.repository)]
             if args.app == "git-pack":
                 worker_args += ["--git-threads", str(args.git_threads)]
-            env = os.environ.copy()
-            env.pop("LD_PRELOAD", None)
-            env.pop("DYLD_INSERT_LIBRARIES", None)
-            if backend != "system":
-                variable = "DYLD_INSERT_LIBRARIES" if platform.system() == "Darwin" else "LD_PRELOAD"
-                env[variable] = str(libs[backend])
-            status = subprocess.run(worker_args, env=env, check=False).returncode
+            clean_env = os.environ.copy()
+            clean_env.pop("LD_PRELOAD", None)
+            clean_env.pop("DYLD_INSERT_LIBRARIES", None)
+            clean_env.pop("FRAGMENTX_POLICY", None)
+            clean_env.pop("FRAGMENTX_SUMMARY", None)
+            status = subprocess.run(worker_args, env=clean_env, check=False).returncode
             if status != 0:
                 raise SystemExit(f"{backend} {args.app} repetition {repetition} failed with status {status}")
             rows.append(json.loads(result_path.read_text()))

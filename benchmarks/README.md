@@ -110,10 +110,13 @@ application end to end before publishing performance claims.
 `pack-objects` in fresh child processes. Its JSON separates directly measured
 wall time, child CPU time, peak RSS, stdout/database sizes and hashes from the
 derived workload-unit rate. Each process is isolated so `getrusage` peak RSS
-belongs to that target. The script does **not** claim to run an application
-under FragmentX: process interposition captures allocations but does not
-replace the process allocator, and `fragmentx run --policy` rejects this
-unsupported operation.
+belongs to that target. The script supports system malloc, named preload
+allocators, and FragmentX's native replacement library. FragmentX records
+include its allocation, free, fallback, and policy-routing counters. The
+runner rejects a FragmentX sample if it cannot confirm that the runtime
+loaded, or if the requested policy routed no allocations. Because it preloads
+the library into the application itself, timing and peak RSS remain measured
+for the target process rather than a wrapper process.
 
 Example Linux run with the SQLite and Git applications and alternative
 allocators installed:
@@ -139,6 +142,30 @@ python3 benchmarks/run_external_workload.py \
   --allocator-library mimalloc=/path/to/libmimalloc.so
 ```
 
+To include FragmentX default and policy runs, pass its native replacement
+library and a policy valid for the workload. Use the exact same application
+input and at least five isolated repetitions:
+
+```sh
+python3 benchmarks/run_external_workload.py \
+  --app sqlite --executable /usr/bin/sqlite3 \
+  --input benchmarks/workloads/sqlite_mixed_lifetimes.sql \
+  --output-dir benchmarks/results/sqlite-fragmentx-linux \
+  --backends system,jemalloc,mimalloc,fragmentx-default,fragmentx-policy \
+  --repetitions 5 \
+  --allocator-library jemalloc=/path/to/libjemalloc.so \
+  --allocator-library mimalloc=/path/to/libmimalloc.so \
+  --allocator-library fragmentx=/absolute/path/to/libfragmentx_malloc.so \
+  --fragmentx-policy /absolute/path/to/sqlite-policy.json
+python3 benchmarks/analyze_external_workload.py \
+  benchmarks/results/sqlite-fragmentx-linux
+```
+
+The runner stores FragmentX's stderr summary in each raw JSON result. Check
+output consistency and routing counters before interpreting performance. Use
+a policy captured or selected for the same executable build and workload; a
+test policy is not evidence of workload optimization.
+
 Capture on Linux uses the exact same application input. The replay command
 validates framing, address reuse, realloc transitions, alignment, failed
 allocations, unmatched frees and capture loss before accepting a trace. Its
@@ -158,5 +185,6 @@ python3 benchmarks/analyze_trace_replay.py results/git-pack-replay
 ```
 
 On macOS, system-allocator runs are possible where the CLI is available.
-`DYLD_INSERT_LIBRARIES` may be blocked by SIP or hardened runtime; failed or
-empty captures are retained as failures, never promoted as valid traces.
+`DYLD_INSERT_LIBRARIES` may be blocked by SIP or hardened runtime. A missing
+FragmentX runtime summary is recorded as a failed sample, not accepted as an
+uninstrumented success.
