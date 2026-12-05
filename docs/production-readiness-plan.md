@@ -16,7 +16,7 @@ and explicit.
 | Installable, relocatable package | Passed on tested targets | `cmake --install`, moved prefix, external CMake consumer, and runtime discovery passed on macOS arm64 and Ubuntu-container arm64. Hosted CI and native Linux install tests remain. |
 | Reproducible actual-application allocator comparison | Partial; first evidence recorded | Five process runs each for SQLite and Git on Ubuntu arm64 container against system malloc, jemalloc, mimalloc, FragmentX default, and a trace-derived routing policy. Raw JSON, traces, inputs and paired intervals are committed. No native hardware comparison yet. |
 | Performance and memory acceptance criteria | No-go pending profile | SQLite shows about 3.9× system latency and 36% higher RSS under FragmentX default. Git latency interval includes parity, but peak RSS is about 2.8× system. Profile and address these before any production recommendation. |
-| Platform and application support contract | Partial | Narrow 0.11 scope to tested ELF Linux and non-protected macOS targets. Decide whether Windows remains unsupported in 1.0 or receives a dedicated backend and native tests. |
+| Platform and application support contract | Partial | Narrow 0.11 scope to tested ELF Linux and non-protected macOS targets. A native macOS SQLite audit found direct allocator-zone calls bypass the current malloc interposer; validate allocator API coverage per target application. Decide whether Windows remains unsupported in 1.0 or receives a dedicated backend and native tests. |
 | Release automation and artifacts | Partial | Debug/Release/ASan/UBSan and Linux TSan workflows plus install-relocation tests are configured. They have not run on hosted CI; add tagged hashes, supported-platform ABI checks, SBOM/license data, and release-note generation. |
 | User-facing operations and failure recovery | Not ready | Document policy generation/compatibility, disabling FragmentX, diagnosis, crash collection, process-lifetime memory retention, rollback and supported executable constraints. |
 
@@ -54,15 +54,20 @@ and explicit.
    consumer, ABI/export inspection, reproducible artifact naming and hashes,
    license notices and SBOM. Tag only after the supported matrix is green.
 
-## Immediate next experiment
+## Immediate next work
 
-Use `benchmarks/run_external_workload.py` with `fragmentx-default` and
-`fragmentx-policy` alongside the system, jemalloc, and mimalloc backends. The
-runner now records target process wall time, CPU time, peak RSS, output hashes,
-FragmentX allocation counters and the policy-routed allocation count. A test
-policy can verify routing but cannot establish an optimization benefit; use a
-policy produced from the same application workload for the measured policy
-comparison and retain its source trace and policy file.
+1. Resolve allocator coverage on macOS. The native SQLite profile shows that
+   `malloc_zone_malloc` traffic bypasses the current malloc interposer. Either
+   add and validate complete zone API ownership support or document those
+   applications as unsupported, and make the benchmark runner enforce a
+   workload-specific coverage criterion.
+2. Run the saved SQLite and Git workloads on native Linux x86_64 with
+   `perf`/hardware counters. The available Linux environment is an arm64
+   Docker container on Apple Silicon and cannot provide that evidence.
+3. After full-path profiles and ownership/coverage validation, decide whether
+   to implement a measured runtime optimization or narrow the supported use
+   cases. Preserve the current Linux SQLite/Git results and macOS coverage
+   audit unchanged as baselines.
 
 ## Release decision rule
 
