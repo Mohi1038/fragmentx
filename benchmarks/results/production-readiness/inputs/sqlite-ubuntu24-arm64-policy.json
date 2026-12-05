@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "name": "observed-top-site-routing",
+  "description": "Diagnostic policy generated from the most frequent stable trace sites; not a performance optimization claim.",
+  "strategy": "ObservedSiteRoutingBaseline",
+  "cost_value": 0,
+  "estimated_improvement": 0,
+  "confidence": 1,
+  "arenas": [
+    {
+      "id": 7,
+      "type": "GeneralPurpose",
+      "label": "observed-hot-sites",
+      "initial_size": 134217728,
+      "object_size": 0,
+      "size_classes": [],
+      "rationale": "Sites selected by allocation and realloc event frequency in the input trace."
+    }
+  ],
+  "assignments": [
+    {
+      "site_hash": 11330686035576233385,
+      "arena_id": 7,
+      "confidence": 1
+    }
+  ],
+  "size_class_overrides": []
+}
