@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.21)
+project(FragmentXInstalledConsumer LANGUAGES CXX)
+
+find_package(FragmentX 0.11 CONFIG REQUIRED)
+add_executable(fragmentx_installed_consumer main.cpp)
+target_compile_features(fragmentx_installed_consumer PRIVATE cxx_std_20)
+target_link_libraries(fragmentx_installed_consumer PRIVATE FragmentX::fragmentx_runtime)

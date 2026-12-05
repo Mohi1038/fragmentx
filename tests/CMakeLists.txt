@@ -114,3 +114,18 @@ if(TARGET fragmentx_malloc AND
   endif()
 endif()
 
+if(FRAGMENTX_INSTALL AND TARGET fragmentx_malloc AND
+   NOT FRAGMENTX_ENABLE_ASAN AND NOT FRAGMENTX_ENABLE_TSAN AND
+   NOT FRAGMENTX_ENABLE_UBSAN)
+  add_test(NAME FragmentXInstallRelocation
+    COMMAND ${CMAKE_COMMAND}
+      -DFRAGMENTX_CMAKE=${CMAKE_COMMAND}
+      -DFRAGMENTX_BUILD_DIR=${PROJECT_BINARY_DIR}
+      -DFRAGMENTX_SOURCE_DIR=${PROJECT_SOURCE_DIR}
+      -DFRAGMENTX_BUILD_MALLOC=$<TARGET_FILE:fragmentx_malloc>
+      -DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/install-relocation
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/packaging/test_install_relocation.cmake)
+  set_tests_properties(FragmentXInstallRelocation PROPERTIES
+    RUN_SERIAL TRUE RESOURCE_LOCK fragmentx_build_artifacts)
+endif()
+
