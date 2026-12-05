@@ -237,6 +237,16 @@ def main() -> int:
     fragmentx_library = libs.get("fragmentx")
     fragmentx_build_dir = fragmentx_library.parents[2] if fragmentx_library else None
     fragmentx_cache = fragmentx_build_dir / "CMakeCache.txt" if fragmentx_build_dir else None
+    compiler_path = cache_value(fragmentx_cache, "CMAKE_CXX_COMPILER") if fragmentx_cache else None
+    try:
+        compiler_line = subprocess.check_output(
+            [compiler_path, "--version"], text=True, stderr=subprocess.STDOUT
+        ).splitlines()[0] if compiler_path else None
+    except (OSError, subprocess.CalledProcessError, IndexError):
+        compiler_line = None
+    compiler_version_match = re.search(r"\b(\d+\.\d+(?:\.\d+)?)\b", compiler_line or "")
+    compiler_id = "GNU" if compiler_line and re.search(r"gcc|g\+\+|GNU", compiler_line, re.I) else \
+                  "Clang" if compiler_line and re.search(r"clang", compiler_line, re.I) else None
     metadata = {
         "timestamp": dt.datetime.now().astimezone().isoformat(),
         "host": platform.platform(), "machine": platform.machine(),
@@ -265,9 +275,11 @@ def main() -> int:
         "fragmentx_build": ({
             "build_dir": str(fragmentx_build_dir),
             "build_type": cache_value(fragmentx_cache, "CMAKE_BUILD_TYPE"),
-            "compiler": cache_value(fragmentx_cache, "CMAKE_CXX_COMPILER"),
-            "compiler_id": cache_value(fragmentx_cache, "CMAKE_CXX_COMPILER_ID"),
-            "compiler_version": cache_value(fragmentx_cache, "CMAKE_CXX_COMPILER_VERSION"),
+            "compiler": compiler_path,
+            "compiler_id": compiler_id,
+            "compiler_version": compiler_version_match.group(1) if compiler_version_match else None,
+            "compiler_banner": compiler_line,
+            "cxx_standard": cache_value(fragmentx_cache, "CMAKE_CXX_STANDARD"),
             "cxx_flags": cache_value(fragmentx_cache, "CMAKE_CXX_FLAGS"),
             "release_flags": cache_value(fragmentx_cache, "CMAKE_CXX_FLAGS_RELEASE"),
         } if fragmentx_cache else None),
