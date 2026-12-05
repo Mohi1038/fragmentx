@@ -6,7 +6,7 @@ This experiment addresses a profile finding, not an application-level performanc
 
 - macOS 26.5, Apple Silicon arm64, AppleClang 21.0.0.21000101, C++20, Release.
 - Before source: `9b5d69d97feb2ecf1e77d11358f176b6457e658f`.
-- After source: the same source plus the uncommitted change to `include/fragmentx/capture.hpp` that adds the thread-local site-hash cache.
+- After source: commit `e1bf70264ebc092460c551cff1a2214cbdb7def1`, adding the thread-local site-hash cache to the baseline source.
 - Filter: `benchmark_fragmentx_allocator/256/real_time/threads:1`.
 - Five independent process invocations per source, 0.1 second minimum benchmark time. Raw JSON is stored as `before-1.json` through `before-5.json` and `after-1.json` through `after-5.json`.
 
