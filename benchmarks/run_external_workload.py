@@ -31,6 +31,27 @@ def sha256(path: pathlib.Path) -> str:
     return digest.hexdigest()
 
 
+def cache_value(cache: pathlib.Path, key: str) -> str | None:
+    if not cache.is_file():
+        return None
+    prefix = key + ":"
+    for line in cache.read_text(errors="replace").splitlines():
+        if line.startswith(prefix):
+            return line.split("=", 1)[-1]
+    return None
+
+
+def cpu_model() -> str | None:
+    cpuinfo = pathlib.Path("/proc/cpuinfo")
+    if not cpuinfo.is_file():
+        return None
+    for line in cpuinfo.read_text(errors="replace").splitlines():
+        key, separator, value = line.partition(":")
+        if separator and key.strip().lower() in ("model name", "hardware", "model"):
+            return value.strip()
+    return None
+
+
 def version(executable: pathlib.Path, app: str) -> str:
     command = [str(executable), "--version"] if app == "git-pack" else [str(executable), "--version"]
     run = subprocess.run(command, text=True, capture_output=True, check=False)
@@ -212,12 +233,21 @@ def main() -> int:
 
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=False)
+    source_root = pathlib.Path(__file__).resolve().parents[1]
+    fragmentx_library = libs.get("fragmentx")
+    fragmentx_build_dir = fragmentx_library.parents[2] if fragmentx_library else None
+    fragmentx_cache = fragmentx_build_dir / "CMakeCache.txt" if fragmentx_build_dir else None
     metadata = {
         "timestamp": dt.datetime.now().astimezone().isoformat(),
         "host": platform.platform(), "machine": platform.machine(),
-        "logical_cpus": os.cpu_count(), "python": sys.version,
-        "source_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-        "source_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()),
+        "cpu_model": cpu_model(), "logical_cpus": os.cpu_count(),
+        "libc": platform.libc_ver(), "container_detected": pathlib.Path("/.dockerenv").exists(),
+        "python": sys.version,
+        "source_revision": subprocess.check_output(["git", "rev-parse", "HEAD"],
+                                                    cwd=source_root, text=True).strip(),
+        "source_dirty": bool(subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=source_root, text=True).strip()),
+        "runner_sha256": sha256(pathlib.Path(__file__).resolve()),
         "runner_argv": sys.argv,
         "app": args.app, "application_version": version(args.executable, args.app),
         "application_path": str(args.executable), "application_sha256": sha256(args.executable),
@@ -232,6 +262,15 @@ def main() -> int:
         "backends": backends, "repetitions": args.repetitions,
         "allocator_libraries": {name: {"path": str(path), "sha256": sha256(path)}
                                 for name, path in libs.items()},
+        "fragmentx_build": ({
+            "build_dir": str(fragmentx_build_dir),
+            "build_type": cache_value(fragmentx_cache, "CMAKE_BUILD_TYPE"),
+            "compiler": cache_value(fragmentx_cache, "CMAKE_CXX_COMPILER"),
+            "compiler_id": cache_value(fragmentx_cache, "CMAKE_CXX_COMPILER_ID"),
+            "compiler_version": cache_value(fragmentx_cache, "CMAKE_CXX_COMPILER_VERSION"),
+            "cxx_flags": cache_value(fragmentx_cache, "CMAKE_CXX_FLAGS"),
+            "release_flags": cache_value(fragmentx_cache, "CMAKE_CXX_FLAGS_RELEASE"),
+        } if fragmentx_cache else None),
         "time_scope": "one application process; includes its file I/O and process startup",
         "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
         "allocator_scope": "system malloc, named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocators, or FragmentX native allocator replacement; FragmentX runs require runtime and policy-routing counters",
