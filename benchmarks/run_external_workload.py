@@ -5,9 +5,9 @@ Supported targets are the SQLite CLI and Git pack-objects. One worker process
 executes exactly one target process so RUSAGE_CHILDREN describes that target's
 CPU time and peak RSS rather than a cumulative suite maximum. FragmentX runs
 are accepted only when its exit summary proves runtime use and policy routing,
-and when an explicit workload-specific allocation-count floor is met. Passing
-that floor is a coverage sanity check, not proof that every allocator API was
-intercepted.
+and when an explicit workload-specific floor of FragmentX-owned allocations
+is met. System-fallback allocations do not count toward this floor. Passing it
+is a coverage sanity check, not proof that every allocator API was intercepted.
 """
 from __future__ import annotations
 
@@ -170,19 +170,28 @@ def worker(args: argparse.Namespace) -> int:
         if not record.get("fragmentx_allocations", 0):
             output_file.write_text(json.dumps(record, indent=2) + "\n")
             return 3
-        record["fragmentx_minimum_allocations"] = args.minimum_fragmentx_allocations
+        fallback_allocations = record.get("fragmentx_fallback_allocations", 0)
+        record["fragmentx_owned_allocations"] = max(
+            record["fragmentx_allocations"] - fallback_allocations, 0
+        )
+        record["fragmentx_system_fallback_share_derived"] = (
+            fallback_allocations / record["fragmentx_allocations"]
+            if record["fragmentx_allocations"] else 0.0
+        )
+        record["fragmentx_minimum_owned_allocations"] = args.minimum_fragmentx_allocations
         record["fragmentx_coverage_floor_met"] = (
-            record["fragmentx_allocations"] >= args.minimum_fragmentx_allocations
+            record["fragmentx_owned_allocations"] >= args.minimum_fragmentx_allocations
         )
         record["fragmentx_coverage_claim"] = (
-            "declared allocation-count floor met; full allocator API coverage is not proven"
+            "declared FragmentX-owned allocation floor met; full API coverage is not proven"
             if record["fragmentx_coverage_floor_met"] else
-            "allocation-count floor failed; do not interpret this as a FragmentX comparison"
+            "FragmentX-owned allocation floor failed; do not interpret this as a FragmentX comparison"
         )
         if not record["fragmentx_coverage_floor_met"]:
             output_file.write_text(json.dumps(record, indent=2) + "\n")
             print(
-                f"{args.backend} observed {record['fragmentx_allocations']} allocations, "
+                f"{args.backend} served {record['fragmentx_owned_allocations']} allocations "
+                f"through FragmentX and fell back {fallback_allocations} times, "
                 f"below the declared minimum {args.minimum_fragmentx_allocations}; "
                 "sample rejected for incomplete or unproven allocator coverage",
                 file=sys.stderr,
@@ -213,8 +222,10 @@ def main() -> int:
     parser.add_argument("--fragmentx-policy", type=pathlib.Path,
                         help="policy JSON used by the fragmentx-policy backend")
     parser.add_argument("--repetitions", type=int, default=5)
-    parser.add_argument("--minimum-fragmentx-allocations", type=int,
-                        help="required workload-specific lower bound for FragmentX allocation coverage; passing it does not prove every API was intercepted")
+    parser.add_argument("--minimum-fragmentx-owned-allocations",
+                        "--minimum-fragmentx-allocations",
+                        dest="minimum_fragmentx_allocations", type=int,
+                        help="required workload-specific lower bound of allocations served by FragmentX; system-fallback allocations are excluded, and passing it does not prove every API was intercepted")
     parser.add_argument("--worker-output", help=argparse.SUPPRESS)
     parser.add_argument("--backend", help=argparse.SUPPRESS)
     parser.add_argument("--allocator-path", help=argparse.SUPPRESS)
@@ -222,19 +233,19 @@ def main() -> int:
     parser.add_argument("--work-units", type=int, default=0, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.minimum_fragmentx_allocations is not None and args.minimum_fragmentx_allocations <= 0:
-        parser.error("--minimum-fragmentx-allocations must be positive")
+        parser.error("--minimum-fragmentx-owned-allocations must be positive")
     if args.worker_output:
         if args.backend in ("fragmentx-default", "fragmentx-policy") and \
                 args.minimum_fragmentx_allocations is None:
-            parser.error("FragmentX worker runs require --minimum-fragmentx-allocations")
+            parser.error("FragmentX worker runs require --minimum-fragmentx-owned-allocations")
     else:
         requested_backends = args.backends.split(",")
         includes_fragmentx = any(name in ("fragmentx-default", "fragmentx-policy")
                                  for name in requested_backends)
         if includes_fragmentx and args.minimum_fragmentx_allocations is None:
-            parser.error("FragmentX comparisons require a workload-specific --minimum-fragmentx-allocations floor")
+            parser.error("FragmentX comparisons require a workload-specific --minimum-fragmentx-owned-allocations floor")
         if not includes_fragmentx and args.minimum_fragmentx_allocations is not None:
-            parser.error("--minimum-fragmentx-allocations requires a FragmentX backend")
+            parser.error("--minimum-fragmentx-owned-allocations requires a FragmentX backend")
     args.executable = args.executable.resolve()
     args.input = args.input.resolve()
     if args.repository:
@@ -307,9 +318,9 @@ def main() -> int:
         "repository": str(args.repository) if args.repository else None,
         "git_threads": args.git_threads if args.app == "git-pack" else None,
         "backends": backends, "repetitions": args.repetitions,
-        "minimum_fragmentx_allocations": args.minimum_fragmentx_allocations,
+        "minimum_fragmentx_owned_allocations": args.minimum_fragmentx_allocations,
         "coverage_validation_scope": (
-            "declared runtime allocation-count floor only; does not establish full allocator API coverage"
+            "declared minimum of FragmentX-owned allocations (total attempts minus reported system fallbacks); does not establish full allocator API coverage"
             if args.minimum_fragmentx_allocations is not None else None
         ),
         "allocator_libraries": {name: {"path": str(path), "sha256": sha256(path)}
@@ -345,7 +356,7 @@ def main() -> int:
                            "--repetition", str(repetition),
                            "--work-units", str(metadata["work_units"])]
             if args.minimum_fragmentx_allocations is not None:
-                worker_args += ["--minimum-fragmentx-allocations",
+                worker_args += ["--minimum-fragmentx-owned-allocations",
                                 str(args.minimum_fragmentx_allocations)]
             if backend != "system":
                 library_key = "fragmentx" if backend in ("fragmentx-default", "fragmentx-policy") else backend

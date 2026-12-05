@@ -115,12 +115,14 @@ allocators, and FragmentX's native replacement library. FragmentX records
 include its allocation, free, fallback, and policy-routing counters. The
 runner rejects a FragmentX sample if it cannot confirm that the runtime
 loaded, if the requested policy routed no allocations, or if it misses the
-workload-specific `--minimum-fragmentx-allocations` floor. Passing this floor
-confirms only that the declared minimum was reached; it does not prove every
-allocator API was intercepted. Audit direct allocator and platform-zone APIs
-for each application. Because the runner preloads the library into the
-application itself, timing and peak RSS remain measured for the target process
-rather than a wrapper process.
+workload-specific `--minimum-fragmentx-owned-allocations` floor. Only
+allocations served by FragmentX count; system-fallback allocations are
+reported separately and excluded. Passing the floor confirms only that the
+declared minimum was reached; it does not prove every allocator API was
+intercepted. Audit direct allocator and platform-zone APIs for each
+application. Because the runner preloads the library into the application
+itself, timing and peak RSS remain measured for the target process rather
+than a wrapper process.
 
 Example Linux run with the SQLite and Git applications and alternative
 allocators installed:
@@ -156,7 +158,7 @@ python3 benchmarks/run_external_workload.py \
   --input benchmarks/workloads/sqlite_mixed_lifetimes.sql \
   --output-dir benchmarks/results/sqlite-fragmentx-linux \
   --backends system,jemalloc,mimalloc,fragmentx-default,fragmentx-policy \
-  --repetitions 5 --minimum-fragmentx-allocations 20000 \
+  --repetitions 5 --minimum-fragmentx-owned-allocations 20000 \
   --allocator-library jemalloc=/path/to/libjemalloc.so \
   --allocator-library mimalloc=/path/to/libmimalloc.so \
   --allocator-library fragmentx=/absolute/path/to/libfragmentx_malloc.so \

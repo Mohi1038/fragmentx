@@ -28,7 +28,7 @@ python3 benchmarks/run_external_workload.py \
   --backends system,fragmentx-default \
   --repetitions 5 \
   --allocator-library fragmentx="$PWD/build_011_release_macos/src/runtime/libfragmentx_malloc.dylib" \
-  --minimum-fragmentx-allocations 1000
+  --minimum-fragmentx-owned-allocations 1000
 ```
 
 The current runner is expected to stop at FragmentX repetition 1 and preserve
