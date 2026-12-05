@@ -1,0 +1,92 @@
+{
+  "timestamp": "2026-12-05T16:16:31.550018+00:00",
+  "host": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "machine": "aarch64",
+  "cpu_model": null,
+  "logical_cpus": 10,
+  "libc": [
+    "glibc",
+    "2.39"
+  ],
+  "container_detected": true,
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "source_revision": "57c05bf0d1321009dbbb7336c4a810b50e6f8126",
+  "source_dirty": false,
+  "runner_sha256": "54589e345dee6a04b349b2a5d248e4d8f3c4e61b19ee0fa80d26eaf41aa9f73a",
+  "runner_argv": [
+    "/src/benchmarks/run_external_workload.py",
+    "--app",
+    "sqlite",
+    "--executable",
+    "/usr/bin/sqlite3",
+    "--input",
+    "/src/benchmarks/workloads/sqlite_mixed_lifetimes.sql",
+    "--output-dir",
+    "/tmp/fx-prod-final/sqlite-ubuntu24-arm64-owned-gated",
+    "--backends",
+    "system,jemalloc,mimalloc,fragmentx-default,fragmentx-policy",
+    "--repetitions",
+    "5",
+    "--minimum-fragmentx-owned-allocations",
+    "20000",
+    "--allocator-library",
+    "jemalloc=/lib/aarch64-linux-gnu/libjemalloc.so.2",
+    "--allocator-library",
+    "mimalloc=/lib/aarch64-linux-gnu/libmimalloc.so.2",
+    "--allocator-library",
+    "fragmentx=/src/build_011_release_linux/src/runtime/libfragmentx_malloc.so",
+    "--fragmentx-policy",
+    "/src/benchmarks/results/production-readiness/inputs/sqlite-ubuntu24-arm64-policy.json"
+  ],
+  "app": "sqlite",
+  "application_version": "3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)",
+  "application_path": "/usr/bin/sqlite3",
+  "application_sha256": "1c497faf708514881ce9a81aae0e35c3f6c6c16f82346ae2e94319a209b1b55b",
+  "input_path": "/src/benchmarks/workloads/sqlite_mixed_lifetimes.sql",
+  "input_sha256": "64e7ea672e9239a48759550f126710f340cad565e1ad4e56c43d7efab9f797af",
+  "input_bytes": 824,
+  "work_units": 28484,
+  "work_unit_definition": "SQLite inserted + updated + deleted rows (derived from fixed SQL input)",
+  "repository": null,
+  "git_threads": null,
+  "backends": [
+    "system",
+    "jemalloc",
+    "mimalloc",
+    "fragmentx-default",
+    "fragmentx-policy"
+  ],
+  "repetitions": 5,
+  "minimum_fragmentx_owned_allocations": 20000,
+  "coverage_validation_scope": "declared minimum of FragmentX-owned allocations (total attempts minus reported system fallbacks); does not establish full allocator API coverage",
+  "allocator_libraries": {
+    "jemalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libjemalloc.so.2",
+      "sha256": "39c59a40497eb25b3ec67c806caf5df784f5c40db4be0d70167333e1a3b263f1"
+    },
+    "mimalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libmimalloc.so.2.1",
+      "sha256": "4969431b6ab1fbd837719056af045db76e409b8ee010e1dbe533fc08e44d5fca"
+    },
+    "fragmentx": {
+      "path": "/src/build_011_release_linux/src/runtime/libfragmentx_malloc.so.0.11.0",
+      "sha256": "df3737c8ac7673967de13fcb8bc398ba8d41aad7af09da535a5a32ba910eabda"
+    }
+  },
+  "fragmentx_build": {
+    "build_dir": "/src/build_011_release_linux",
+    "build_type": "Release",
+    "compiler": "/usr/bin/c++",
+    "compiler_id": null,
+    "compiler_version": "13.3.0",
+    "compiler_banner": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "cxx_standard": null,
+    "cxx_flags": "",
+    "release_flags": "-O3 -DNDEBUG"
+  },
+  "time_scope": "one application process; includes its file I/O and process startup",
+  "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
+  "allocator_scope": "system malloc, named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocators, or FragmentX native allocator replacement; FragmentX runs require runtime and policy-routing counters",
+  "fragmentx_policy": "/src/benchmarks/results/production-readiness/inputs/sqlite-ubuntu24-arm64-policy.json",
+  "fragmentx_policy_sha256": "ec81e8894e6452a49552616d968006ee9c32316c961208d605975d40dd85723d"
+}
