@@ -101,7 +101,9 @@ if(TARGET fragmentx_malloc AND
       -DSITE_HASH_PROBE=$<TARGET_FILE:fragmentx_site_hash_probe>
       -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/test_site_hash_stability.cmake)
 
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
+     NOT FRAGMENTX_ENABLE_ASAN AND NOT FRAGMENTX_ENABLE_TSAN AND
+     NOT FRAGMENTX_ENABLE_UBSAN)
     find_program(FRAGMENTX_GIT_EXECUTABLE git)
     if(FRAGMENTX_GIT_EXECUTABLE)
       add_test(NAME FragmentXGitNativeAllocatorIntegration

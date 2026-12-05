@@ -130,7 +130,7 @@ libfragmentx_malloc.dylib  3734c98ed1f0848bd4282579bd19bd9f1050dbfe8625efd17a752
 fragmentx                  1878c6e7cc52c44ed95d8f33090b3892cf8d7b23c12e2318e50c1d940583d434
 ```
 
-These hashes identify local uncommitted build artifacts, not published release binaries.
+These hashes identify local 0.11 build artifacts, not published release binaries.
 
 Ubuntu 24.04 arm64 Release artifacts:
 
@@ -145,9 +145,9 @@ fragmentx              ae31099438b3331b49893eec621bc85d6ab817d8085b00afa310d45e6
 - Linux arm64 container build/integration is validated; Linux x86_64 and native Linux hardware remain untested.
 - The system allocator fallback and allocator initialization path have different platform mechanisms. More libc/libSystem variants and real applications need testing.
 - The bootstrap buffer is finite (8 MiB) and its early allocations are retained until process exit. Runtime state likewise intentionally lasts to process exit.
-- No reproducible 0.11 performance comparison against system malloc, jemalloc, or mimalloc has been produced. Do not claim FragmentX is faster or more memory-efficient as an application allocator.
+- At 0.11 milestone completion, no allocator performance comparison had been produced. The subsequent [production-readiness report](production-readiness-report.md) records the first SQLite and Git comparisons; those results do not support a general production recommendation.
 - Legacy policy/capture files created with absolute-address site hashes may not route under the stable module-relative hash scheme. Regenerate site-dependent policies from captures using the current hash format.
-- This branch is **not ready for a broad 0.11 release** until Linux validation completes, supported allocator interfaces are reviewed on Linux, and measured application overhead/performance is published. macOS support should be described narrowly as non-protected targets that allow dyld interposition.
+- This branch is **not ready for a broad 0.11 release** until native Linux validation, supported allocator ABI review, and profiled application performance/overhead are acceptable for named use cases. macOS support should be described narrowly as non-protected targets that allow dyld interposition.
 
 ## 0.11 changelog
 

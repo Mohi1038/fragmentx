@@ -1,0 +1,92 @@
+{
+  "timestamp": "2026-12-05T08:07:22.528267+00:00",
+  "host": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "machine": "aarch64",
+  "cpu_model": null,
+  "logical_cpus": 10,
+  "libc": [
+    "glibc",
+    "2.39"
+  ],
+  "container_detected": true,
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "source_revision": "18600085238b9dbb53642f5f9cf097975d14c7ed",
+  "source_dirty": false,
+  "runner_sha256": "f4d8eafa8307ddd5b3d081e70122e8672374fd4f8835bdbd200d5c5afa11cbbb",
+  "runner_argv": [
+    "/src/benchmarks/run_external_workload.py",
+    "--app",
+    "git-pack",
+    "--executable",
+    "/usr/bin/git",
+    "--repository",
+    "/src",
+    "--input",
+    "/tmp/fragmentx-git-objects.txt",
+    "--git-threads",
+    "1",
+    "--output-dir",
+    "/tmp/fx-prod-results/git-pack-ubuntu24-arm64-single",
+    "--backends",
+    "system,jemalloc,mimalloc,fragmentx-default,fragmentx-policy",
+    "--repetitions",
+    "5",
+    "--allocator-library",
+    "jemalloc=/lib/aarch64-linux-gnu/libjemalloc.so.2",
+    "--allocator-library",
+    "mimalloc=/lib/aarch64-linux-gnu/libmimalloc.so.2",
+    "--allocator-library",
+    "fragmentx=/src/build_011_release_linux/src/runtime/libfragmentx_malloc.so",
+    "--fragmentx-policy",
+    "/tmp/git-pack-single-policy.json"
+  ],
+  "app": "git-pack",
+  "application_version": "git version 2.43.0",
+  "application_path": "/usr/bin/git",
+  "application_sha256": "9075dd35ad6de72a4492faafabe026102af867e0f0abb46e2b01d2f60deb6f37",
+  "input_path": "/tmp/fragmentx-git-objects.txt",
+  "input_sha256": "97418f95deb9f74cbb01df544ec8522dec07bcb33a7095b1f98d79fcdb3bc0dc",
+  "input_bytes": 2346681,
+  "work_units": 18737,
+  "work_unit_definition": "object-ID lines in fixed git-rev-list input (derived)",
+  "repository": "/src",
+  "git_threads": 1,
+  "backends": [
+    "system",
+    "jemalloc",
+    "mimalloc",
+    "fragmentx-default",
+    "fragmentx-policy"
+  ],
+  "repetitions": 5,
+  "allocator_libraries": {
+    "jemalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libjemalloc.so.2",
+      "sha256": "39c59a40497eb25b3ec67c806caf5df784f5c40db4be0d70167333e1a3b263f1"
+    },
+    "mimalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libmimalloc.so.2.1",
+      "sha256": "4969431b6ab1fbd837719056af045db76e409b8ee010e1dbe533fc08e44d5fca"
+    },
+    "fragmentx": {
+      "path": "/src/build_011_release_linux/src/runtime/libfragmentx_malloc.so.0.11.0",
+      "sha256": "df3737c8ac7673967de13fcb8bc398ba8d41aad7af09da535a5a32ba910eabda"
+    }
+  },
+  "fragmentx_build": {
+    "build_dir": "/src/build_011_release_linux",
+    "build_type": "Release",
+    "compiler": "/usr/bin/c++",
+    "compiler_id": null,
+    "compiler_version": "13.3.0",
+    "compiler_banner": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "cxx_standard": null,
+    "cxx_flags": "",
+    "release_flags": "-O3 -DNDEBUG"
+  },
+  "time_scope": "one application process; includes its file I/O and process startup",
+  "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
+  "allocator_scope": "system malloc, named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocators, or FragmentX native allocator replacement; FragmentX runs require runtime and policy-routing counters",
+  "fragmentx_policy": "/tmp/git-pack-single-policy.json",
+  "fragmentx_policy_sha256": "6745b8664d83c1b6871be95cd2691dff197582db0f12cf3c09ac485f3377037c"
+}
