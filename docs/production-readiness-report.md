@@ -7,6 +7,7 @@
 ## Gates completed in this pass
 
 - Added FragmentX default and policy backends to `run_external_workload.py`. The allocator is now preloaded into the application child only; the Python measurement worker is not under test. A FragmentX run is rejected unless its runtime summary proves allocations reached FragmentX, and policy runs must report policy-routed allocations.
+- Strengthened the external runner to require a user-declared minimum FragmentX allocation count for every FragmentX comparison. The native macOS SQLite run was rejected at 151 allocations against a 1,000-allocation floor. This is a lower-bound sanity check; full entry-point coverage still requires an application/platform audit.
 - Added metadata for source revision/dirty state, runner and library hashes, application/input hashes, kernel/architecture/libc, CPU count, allocator path, compiler banner/version, build type, and flags where CMake exposes them.
 - Added `make_site_policy.py`, a reproducibility helper that assigns the most frequent stable trace sites to an arena. It is explicitly a diagnostic routing policy, not an optimizer or performance claim.
 - Added an installed-package consumer test. It installs to a temporary prefix, moves the prefix, builds an external CMake consumer, hides the build-tree allocator library, and verifies that the relocated CLI finds the installed library.
@@ -65,7 +66,7 @@ python3 benchmarks/run_external_workload.py \
   --input benchmarks/workloads/sqlite_mixed_lifetimes.sql \
   --output-dir /tmp/fragmentx-sqlite-results \
   --backends system,jemalloc,mimalloc,fragmentx-default,fragmentx-policy \
-  --repetitions 5 \
+  --repetitions 5 --minimum-fragmentx-allocations 20000 \
   --allocator-library jemalloc=/lib/aarch64-linux-gnu/libjemalloc.so.2 \
   --allocator-library mimalloc=/lib/aarch64-linux-gnu/libmimalloc.so.2 \
   --allocator-library fragmentx=/path/to/libfragmentx_malloc.so \
@@ -73,7 +74,7 @@ python3 benchmarks/run_external_workload.py \
 python3 benchmarks/analyze_external_workload.py /tmp/fragmentx-sqlite-results
 ```
 
-Reproduce Git from the committed object list with `--git-threads 1` and the corresponding committed policy. The raw metadata has exact executable, input, allocator and policy hashes and commands.
+Reproduce Git from the committed object list with `--git-threads 1` and the corresponding committed policy. Set the workload-specific floor to `--minimum-fragmentx-allocations 50000` based on the preserved 80,488-allocation FragmentX baseline. The raw metadata has exact executable, input, allocator and policy hashes and commands.
 
 ## Production decision and remaining gates
 

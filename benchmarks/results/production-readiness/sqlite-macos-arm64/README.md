@@ -16,18 +16,24 @@ system and FragmentX processes. `fragmentx-runtime-summary.txt` contains the
 matching runtime counters. These are diagnostic call trees, not hardware
 counter profiles or statistically comparable timing runs.
 
-Reproduce the short coverage check from the repository root with:
+The old five-run comparison was made before the runner required a coverage
+floor. Reproduce the current rejection check from the repository root with:
 
 ```sh
 python3 benchmarks/run_external_workload.py \
   --app sqlite \
   --executable /opt/homebrew/opt/sqlite/bin/sqlite3 \
   --input benchmarks/workloads/sqlite_mixed_lifetimes.sql \
-  --output-dir /tmp/fragmentx-sqlite-macos \
+  --output-dir /tmp/fragmentx-sqlite-macos-coverage-gate \
   --backends system,fragmentx-default \
   --repetitions 5 \
-  --allocator-library fragmentx="$PWD/build_011_release_macos/src/runtime/libfragmentx_malloc.dylib"
+  --allocator-library fragmentx="$PWD/build_011_release_macos/src/runtime/libfragmentx_malloc.dylib" \
+  --minimum-fragmentx-allocations 1000
 ```
+
+The current runner is expected to stop at FragmentX repetition 1 and preserve
+its raw JSON record, because this workload reports only 151 FragmentX
+allocations. A deliberate nonzero exit is the expected result.
 
 Homebrew jemalloc and mimalloc were not installed on this machine. The short
 run's exact application, library, runner and input hashes are recorded in
