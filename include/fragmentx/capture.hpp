@@ -7,6 +7,7 @@
 #include <fragmentx/config.hpp>
 #include <cstdint>
 #include <cstddef>
+#include <array>
 #include <string>
 #include <functional>
 #include <cstring>
@@ -176,6 +177,23 @@ void hook_realloc_addresses(uintptr_t old_address, uintptr_t new_address,
 /// can identify the containing image. This allows a policy captured from one
 /// process run to match the same call site in a later ASLR-randomized run.
 [[nodiscard]] inline uint64_t site_hash_from_address(const void* return_address) noexcept {
+  // dladdr() walks loader image/symbol metadata and is far too expensive to
+  // repeat for every allocation. Call sites are stable for a thread during a
+  // process, so retain a small direct-mapped cache of the exact address to
+  // ASLR-stable hash. Collisions only cause a recomputation; they cannot
+  // change the hash associated with an address.
+#if defined(__linux__) || defined(__APPLE__)
+  struct SiteHashCacheEntry {
+    const void* address = nullptr;
+    uint64_t hash = 0;
+  };
+  thread_local std::array<SiteHashCacheEntry, 32> cache{};
+  const auto address_value = reinterpret_cast<uintptr_t>(return_address);
+  auto& cached = cache[(address_value >> 4U) & (cache.size() - 1U)];
+  if (cached.address == return_address && return_address != nullptr) {
+    return cached.hash;
+  }
+#endif
   uint64_t hash = 14695981039346656037ULL;
 #if defined(__linux__) || defined(__APPLE__)
   Dl_info image{};
@@ -197,6 +215,9 @@ void hook_realloc_addresses(uintptr_t old_address, uintptr_t new_address,
       hash *= 1099511628211ULL;
       val >>= 8U;
     }
+#if defined(__linux__) || defined(__APPLE__)
+    cached = {return_address, hash};
+#endif
     return hash;
   }
 #endif
@@ -207,6 +228,9 @@ void hook_realloc_addresses(uintptr_t old_address, uintptr_t new_address,
     hash *= 1099511628211ULL;
     val >>= 8;
   }
+#if defined(__linux__) || defined(__APPLE__)
+  if (return_address != nullptr) cached = {return_address, hash};
+#endif
   return hash;
 }
 

@@ -1,0 +1,52 @@
+{
+  "context": {
+    "date": "2026-12-05T22:03:39+05:30",
+    "host_name": "Mohits-MacBook-Air.local",
+    "executable": "/tmp/fragmentx-sitehash-baseline/build-release/benchmarks/fragmentx_benchmarks",
+    "num_cpus": 10,
+    "mhz_per_cpu": 24,
+    "cpu_scaling_enabled": false,
+    "caches": [
+      {
+        "type": "Data",
+        "level": 1,
+        "size": 65536,
+        "num_sharing": 0
+      },
+      {
+        "type": "Instruction",
+        "level": 1,
+        "size": 131072,
+        "num_sharing": 0
+      },
+      {
+        "type": "Unified",
+        "level": 2,
+        "size": 4194304,
+        "num_sharing": 1
+      }
+    ],
+    "load_avg": [4.13379,4.54248,4.06006],
+    "library_version": "v1.9.1",
+    "library_build_type": "release",
+    "json_schema_version": 1
+  },
+  "benchmarks": [
+    {
+      "name": "benchmark_fragmentx_allocator/256/real_time/threads:1",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_fragmentx_allocator/256/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 129710,
+      "real_time": 1.0758184944683369e+03,
+      "cpu_time": 1.0758229897463575e+03,
+      "time_unit": "ns",
+      "bytes_per_second": 2.3795835572292674e+08,
+      "items_per_second": 9.2952482704268256e+05
+    }
+  ]
+}

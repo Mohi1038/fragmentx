@@ -1,0 +1,328 @@
+Analysis of sampling fragmentx_benchmarks (pid 73659) every 1 millisecond
+Process:         fragmentx_benchmarks [73659]
+Path:            /Users/USER/*/fragmentx_benchmarks
+Load Address:    0x100600000
+Identifier:      fragmentx_benchmarks
+Version:         0
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  bash [73652]
+Target Type:     live task
+
+Date/Time:       2026-12-05 21:55:20.069 +0530
+Launch Time:     2026-12-05 21:55:20.047 +0530
+OS Version:      macOS 26.5 (25F71)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         2592K
+Physical footprint (peak):  2656K
+Idle exit:                  untracked
+----
+
+Call graph:
+    4270 Thread_10013151   DispatchQueue_1: com.apple.main-thread  (serial)
+      4270 start  (in dyld) + 6992  [0x181853e00]
+        4270 main  (in fragmentx_benchmarks) + 136  [0x100606f2c]
+          4270 benchmark::RunSpecifiedBenchmarks()  (in fragmentx_benchmarks) + 92  [0x10060f2d0]
+            3460 benchmark::RunSpecifiedBenchmarks(benchmark::BenchmarkReporter*, benchmark::BenchmarkReporter*, std::basic_string<char>)  (in fragmentx_benchmarks) + 2488  [0x10060fce0]
+            + 3460 benchmark::internal::BenchmarkRunner::DoOneRepetition()  (in fragmentx_benchmarks) + 156  [0x100626e54]
+            +   3460 benchmark::internal::BenchmarkRunner::DoNIterations()  (in fragmentx_benchmarks) + 668  [0x100625eb0]
+            +     3460 benchmark::internal::(anonymous namespace)::RunInThread(benchmark::internal::BenchmarkInstance const*, long long, int, benchmark::internal::ThreadManager*, benchmark::internal::PerfCountersMeasurement*, benchmark::ProfilerManager*)  (in fragmentx_benchmarks) + 96  [0x100626264]
+            +       3460 benchmark::internal::BenchmarkInstance::Run(long long, int, benchmark::internal::ThreadTimer*, benchmark::internal::ThreadManager*, benchmark::internal::PerfCountersMeasurement*, benchmark::ProfilerManager*) const  (in fragmentx_benchmarks) + 176  [0x1006154c8]
+            +         3384 (anonymous namespace)::benchmark_fragmentx_allocator(benchmark::State&)  (in fragmentx_benchmarks) + 216  [0x100601114]
+            +         ! 3322 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 380  [0x10064ac1c]
+            +         ! : 3224 fragmentx::site_hash_from_address(void const*)  (in fragmentx_benchmarks) + 56  [0x10064e2fc]
+            +         ! : | 3049 dyld4::APIs::dladdr(void const*, dl_info*)  (in dyld) + 236  [0x18183e9cc]
+            +         ! : | + 2736 dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld) + 408,432,...  [0x181898358,0x181898370,...]
+            +         ! : | + 264 dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld) + 76  [0x18189820c]
+            +         ! : | + ! 150 dyld3::MachOLoaded::getLinkEditPointers(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 140  [0x1818975b4]
+            +         ! : | + ! : 142 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 124  [0x1818c2460]
+            +         ! : | + ! : | 71 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 208  [0x1818bf394]
+            +         ! : | + ! : | + 40 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 52,40,...  [0x1818c2638,0x1818c262c,...]
+            +         ! : | + ! : | + 19 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 80  [0x1818c2654]
+            +         ! : | + ! : | + ! 19 <deduplicated_symbol>  (in dyld) + 128,8,...  [0x181835ec0,0x181835e48,...]
+            +         ! : | + ! : | + 12 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 248  [0x1818c26fc]
+            +         ! : | + ! : | +   12 invocation function for block in dyld3::MachOLoaded::getLayoutInfo(dyld3::MachOLoaded::LayoutInfo&) const  (in dyld) + 148,0,...  [0x18189765c,0x1818975c8,...]
+            +         ! : | + ! : | 55 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 204,224,...  [0x1818bf390,0x1818bf3a4,...]
+            +         ! : | + ! : | 16 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 288,276,...  [0x1818c2724,0x1818c2718,...]
+            +         ! : | + ! : 4 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 144  [0x1818c2474]
+            +         ! : | + ! : | 4 _Block_object_dispose  (in dyld) + 0  [0x181835df4]
+            +         ! : | + ! : 2 mach_o::Error::~Error()  (in dyld) + 48  [0x1818ba034]
+            +         ! : | + ! : 1 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 436  [0x1818bf478]
+            +         ! : | + ! : 1 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 64  [0x1818c2424]
+            +         ! : | + ! 111 dyld3::MachOLoaded::getLinkEditPointers(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 40  [0x181897550]
+            +         ! : | + ! : 100 dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 188  [0x18189707c]
+            +         ! : | + ! : | 51 dyld3::MachOFile::forEachLoadCommand(Diagnostics&, void (load_command const*, bool&) block_pointer) const  (in dyld) + 224  [0x181836194]
+            +         ! : | + ! : | + 51 invocation function for block in dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 36,68,...  [0x181897100,0x181897120,...]
+            +         ! : | + ! : | 45 dyld3::MachOFile::forEachLoadCommand(Diagnostics&, void (load_command const*, bool&) block_pointer) const  (in dyld) + 164,220,...  [0x181836158,0x181836190,...]
+            +         ! : | + ! : | 4 invocation function for block in dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 1096  [0x181897524]
+            +         ! : | + ! : 5 dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 8,96,...  [0x181896fc8,0x181897020,...]
+            +         ! : | + ! : 3 dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 268  [0x1818970cc]
+            +         ! : | + ! : | 3 _Block_object_dispose  (in dyld) + 0,8  [0x181835df4,0x181835dfc]
+            +         ! : | + ! : 2 dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 196  [0x181897084]
+            +         ! : | + ! : | 2 Diagnostics::noError() const  (in dyld) + 0  [0x181883744]
+            +         ! : | + ! : 1 dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 256  [0x1818970c0]
+            +         ! : | + ! :   1 _Block_object_dispose  (in dyld) + 0  [0x181835df4]
+            +         ! : | + ! 2 dyld3::MachOLoaded::getLinkEditPointers(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 48  [0x181897558]
+            +         ! : | + ! : 2 Diagnostics::noError() const  (in dyld) + 0  [0x181883744]
+            +         ! : | + ! 1 dyld3::MachOLoaded::getLinkEditPointers(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 48  [0x181897558]
+            +         ! : | + 41 dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld) + 224  [0x1818982a0]
+            +         ! : | + ! 38 mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 124  [0x1818c0c3c]
+            +         ! : | + ! : 27 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 208  [0x1818bf394]
+            +         ! : | + ! : | 9 invocation function for block in mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 92  [0x1818c2784]
+            +         ! : | + ! : | + 9 <deduplicated_symbol>  (in dyld) + 128,8,...  [0x181835ec0,0x181835e48,...]
+            +         ! : | + ! : | 8 invocation function for block in mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 28,60,...  [0x1818c2744,0x1818c2764,...]
+            +         ! : | + ! : | 4 invocation function for block in mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 188  [0x1818c27e4]
+            +         ! : | + ! : | + 4 <deduplicated_symbol>  (in dyld) + 72,128  [0x181835e88,0x181835ec0]
+            +         ! : | + ! : | 3 invocation function for block in mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 160  [0x1818c27c8]
+            +         ! : | + ! : | + 3 <deduplicated_symbol>  (in dyld) + 112,72  [0x181835eb0,0x181835e88]
+            +         ! : | + ! : | 3 invocation function for block in mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 312  [0x1818c2860]
+            +         ! : | + ! : |   3 invocation function for block in dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld) + 52,20  [0x181898538,0x181898518]
+            +         ! : | + ! : 8 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 48,176,...  [0x1818bf2f4,0x1818bf374,...]
+            +         ! : | + ! : 3 invocation function for block in mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 592  [0x1818c2978]
+            +         ! : | + ! 1 mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 132  [0x1818c0c44]
+            +         ! : | + ! : 1 mach_o::Error::~Error()  (in dyld) + 20  [0x1818ba018]
+            +         ! : | + ! 1 mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 144  [0x1818c0c50]
+            +         ! : | + ! : 1 _Block_object_dispose  (in dyld) + 8  [0x181835dfc]
+            +         ! : | + ! 1 mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld) + 108  [0x1818c0c2c]
+            +         ! : | + 3 dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld) + 84  [0x181898214]
+            +         ! : | + ! 3 Diagnostics::hasError() const  (in dyld) + 0  [0x181836c08]
+            +         ! : | + 2 dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld) + 800  [0x1818984e0]
+            +         ! : | + ! 2 Diagnostics::~Diagnostics()  (in dyld) + 24  [0x181835de4]
+            +         ! : | + !   2 Diagnostics::clearError()  (in dyld) + 20  [0x18188337c]
+            +         ! : | + 1 Diagnostics::~Diagnostics()  (in dyld) + 36  [0x181835df0]
+            +         ! : | + 1 dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld) + 792  [0x1818984d8]
+            +         ! : | + ! 1 _Block_object_dispose  (in dyld) + 8  [0x181835dfc]
+            +         ! : | + 1 dyld3::MachOLoaded::getLinkEditPointers(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld) + 156  [0x1818975c4]
+            +         ! : | 144 dyld4::APIs::dladdr(void const*, dl_info*)  (in dyld) + 192  [0x18183e9a0]
+            +         ! : | + 94 dyld4::APIs::findImageMappedAt(void const*, dyld3::MachOLoaded const**, bool*, char const**, void const**, unsigned long long*, unsigned char*, dyld4::Loader const**)  (in dyld) + 548  [0x18183e1cc]
+            +         ! : | + ! 42 dyld4::JustInTimeLoader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld) + 168  [0x181872394]
+            +         ! : | + ! : 37 mach_o::UnsafeHeader::preferredLoadAddress() const  (in dyld) + 124  [0x1818c1848]
+            +         ! : | + ! : | 28 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 124  [0x1818c2460]
+            +         ! : | + ! : | + 17 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 208  [0x1818bf394]
+            +         ! : | + ! : | + ! 9 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 244,120,...  [0x1818c26f8,0x1818c267c,...]
+            +         ! : | + ! : | + ! 7 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 248  [0x1818c26fc]
+            +         ! : | + ! : | + ! : 7 invocation function for block in mach_o::UnsafeHeader::preferredLoadAddress() const  (in dyld) + 0,48,...  [0x1818c2480,0x1818c24b0,...]
+            +         ! : | + ! : | + ! 1 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 80  [0x1818c2654]
+            +         ! : | + ! : | + !   1 <deduplicated_symbol>  (in dyld) + 0  [0x181835e40]
+            +         ! : | + ! : | + 8 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 156,224,...  [0x1818bf360,0x1818bf3a4,...]
+            +         ! : | + ! : | + 3 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 288  [0x1818c2724]
+            +         ! : | + ! : | 3 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 144  [0x1818c2474]
+            +         ! : | + ! : | + 3 _Block_object_dispose  (in dyld) + 0,8  [0x181835df4,0x181835dfc]
+            +         ! : | + ! : | 3 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 32,72,...  [0x1818c2404,0x1818c242c,...]
+            +         ! : | + ! : | 2 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 132  [0x1818c2468]
+            +         ! : | + ! : | + 2 mach_o::Error::~Error()  (in dyld) + 20  [0x1818ba018]
+            +         ! : | + ! : | 1 mach_o::Error::~Error()  (in dyld) + 48  [0x1818ba034]
+            +         ! : | + ! : 3 mach_o::UnsafeHeader::preferredLoadAddress() const  (in dyld) + 80,112  [0x1818c181c,0x1818c183c]
+            +         ! : | + ! : 1 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 152  [0x1818c247c]
+            +         ! : | + ! : 1 mach_o::UnsafeHeader::preferredLoadAddress() const  (in dyld) + 144  [0x1818c185c]
+            +         ! : | + ! :   1 _Block_object_dispose  (in dyld) + 0  [0x181835df4]
+            +         ! : | + ! 40 dyld4::JustInTimeLoader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld) + 264  [0x1818723f4]
+            +         ! : | + ! : 30 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 124  [0x1818c2460]
+            +         ! : | + ! : | 19 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 208  [0x1818bf394]
+            +         ! : | + ! : | + 8 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 248  [0x1818c26fc]
+            +         ! : | + ! : | + ! 8 invocation function for block in dyld4::JustInTimeLoader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld) + 4,20,...  [0x181872428,0x181872438,...]
+            +         ! : | + ! : | + 6 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 80  [0x1818c2654]
+            +         ! : | + ! : | + ! 6 <deduplicated_symbol>  (in dyld) + 8,80,...  [0x181835e48,0x181835e90,...]
+            +         ! : | + ! : | + 5 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 120,60,...  [0x1818c267c,0x1818c2640,...]
+            +         ! : | + ! : | 9 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 176,224,...  [0x1818bf374,0x1818bf3a4,...]
+            +         ! : | + ! : | 2 invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 276,288  [0x1818c2718,0x1818c2724]
+            +         ! : | + ! : 3 mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 436,428  [0x1818bf478,0x1818bf470]
+            +         ! : | + ! : 3 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 132  [0x1818c2468]
+            +         ! : | + ! : | 3 mach_o::Error::~Error()  (in dyld) + 20  [0x1818ba018]
+            +         ! : | + ! : 3 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 144  [0x1818c2474]
+            +         ! : | + ! : | 3 _Block_object_dispose  (in dyld) + 0,8  [0x181835df4,0x181835dfc]
+            +         ! : | + ! : 1 mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 20  [0x1818c23f8]
+            +         ! : | + ! 6 dyld4::JustInTimeLoader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld) + 28,64,...  [0x181872308,0x18187232c,...]
+            +         ! : | + ! 4 dyld4::JustInTimeLoader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld) + 284  [0x181872408]
+            +         ! : | + ! : 4 _Block_object_dispose  (in dyld) + 0  [0x181835df4]
+            +         ! : | + ! 2 dyld4::Loader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld) + 0,32  [0x181876454,0x181876474]
+            +         ! : | + 38 dyld4::APIs::findImageMappedAt(void const*, dyld3::MachOLoaded const**, bool*, char const**, void const**, unsigned long long*, unsigned char*, dyld4::Loader const**)  (in dyld) + 456,0,...  [0x18183e170,0x18183dfa8,...]
+            +         ! : | + 5 dyld4::JustInTimeLoader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld) + 300,308  [0x181872418,0x181872420]
+            +         ! : | + 3 dyld4::APIs::findImageMappedAt(void const*, dyld3::MachOLoaded const**, bool*, char const**, void const**, unsigned long long*, unsigned char*, dyld4::Loader const**)  (in dyld) + 448  [0x18183e168]
+            +         ! : | + ! 3 dyld4::RuntimeState::inPermanentRange(unsigned long, unsigned long, unsigned char*, dyld4::Loader const**)  (in dyld) + 0,20,...  [0x1818607b4,0x1818607c8,...]
+            +         ! : | + 2 dyld4::APIs::findImageMappedAt(void const*, dyld3::MachOLoaded const**, bool*, char const**, void const**, unsigned long long*, unsigned char*, dyld4::Loader const**)  (in dyld) + 468  [0x18183e17c]
+            +         ! : | + ! 2 dyld4::Loader::loadAddress(dyld4::RuntimeState const&) const  (in dyld) + 0  [0x181876408]
+            +         ! : | + 1 dyld4::APIs::findImageMappedAt(void const*, dyld3::MachOLoaded const**, bool*, char const**, void const**, unsigned long long*, unsigned char*, dyld4::Loader const**)  (in dyld) + 500  [0x18183e19c]
+            +         ! : | + ! 1 dyld4::Loader::path(dyld4::RuntimeState const&) const  (in dyld) + 28  [0x18187638c]
+            +         ! : | + 1 dyld4::APIs::findImageMappedAt(void const*, dyld3::MachOLoaded const**, bool*, char const**, void const**, unsigned long long*, unsigned char*, dyld4::Loader const**)  (in dyld) + 752  [0x18183e298]
+            +         ! : | +   1 _Block_object_dispose  (in dyld) + 0  [0x181835df4]
+            +         ! : | 10 dyld4::APIs::dladdr(void const*, dl_info*)  (in dyld) + 268,120,...  [0x18183e9ec,0x18183e958,...]
+            +         ! : | 7 dladdr  (in libdyld.dylib) + 80,16,...  [0x18180168c,0x18180164c,...]
+            +         ! : | 5 dyld4::APIs::dladdr(void const*, dl_info*)  (in dyld) + 84  [0x18183e934]
+            +         ! : | + 4 dyld3::ScopedTimer::startTimer()  (in dyld) + 40  [0x181835884]
+            +         ! : | + ! 2 dyld3::kdebug_trace_dyld_duration_start(unsigned int, dyld3::kt_arg, dyld3::kt_arg, dyld3::kt_arg)  (in dyld) + 60  [0x1818358d0]
+            +         ! : | + ! 2 kdebug_is_enabled  (in dyld) + 96,104  [0x181835a3c,0x181835a44]
+            +         ! : | + 1 dyld3::ScopedTimer::startTimer()  (in dyld) + 32  [0x18183587c]
+            +         ! : | 4 dyld4::APIs::dladdr(void const*, dl_info*)  (in dyld) + 696  [0x18183eb98]
+            +         ! : | + 3 dyld3::kdebug_trace_dyld_duration_end(unsigned long long, unsigned int, dyld3::kt_arg, dyld3::kt_arg, dyld3::kt_arg)  (in dyld) + 16,320  [0x181835acc,0x181835bfc]
+            +         ! : | + 1 dyld3::ScopedTimer::endTimer()  (in dyld) + 0  [0x181835aa0]
+            +         ! : | 2 dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld) + 832  [0x181898500]
+            +         ! : | 2 dyld3::kdebug_trace_dyld_duration_end(unsigned long long, unsigned int, dyld3::kt_arg, dyld3::kt_arg, dyld3::kt_arg)  (in dyld) + 340  [0x181835c10]
+            +         ! : | 1 DYLD-STUB$$dladdr  (in fragmentx_benchmarks) + 0  [0x100653a88]
+            +         ! : 67 fragmentx::site_hash_from_address(void const*)  (in fragmentx_benchmarks) + 88  [0x10064e31c]
+            +         ! : | 67 strrchr  (in libsystem_c.dylib) + 16,36  [0x181aa1664,0x181aa1678]
+            +         ! : 30 fragmentx::site_hash_from_address(void const*)  (in fragmentx_benchmarks) + 132,36,...  [0x10064e348,0x10064e2e8,...]
+            +         ! : 1 dyld4::APIs::dladdr(void const*, dl_info*)  (in dyld) + 720  [0x18183ebb0]
+            +         ! 21 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 700  [0x10064ad5c]
+            +         ! : 9 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x181b24038]
+            +         ! : | 7 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 12,104  [0x181c0c950,0x181c0c9ac]
+            +         ! : | 2 DYLD-STUB$$pthread_mutex_unlock  (in libc++.1.dylib) + 8,12  [0x181b86920,0x181b86924]
+            +         ! : 7 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 220,192,...  [0x100649c04,0x100649be8,...]
+            +         ! : 3 fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks) + 108  [0x100649b94]
+            +         ! : | 2 DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 4  [0x100653828]
+            +         ! : | 1 std::mutex::lock()  (in libc++.1.dylib) + 16  [0x181b24010]
+            +         ! : |   1 DYLD-STUB$$pthread_mutex_lock  (in libc++.1.dylib) + 12  [0x181b86904]
+            +         ! : 2 std::mutex::lock()  (in libc++.1.dylib) + 24  [0x181b24018]
+            +         ! 20 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 52,380,...  [0x10064aad4,0x10064ac1c,...]
+            +         ! 8 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 412  [0x10064ac3c]
+            +         ! : 8 fragmentx::runtime::AllocationRouter::route_default(unsigned long, unsigned long, fragmentx::LifetimeHint) const  (in fragmentx_benchmarks) + 60,20,...  [0x100646f04,0x100646edc,...]
+            +         ! 5 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 468  [0x10064ac74]
+            +         ! : 2 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 80  [0x10064e4c0]
+            +         ! : | 2 _tlv_get_addr  (in libdyld.dylib) + 12,20  [0x18181c394,0x18181c39c]
+            +         ! : 2 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 72,84  [0x10064e4b8,0x10064e4c4]
+            +         ! : 1 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 56  [0x10064e4a8]
+            +         ! :   1 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18181c39c]
+            +         ! 2 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 68  [0x10064aae4]
+            +         ! : 2 fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 8  [0x100646ec4]
+            +         ! 2 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 1348  [0x10064e9b4]
+            +         ! 1 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 560  [0x10064acd0]
+            +         ! : 1 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18181c39c]
+            +         ! 1 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 588  [0x10064acec]
+            +         ! : 1 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18181c39c]
+            +         ! 1 fragmentx::site_hash_from_address(void const*)  (in fragmentx_benchmarks) + 412  [0x10064e460]
+            +         ! 1 std::mutex::unlock()  (in libc++.1.dylib) + 20  [0x181b2403c]
+            +         72 (anonymous namespace)::benchmark_fragmentx_allocator(benchmark::State&)  (in fragmentx_benchmarks) + 232  [0x100601124]
+            +         ! 70 fragmentx::Allocator::deallocate(void*)  (in fragmentx_benchmarks) + 28  [0x10064b3f4]
+            +         ! : 33 fragmentx::Allocator::Impl::deallocate_if_owned(void*)  (in fragmentx_benchmarks) + 56  [0x10064b454]
+            +         ! : | 19 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x181b24038]
+            +         ! : | + 19 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 12,72,...  [0x181c0c950,0x181c0c98c,...]
+            +         ! : | 7 fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks) + 84,108  [0x10064a16c,0x10064a184]
+            +         ! : | 4 fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks) + 108  [0x10064a184]
+            +         ! : | + 3 std::mutex::lock()  (in libc++.1.dylib) + 16  [0x181b24010]
+            +         ! : | + ! 3 pthread_mutex_lock  (in libsystem_pthread.dylib) + 64,12  [0x181c0c43c,0x181c0c408]
+            +         ! : | + 1 DYLD-STUB$$std::mutex::lock()  (in fragmentx_benchmarks) + 4  [0x100653828]
+            +         ! : | 1 DYLD-STUB$$std::mutex::unlock()  (in fragmentx_benchmarks) + 4  [0x100653834]
+            +         ! : | 1 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 124  [0x181c0c9c0]
+            +         ! : | 1 std::mutex::unlock()  (in libc++.1.dylib) + 4  [0x181b2402c]
+            +         ! : 17 fragmentx::Allocator::Impl::deallocate_if_owned(void*)  (in fragmentx_benchmarks) + 292,36,...  [0x10064b540,0x10064b440,...]
+            +         ! : 15 fragmentx::Allocator::Impl::deallocate_if_owned(void*)  (in fragmentx_benchmarks) + 280  [0x10064b534]
+            +         ! : | 8 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 56  [0x10064e4a8]
+            +         ! : | + 8 _tlv_get_addr  (in libdyld.dylib) + 28,12,...  [0x18181c3a4,0x18181c394,...]
+            +         ! : | 5 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 24,44,...  [0x10064e488,0x10064e49c,...]
+            +         ! : | 2 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 80  [0x10064e4c0]
+            +         ! : |   2 _tlv_get_addr  (in libdyld.dylib) + 0,20  [0x18181c388,0x18181c39c]
+            +         ! : 1 fragmentx::Allocator::Impl::deallocate_if_owned(void*)  (in fragmentx_benchmarks) + 164  [0x10064b4c0]
+            +         ! : | 1 _tlv_get_addr  (in libdyld.dylib) + 20  [0x18181c39c]
+            +         ! : 1 fragmentx::Allocator::Impl::deallocate_if_owned(void*)  (in fragmentx_benchmarks) + 252  [0x10064b518]
+            +         ! : | 1 fragmentx::runtime::AllocationRouter::has_policy() const  (in fragmentx_benchmarks) + 8  [0x100646ec4]
+            +         ! : 1 fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks) + 1348  [0x10064e9b4]
+            +         ! : 1 fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks) + 248  [0x10064a210]
+            +         ! : 1 std::mutex::unlock()  (in libc++.1.dylib) + 20  [0x181b2403c]
+            +         ! 2 fragmentx::Allocator::Impl::deallocate_if_owned(void*)  (in fragmentx_benchmarks) + 848  [0x10064b76c]
+            +         2 fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks) + 1236  [0x10064af74]
+            +         1 (anonymous namespace)::benchmark_fragmentx_allocator(benchmark::State&)  (in fragmentx_benchmarks) + 148  [0x1006010d0]
+            +         ! 1 fragmentx::Allocator::Allocator(fragmentx::Config const&)  (in fragmentx_benchmarks) + 52  [0x10064a978]
+            +         !   1 fragmentx::Allocator::Impl::Impl(fragmentx::Config const&)  (in fragmentx_benchmarks) + 1804  [0x100650ca4]
+            +         !     1 fragmentx::runtime::ArenaManager::create_arena(fragmentx::ArenaConfig const&)  (in fragmentx_benchmarks) + 64  [0x1006455d8]
+            +         !       1 fragmentx::runtime::RegionManager::acquire(unsigned long, fragmentx::runtime::RegionType)  (in fragmentx_benchmarks) + 380  [0x100644f4c]
+            +         !         1 <deduplicated_symbol>  (in fragmentx_benchmarks) + 20  [0x1006534ec]
+            +         !           1 fragmentx::runtime::page_size_impl()  (in fragmentx_benchmarks) + 16  [0x100644d10]
+            +         !             1 sysconf  (in libsystem_c.dylib) + 756  [0x181aabd14]
+            +         !               1 getpagesize  (in libsystem_c.dylib) + 104  [0x181aae640]
+            +         !                 1 sysctl  (in libsystem_c.dylib) + 120  [0x181aa59bc]
+            +         !                   1 __sysctl  (in libsystem_kernel.dylib) + 8  [0x181bcf460]
+            +         1 fragmentx::Allocator::deallocate(void*)  (in fragmentx_benchmarks) + 36  [0x10064b3fc]
+            810 benchmark::RunSpecifiedBenchmarks(benchmark::BenchmarkReporter*, benchmark::BenchmarkReporter*, std::basic_string<char>)  (in fragmentx_benchmarks) + 1032  [0x10060f730]
+              810 <deduplicated_symbol>  (in fragmentx_benchmarks) + 20  [0x100631c04]
+                810 benchmark::CPUInfo::Get()  (in fragmentx_benchmarks) + 80  [0x100634c58]
+                  810 benchmark::CPUInfo::CPUInfo()  (in fragmentx_benchmarks) + 1156,1164,...  [0x10063513c,0x100635144,...]
+
+Total number in stack (recursive counted multiple, when >=5):
+        10       _Block_object_dispose  (in dyld) + 0  [0x181835df4]
+        7       _tlv_get_addr  (in libdyld.dylib) + 0  [0x18181c388]
+        6       <deduplicated_symbol>  (in dyld) + 0  [0x181835e40]
+        6       invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld) + 0  [0x1818c2604]
+        6       mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld) + 0  [0x1818bf2c4]
+        5       mach_o::Error::~Error()  (in dyld) + 0  [0x1818ba004]
+
+Sort by top of stack, same collapsed (when >= 5):
+        dyld3::MachOLoaded::findClosestSymbol(unsigned long long, char const**, unsigned long long*) const  (in dyld)        2738
+        benchmark::CPUInfo::CPUInfo()  (in fragmentx_benchmarks)        810
+        mach_o::UnsafeHeader::forEachLoadCommand(void (load_command const*, bool&) block_pointer) const  (in dyld)        84
+        invocation function for block in mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld)        75
+        strrchr  (in libsystem_c.dylib)        67
+        invocation function for block in dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld)        55
+        dyld3::MachOFile::forEachLoadCommand(Diagnostics&, void (load_command const*, bool&) block_pointer) const  (in dyld)        45
+        <deduplicated_symbol>  (in dyld)        42
+        dyld4::APIs::findImageMappedAt(void const*, dyld3::MachOLoaded const**, bool*, char const**, void const**, unsigned long long*, unsigned char*, dyld4::Loader const**)  (in dyld)        38
+        fragmentx::site_hash_from_address(void const*)  (in fragmentx_benchmarks)        31
+        pthread_mutex_unlock  (in libsystem_pthread.dylib)        27
+        _Block_object_dispose  (in dyld)        22
+        fragmentx::Allocator::Impl::do_allocate(unsigned long, unsigned long, fragmentx::LifetimeHint, unsigned long long)  (in fragmentx_benchmarks)        22
+        fragmentx::Allocator::Impl::deallocate_if_owned(void*)  (in fragmentx_benchmarks)        19
+        _tlv_get_addr  (in libdyld.dylib)        16
+        invocation function for block in dyld3::MachOLoaded::getLayoutInfo(dyld3::MachOLoaded::LayoutInfo&) const  (in dyld)        12
+        dyld4::APIs::dladdr(void const*, dl_info*)  (in dyld)        11
+        dyld4::JustInTimeLoader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld)        11
+        invocation function for block in mach_o::UnsafeHeader::forEachSection(void (mach_o::UnsafeHeader::SectionInfo const&, bool&) block_pointer) const  (in dyld)        11
+        fragmentx::Allocator::Impl::get_thread_cache()  (in fragmentx_benchmarks)        10
+        mach_o::Error::~Error()  (in dyld)        9
+        fragmentx::runtime::AllocationRouter::route_default(unsigned long, unsigned long, fragmentx::LifetimeHint) const  (in fragmentx_benchmarks)        8
+        fragmentx::runtime::MetadataStore::take(void*)  (in fragmentx_benchmarks)        8
+        invocation function for block in dyld4::JustInTimeLoader::contains(dyld4::RuntimeState&, void const*, void const**, unsigned long long*, unsigned char*) const  (in dyld)        8
+        dladdr  (in libdyld.dylib)        7
+        fragmentx::runtime::MetadataStore::insert(void*, fragmentx::runtime::AllocationRecord const&)  (in fragmentx_benchmarks)        7
+        invocation function for block in mach_o::UnsafeHeader::preferredLoadAddress() const  (in dyld)        7
+        mach_o::UnsafeHeader::forEachSegment(void (mach_o::UnsafeHeader::SegmentInfo const&, bool&) block_pointer) const  (in dyld)        6
+        dyld3::MachOLoaded::getLinkEditLoadCommands(Diagnostics&, dyld3::MachOLoaded::LinkEditInfo&) const  (in dyld)        5
+        dyld3::kdebug_trace_dyld_duration_end(unsigned long long, unsigned int, dyld3::kt_arg, dyld3::kt_arg, dyld3::kt_arg)  (in dyld)        5
+
+Binary Images:
+       0x100600000 -        0x10065ca6f +fragmentx_benchmarks (0) <21647FB2-BEDB-30EC-8A2B-853181CD25BC> /Users/*/fragmentx_benchmarks
+       0x1817ac000 -        0x1817feb4b  libobjc.A.dylib (951.7) <FF1D8AE4-ABEF-35F1-A30A-1183B9CB414F> /usr/lib/libobjc.A.dylib
+       0x1817ff000 -        0x181833d07  libdyld.dylib (1378) <B147D877-D0C2-388F-B38D-D3132E39905F> /usr/lib/system/libdyld.dylib
+       0x181834000 -        0x1818da217  dyld (1.0.0 - 1378) <A237EF81-B68B-37BA-A165-92C965529534> /usr/lib/dyld
+       0x1818db000 -        0x1818de228  libsystem_blocks.dylib (96) <CC947089-488D-316B-A9C7-46DEC0F73145> /usr/lib/system/libsystem_blocks.dylib
+       0x1818df000 -        0x18193355f  libxpc.dylib (3102.120.13) <C40FCAE8-7A17-3D82-87CB-3DA4802ADEF1> /usr/lib/system/libxpc.dylib
+       0x181934000 -        0x1819549ff  libsystem_trace.dylib (1861.120.4) <D0FABAB3-5AE7-3F10-8C62-60CBF5D70850> /usr/lib/system/libsystem_trace.dylib
+       0x181955000 -        0x181a035f7  libcorecrypto.dylib (1922.121.1) <A01A158D-6FE7-3B1C-A2C4-6BCB90D7314A> /usr/lib/system/libcorecrypto.dylib
+       0x181a04000 -        0x181a541d7  libsystem_malloc.dylib (812.100.31) <5FAE4807-4D2B-3A95-A63A-DD96D3DA11B4> /usr/lib/system/libsystem_malloc.dylib
+       0x181a55000 -        0x181a9c23f  libdispatch.dylib (1542.100.32) <F071EFE4-299F-3089-ACC4-0025B8FFB52A> /usr/lib/system/libdispatch.dylib
+       0x181a9d000 -        0x181a9fffb  libsystem_featureflags.dylib (103) <71FCFFBD-85F8-3365-AFE0-BECEA4369122> /usr/lib/system/libsystem_featureflags.dylib
+       0x181aa0000 -        0x181b20d9f  libsystem_c.dylib (1752.120.2) <694B7881-1BF3-3D0F-8F19-B50AE4E8EF8A> /usr/lib/system/libsystem_c.dylib
+       0x181b21000 -        0x181bb1ae7  libc++.1.dylib (2100.43) <5013C0F8-84A9-3B56-9FEB-C353816A750F> /usr/lib/libc++.1.dylib
+       0x181bb2000 -        0x181bcc75f  libc++abi.dylib (2100.43) <E482D257-E5A0-3816-BD97-7B39342958DA> /usr/lib/libc++abi.dylib
+       0x181bcd000 -        0x181c0a2af  libsystem_kernel.dylib (12377.121.6) <CC1CF985-BC65-3725-809F-4C1E36B8F4BA> /usr/lib/system/libsystem_kernel.dylib
+       0x181c0b000 -        0x181c17b3b  libsystem_pthread.dylib (539.100.4) <4F33683C-18C8-39A1-800B-2E3BD43BCC13> /usr/lib/system/libsystem_pthread.dylib
+       0x181c18000 -        0x181c20963  libsystem_platform.dylib (375.120.2) <160FD864-8D15-36FC-9E97-9725388CFAFE> /usr/lib/system/libsystem_platform.dylib
+       0x181c21000 -        0x181c506eb  libsystem_info.dylib (600) <3D62F2D9-F516-31BF-83C7-E203D872300B> /usr/lib/system/libsystem_info.dylib
+       0x185be8000 -        0x185bf1e5f  libsystem_darwin.dylib (1752.120.2) <8858F025-745A-388E-9544-080781CC9A69> /usr/lib/system/libsystem_darwin.dylib
+       0x186053000 -        0x1860651b6  libsystem_notify.dylib (348.120.4) <64D76451-1E0C-369B-A631-54DA3140E083> /usr/lib/system/libsystem_notify.dylib
+       0x188320000 -        0x18833af7b  libsystem_networkextension.dylib (2226.120.19) <3A1DAD41-F14F-3595-B9BB-058A84308BE7> /usr/lib/system/libsystem_networkextension.dylib
+       0x1883bd000 -        0x1883d4fdf  libsystem_asl.dylib (406) <F40838DF-2F15-3F62-970F-DEE25706BF1B> /usr/lib/system/libsystem_asl.dylib
+       0x189f7b000 -        0x189f83387  libsystem_symptoms.dylib (2169.120.7) <F5029F5C-1BF3-31C7-892E-BC8606AC829E> /usr/lib/system/libsystem_symptoms.dylib
+       0x18e21f000 -        0x18e257257  libsystem_containermanager.dylib (725.120.2) <518BE44D-AA31-31E6-B44B-A37AD5E47040> /usr/lib/system/libsystem_containermanager.dylib
+       0x18f630000 -        0x18f6345d7  libsystem_configuration.dylib (1405.120.5) <0F7BBC1C-3D50-3E59-A31F-E4672A80BCEB> /usr/lib/system/libsystem_configuration.dylib
+       0x18f635000 -        0x18f63b8cf  libsystem_sandbox.dylib (2680.120.12) <EC3A75EA-44C0-3A0B-9BF7-71C117B0A9C6> /usr/lib/system/libsystem_sandbox.dylib
+       0x190c8f000 -        0x190c921fb  libquarantine.dylib (196.120.2) <5849009B-ACA3-3796-94C4-BBDF8D300EBA> /usr/lib/system/libquarantine.dylib
+       0x19142e000 -        0x191434d03  libsystem_coreservices.dylib (191.4.5) <9576143B-C303-35A3-BA63-1FD06EDA2BB1> /usr/lib/system/libsystem_coreservices.dylib
+       0x1919b9000 -        0x1919f6a77  libsystem_m.dylib (3312.100.1) <A7E0863C-101A-31A0-922B-ED9B02626151> /usr/lib/system/libsystem_m.dylib
+       0x1919f8000 -        0x1919fb527  libmacho.dylib (1378) <755441B4-C034-3E3A-8E3C-F424FBB28261> /usr/lib/system/libmacho.dylib
+       0x191a15000 -        0x191a223a7  libcommonCrypto.dylib (600035) <CE357BB1-2D49-37CC-9FFE-D093936B1475> /usr/lib/system/libcommonCrypto.dylib
+       0x191a23000 -        0x191a2cca3  libunwind.dylib (2100.2) <FC8F0C4E-6FB0-3E27-ABEF-B0FA720CD5E4> /usr/lib/system/libunwind.dylib
+       0x191a35000 -        0x191a3f7ff  libcopyfile.dylib (240) <8ACFAC7A-88E9-3EF4-853F-A9140FF110E5> /usr/lib/system/libcopyfile.dylib
+       0x191a40000 -        0x191a43987  libcompiler_rt.dylib (103.3) <AA79151F-C19D-3C7C-92F8-B10F04D82C1C> /usr/lib/system/libcompiler_rt.dylib
+       0x191a44000 -        0x191a4878b  libsystem_collections.dylib (1752.120.2) <72DB5BE7-EF78-37D0-8AAD-53E37CFE4287> /usr/lib/system/libsystem_collections.dylib
+       0x191a49000 -        0x191a4c4cf  libsystem_secinit.dylib (168.100.7) <E525C566-CDA4-3D99-B12B-1615FD54A1F3> /usr/lib/system/libsystem_secinit.dylib
+       0x191a4d000 -        0x191a4fbf7  libremovefile.dylib (85.100.6) <635E661D-80A7-340D-A165-3F7D318FDFC9> /usr/lib/system/libremovefile.dylib
+       0x191a50000 -        0x191a50f27  libkeymgr.dylib (31) <8C08891A-DF1C-3DCC-AB64-4742FD6BE9BA> /usr/lib/system/libkeymgr.dylib
+       0x191a51000 -        0x191a59e37  libsystem_dnssd.dylib (2881.120.11) <6F45DF3F-233B-3BC3-BA8C-B43E7DA884BF> /usr/lib/system/libsystem_dnssd.dylib
+       0x191a5a000 -        0x191a5f09b  libcache.dylib (95) <189B576E-6176-3F82-8FA4-5914B0BEAEE7> /usr/lib/system/libcache.dylib
+       0x191a60000 -        0x191a61ce3  libSystem.B.dylib (1356) <D65E4112-C151-3FF8-BEB7-4841436012D6> /usr/lib/libSystem.B.dylib
+       0x284c97000 -        0x284c9e349  libRosetta.dylib (367.9) <8651ED4F-6506-3788-B56B-32EE414A85CA> /usr/lib/libRosetta.dylib
+       0x2868b4000 -        0x2868b7a4b  libsystem_darwindirectory.dylib (122) <CF277A2C-C818-3F16-8B3F-3C7B39FCD164> /usr/lib/system/libsystem_darwindirectory.dylib
+       0x2868b8000 -        0x2868c15d3  libsystem_eligibility.dylib (319.121.1) <DDAC0531-0262-3DDC-8EC8-80EB9438847A> /usr/lib/system/libsystem_eligibility.dylib
+       0x2868c2000 -        0x2868c988b  libsystem_sanitizers.dylib (26.1) <44C4234F-8B2D-38D3-A774-B4B3C75AF3A7> /usr/lib/system/libsystem_sanitizers.dylib
+       0x2868ca000 -        0x2868cabb7  libsystem_trial.dylib (474.2.18.2) <68C583BA-AFF5-3916-86AE-6E38BFEF98D6> /usr/lib/system/libsystem_trial.dylib

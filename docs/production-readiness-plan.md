@@ -16,6 +16,7 @@ and explicit.
 | Installable, relocatable package | Passed on tested targets | `cmake --install`, moved prefix, external CMake consumer, and runtime discovery passed on macOS arm64 and Ubuntu-container arm64. Hosted CI and native Linux install tests remain. |
 | Reproducible actual-application allocator comparison | Partial; container evidence recorded | Five process runs each for SQLite and Git on Ubuntu arm64 container against system malloc, jemalloc, mimalloc, FragmentX default, and a trace-derived routing policy. Ownership-gated raw JSON, traces, inputs and paired intervals are committed. Git has a 36.6–67.9% fallback share. A native macOS SQLite sample was rejected at a 1,000-owned-allocation floor after recording only 151 FragmentX-owned allocations; profile evidence shows allocator-zone bypass. A passing floor is not proof of full coverage. No valid native macOS or native Linux hardware comparison yet. |
 | Performance and memory acceptance criteria | No-go | SQLite is 3.67× slower and 35% higher RSS under FragmentX default. Git default is 13% slower (paired CI 1.04–1.22); policy latency interval includes parity. Both Git modes use 2.66–2.78× system RSS. Profile and address these before any production recommendation. |
+| Profile-guided runtime efficiency | Preliminary; application validation pending | Native macOS `sample` found repeated `dladdr()` lookup dominating the allocator API microbenchmark. An exact-address thread-local cache reduced five-process median from 1077.6 to 28.9 ns/op; system malloc measured 16.6 ns/op in the same build. Linux, policy, multi-callsite and application validation remain. |
 | Platform and application support contract | Partial | Narrow 0.11 scope to tested ELF Linux and non-protected macOS targets. A native macOS SQLite audit found direct allocator-zone calls bypass the current malloc interposer; validate allocator API coverage per target application. Decide whether Windows remains unsupported in 1.0 or receives a dedicated backend and native tests. |
 | Release automation and artifacts | Partial | Debug/Release/ASan/UBSan and Linux TSan workflows plus install-relocation tests are configured. They have not run on hosted CI; add tagged hashes, supported-platform ABI checks, SBOM/license data, and release-note generation. |
 | User-facing operations and failure recovery | Not ready | Document policy generation/compatibility, disabling FragmentX, diagnosis, crash collection, process-lifetime memory retention, rollback and supported executable constraints. |
@@ -56,15 +57,19 @@ and explicit.
 
 ## Immediate next work
 
-1. Resolve allocator coverage on macOS. The native SQLite profile shows that
+1. Re-run SQLite, Git, and multi-callsite allocator measurements with the
+   site-hash cache enabled. The macOS microbenchmark shows a large fast-path
+   reduction, but the existing application results predate it. Preserve paired
+   raw data and measure memory/RSS alongside runtime.
+2. Resolve allocator coverage on macOS. The native SQLite profile shows that
    `malloc_zone_malloc` traffic bypasses the current malloc interposer. The
    runner now enforces an explicit floor on allocations served by FragmentX,
    but that is only a sanity check. Add and validate complete zone API ownership support, or
    formally exclude zone-API applications from the supported use cases.
-2. Run the saved SQLite and Git workloads on native Linux x86_64 with
+3. Run the saved SQLite and Git workloads on native Linux x86_64 with
    `perf`/hardware counters. The available Linux environment is an arm64
    Docker container on Apple Silicon and cannot provide that evidence.
-3. After full-path profiles and ownership/coverage validation, decide whether
+4. After full-path profiles and ownership/coverage validation, decide whether
    to implement a measured runtime optimization or narrow the supported use
    cases. Preserve the current Linux SQLite/Git results and macOS coverage
    audit unchanged as baselines.
