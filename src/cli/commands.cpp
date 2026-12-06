@@ -85,6 +85,7 @@ void write_metric_provenance(std::ostream& out, const SimulatedMetrics& metrics)
 
 int cmd_doctor() {
   std::cout << "\nChecking FragmentX system environment...\n\n";
+  bool checks_passed = true;
 
   // Check 1: Virtual memory mmap support
 #if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
@@ -94,6 +95,7 @@ int cmd_doctor() {
     ::munmap(ptr, 4096);
   } else {
     std::cout << "  \033[31m✘\033[0m Virtual memory reservation (mmap anonymous): FAILED\n";
+    checks_passed = false;
   }
 #else
   std::cout << "  \033[33m?\033[0m Platform virtual memory: Windows VirtualAlloc\n";
@@ -109,13 +111,27 @@ int cmd_doctor() {
 #else
   long ps = 4096;
 #endif
-  std::cout << "  \033[32m✔\033[0m System page size: " << ps << " bytes\n";
+  if (ps > 0) {
+    std::cout << "  \033[32m✔\033[0m System page size: " << ps << " bytes\n";
+  } else {
+    std::cout << "  \033[31m✘\033[0m System page size: FAILED\n";
+    checks_passed = false;
+  }
 
   // Check 3: Clock resolution
 #if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
   struct timespec res{};
-  clock_getres(CLOCK_MONOTONIC, &res);
-  std::cout << "  \033[32m✔\033[0m Monotonic timer resolution: " << res.tv_nsec << " ns\n";
+  if (::clock_getres(CLOCK_MONOTONIC, &res) == 0 && res.tv_sec >= 0 &&
+      res.tv_nsec >= 0) {
+    const auto resolution_ns =
+        static_cast<uint64_t>(res.tv_sec) * 1'000'000'000ULL +
+        static_cast<uint64_t>(res.tv_nsec);
+    std::cout << "  \033[32m✔\033[0m Monotonic timer resolution: "
+              << resolution_ns << " ns\n";
+  } else {
+    std::cout << "  \033[31m✘\033[0m Monotonic timer resolution: FAILED\n";
+    checks_passed = false;
+  }
 #endif
 
   // Check 4: Interposition capabilities
@@ -126,8 +142,13 @@ int cmd_doctor() {
   std::cout << "    (Use Instrumented mode or Replay mode for full fidelity)\n";
 #endif
 
-  std::cout << "\n\033[32mSystem check passed. FragmentX is ready to optimize.\033[0m\n\n";
-  return 0;
+  if (checks_passed) {
+    std::cout << "\n\033[32mEnvironment checks passed. Target allocator coverage "
+                 "and production suitability were not tested.\033[0m\n\n";
+  } else {
+    std::cout << "\n\033[31mOne or more required environment checks failed.\033[0m\n\n";
+  }
+  return checks_passed ? 0 : 1;
 }
 
 int cmd_version() {
@@ -661,8 +682,14 @@ int cmd_run(int argc, char** argv) {
     poll_result = ::poll(&status_event, 1, 10000);
   } while (poll_result < 0 && errno == EINTR);
   char runtime_status = '\0';
-  if (poll_result > 0 && (status_event.revents & POLLIN))
-    (void)::read(status_pipe[0], &runtime_status, sizeof(runtime_status));
+  if (poll_result > 0 && (status_event.revents & POLLIN)) {
+    ssize_t bytes_read;
+    do {
+      bytes_read = ::read(status_pipe[0], &runtime_status, sizeof(runtime_status));
+    } while (bytes_read < 0 && errno == EINTR);
+    if (bytes_read != static_cast<ssize_t>(sizeof(runtime_status)))
+      runtime_status = '\0';
+  }
 
   if (poll_result <= 0 || runtime_status != 'R') {
     ::close(status_pipe[0]);
@@ -698,8 +725,14 @@ int cmd_run(int argc, char** argv) {
       policy_poll = ::poll(&policy_event, 1, 2000);
     } while (policy_poll < 0 && errno == EINTR);
     char policy_status = '\0';
-    if (policy_poll > 0 && (policy_event.revents & POLLIN))
-      (void)::read(status_pipe[0], &policy_status, sizeof(policy_status));
+    if (policy_poll > 0 && (policy_event.revents & POLLIN)) {
+      ssize_t bytes_read;
+      do {
+        bytes_read = ::read(status_pipe[0], &policy_status, sizeof(policy_status));
+      } while (bytes_read < 0 && errno == EINTR);
+      if (bytes_read != static_cast<ssize_t>(sizeof(policy_status)))
+        policy_status = '\0';
+    }
     ::close(status_pipe[0]);
     if (policy_status != 'P') {
       std::cerr << "FragmentX loaded the requested policy, but the target did not "
