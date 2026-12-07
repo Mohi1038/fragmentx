@@ -95,6 +95,7 @@ uncertainty intervals, and limitations are in
 ## Documentation
 
 - [Platform support and interposition limits](docs/platform-support.md)
+- [Safe evaluation, disabling, and failure recovery](docs/operations.md)
 - [Production-readiness plan and release gates](docs/production-readiness-plan.md)
 - [Production-readiness report and benchmark evidence](docs/production-readiness-report.md)
 - [0.11 implementation report](docs/fragmentx-0.11-report.md)

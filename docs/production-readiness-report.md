@@ -86,6 +86,12 @@ This experiment supports the conclusion that reducing the default region size ca
 - Git's manually generated top-site policy routed 24,290 of 80,488 reported FragmentX allocations; 29,420 allocations used the system fallback. The policy was partial and is not suitable as evidence of a workload-optimized policy.
 - A separate four-thread Git run produced valid packs whose sizes/hashes varied across allocator runs. It is retained as a methodology finding, not used for the main paired timing comparison. Single-thread pack generation was chosen to eliminate compression-output variation.
 
+### Operational and ABI hardening follow-up
+
+Added [`operations.md`](operations.md) with isolated-run guidance, how to interpret the runtime handshake and summary, rollback instructions, failure recovery, and privacy handling for traces and policies. The guide explicitly warns that `doctor` does not validate target coverage, and that ordinary direct invocation is the rollback path. Relative documentation links in the guide and its entry points were checked.
+
+Extended the Linux native allocator smoke fixture with `reallocarray` multiplication-overflow coverage: it requires a null result and `ENOMEM`, then verifies the original block remains readable and unchanged before freeing it. This exercises the Linux interposed symbol; it is not claimed as macOS API coverage. After this fixture change, macOS arm64 Release CTest passed 74/74 and Ubuntu 24.04 arm64 Docker Release CTest passed 75/75, including native allocator interposition, Git integration, and install relocation. These results remain host/container validation, not native Linux hardware evidence.
+
 ### Optimizer finding
 
 Running the existing optimizer on the captured SQLite trace evaluated four candidates. Every candidate failed configured constraints. Replay measured approximately 172–184 ns per operation versus a 50 ns system baseline; metadata overhead exceeded the configured limit. No optimizer-generated policy was available to benchmark. The application policy above is a diagnostic assignment generated from the trace's hottest site, not a candidate selected by FragmentX's empirical optimizer.

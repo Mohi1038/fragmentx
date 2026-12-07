@@ -1,3 +1,7 @@
+#if defined(__linux__)
+#define _GNU_SOURCE
+#endif
+
 #include <errno.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -55,15 +59,27 @@ int main(void) {
   void* (*volatile calloc_fn)(size_t, size_t) = calloc;
   if (calloc_fn(overflow_count, overflow_size) != NULL || errno != ENOMEM) return 10;
 
+#if defined(__linux__)
+  unsigned char* reallocarray_data = (unsigned char*)malloc(32);
+  if (!reallocarray_data) return 11;
+  memset(reallocarray_data, 0x6d, 32);
+  errno = 0;
+  void* (*volatile reallocarray_fn)(void*, size_t, size_t) = reallocarray;
+  if (reallocarray_fn(reallocarray_data, overflow_count, overflow_size) != NULL ||
+      errno != ENOMEM || reallocarray_data[0] != 0x6d ||
+      reallocarray_data[31] != 0x6d) return 12;
+  free(reallocarray_data);
+#endif
+
   ThreadArgs args = {grown, NULL};
   pthread_t thread;
-  if (pthread_create(&thread, NULL, thread_worker, &args) != 0) return 11;
+  if (pthread_create(&thread, NULL, thread_worker, &args) != 0) return 13;
   grown = NULL;
-  if (pthread_join(thread, NULL) != 0 || !args.allocated_on_thread) return 12;
+  if (pthread_join(thread, NULL) != 0 || !args.allocated_on_thread) return 14;
   free(args.allocated_on_thread);  // cross-thread free
 
   void* large = malloc(4 * 1024 * 1024);
-  if (!large) return 13;
+  if (!large) return 15;
   memset(large, 0xa5, 4 * 1024 * 1024);
 
   free(large);
