@@ -1,0 +1,23 @@
+{
+  "app": "sqlite",
+  "backend": "jemalloc",
+  "repetition": 3,
+  "command": [
+    "/usr/bin/sqlite3",
+    "-batch",
+    "/tmp/fx-prod-final/sqlite-region64-current/sqlite-r3-jemalloc.sqlite"
+  ],
+  "exit_code": 0,
+  "elapsed_ns_measured": 30492958,
+  "child_user_cpu_ns_measured": 19440000,
+  "child_system_cpu_ns_measured": 2915999,
+  "peak_rss_bytes_measured": 20754432,
+  "work_units_derived": 28484,
+  "work_units_per_second_derived": 934117.313249833,
+  "stdout_bytes_measured": 2995,
+  "stdout_sha256": "7e5c5b1ce0156239f5ad89973f958ab9aad19f75cf1de00dcd622f2f1feb65d6",
+  "stderr": "",
+  "input_sha256": "64e7ea672e9239a48759550f126710f340cad565e1ad4e56c43d7efab9f797af",
+  "database_bytes_measured": 3473408,
+  "database_sha256": "3716888c2c4868e4afa4b0a0e30f7d8b23d161ac1f62ea1692becf02e720c411"
+}

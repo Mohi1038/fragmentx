@@ -16,16 +16,18 @@ and explicit.
 | Installable, relocatable package | Passed on tested targets | `cmake --install`, moved prefix, external CMake consumer, and runtime discovery passed on macOS arm64 and Ubuntu-container arm64. Hosted CI and native Linux install tests remain. |
 | Reproducible actual-application allocator comparison | Partial; container evidence recorded | Five process runs each for SQLite and Git on Ubuntu arm64 container against system malloc, jemalloc, mimalloc, FragmentX default, and a trace-derived routing policy. Ownership-gated raw JSON, traces, inputs and paired intervals are committed. Git has a 36.6–67.9% fallback share. A native macOS SQLite sample was rejected at a 1,000-owned-allocation floor after recording only 151 FragmentX-owned allocations; profile evidence shows allocator-zone bypass. A passing floor is not proof of full coverage. No valid native macOS or native Linux hardware comparison yet. |
 | Performance and memory acceptance criteria | No-go | Repeated container comparison after the fast-path change finds SQLite default statistically compatible with system timing (1.03×, 0.88–1.19) but 35% higher RSS; policy mode is 1.23× (1.02–1.49) and 47% higher RSS. Git timing intervals are wide and include parity, while both modes use 2.66–2.78× system RSS. Earlier session showed materially different absolute times; native platform repeats remain necessary. |
-| Profile-guided runtime efficiency | Bottlenecks measured; remediation incomplete | Native macOS `sample` found repeated `dladdr()` lookup dominating the allocator API microbenchmark. An exact-address thread-local cache reduced five-process median from 1077.6 to 28.9 ns/op; system malloc measured 16.6 ns/op in the same build. Linux Git `smaps` identified a 64 MiB resident arena high-water accounting for most of its RSS gap; no reclamation or region-sizing fix has been validated yet. |
+| Profile-guided runtime efficiency | Bottlenecks measured; remediation incomplete | Native macOS `sample` found repeated `dladdr()` lookup dominating the allocator API microbenchmark. An exact-address thread-local cache reduced five-process median from 1077.6 to 28.9 ns/op; system malloc measured 16.6 ns/op in the same build. Linux-container Git `smaps` identified a 64 MiB resident arena high-water accounting for most of its RSS gap. A 16 MiB region experiment lowered Git RSS about 43–44%, but reduced FragmentX-owned allocations and failed the prior default-mode coverage floor; SQLite RSS did not improve. No production remediation is validated. |
 | Platform and application support contract | Partial | Narrow 0.11 scope to tested ELF Linux and non-protected macOS targets. A native macOS SQLite audit found direct allocator-zone calls bypass the current malloc interposer; validate allocator API coverage per target application. Decide whether Windows remains unsupported in 1.0 or receives a dedicated backend and native tests. |
 | Release automation and artifacts | Partial | Debug/Release/ASan/UBSan and Linux TSan workflows plus install-relocation tests are configured. They have not run on hosted CI; add tagged hashes, supported-platform ABI checks, SBOM/license data, and release-note generation. |
 | User-facing operations and failure recovery | Partial | Added a top-level README with build/run entry points, experimental status, platform limitations, and links to evidence. Still document policy compatibility, disabling FragmentX, diagnosis, crash collection, process-lifetime memory retention, rollback, and supported executable constraints. |
 
 ## Ordered work plan
 
-1. Evaluate the measured 64 MiB arena high-water on Git. Compare safe reuse,
-   decommit, and bounded-region configurations against the same five-run
-   end-to-end workload, recording fallback, latency, resident pages, and
+1. The 16 MiB configuration experiment is complete: it lowers Git RSS but
+   increases system fallback and fails the prior default ownership floor;
+   SQLite sees no RSS benefit. Keep 64 MiB as the default. Next evaluate safe
+   region reuse/decommit or a separately named bounded-memory profile against
+   the same workloads, recording fallback, latency, resident pages, and
    correctness. Do not trade RSS for hidden system fallback.
 2. Repeat paired SQLite and Git tests on native Linux x86_64 and native Linux
    arm64. Keep at least five process repetitions, raw records and exact
@@ -59,11 +61,12 @@ and explicit.
 
 ## Immediate next work
 
-1. Design and measure a safe policy for arena capacity and reclamation. The
-   new Git profile ties most of the 71 MiB RSS gap to a 64 MiB resident bump
-   high-water. Any region-size or reclamation change must be compared across
-   system malloc, jemalloc, mimalloc, FragmentX default and policy modes, with
-   allocation fallback and output correctness recorded.
+1. Design and measure safe arena reuse/decommit or a separately named bounded
+   memory profile. The 16 MiB experiment reduced Git RSS by about 48 MiB but
+   increased fallback, failed the former default ownership floor, and did not
+   help SQLite, so the 64 MiB default remains unchanged. Compare any further
+   change across system malloc, jemalloc, mimalloc, FragmentX default and
+   policy modes, with allocation fallback and output correctness recorded.
 2. Resolve allocator coverage on macOS. The native SQLite profile shows that
    `malloc_zone_malloc` traffic bypasses the current malloc interposer. The
    runner now enforces an explicit floor on allocations served by FragmentX,
