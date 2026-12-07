@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import datetime
+import hashlib
 import json
 import os
 import pathlib
@@ -64,6 +66,7 @@ def main() -> int:
     parser.add_argument("--smaps-output", type=pathlib.Path, required=True)
     parser.add_argument("--stdin", type=pathlib.Path)
     parser.add_argument("--stdout", type=pathlib.Path)
+    parser.add_argument("--source-root", type=pathlib.Path)
     parser.add_argument("--sample-interval-ms", type=float, default=5.0)
     parser.add_argument("--env", action="append", default=[], metavar="KEY=VALUE")
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -84,12 +87,44 @@ def main() -> int:
             parser.error(f"invalid --env value: {item!r}")
         child_env[key] = value
 
+    input_sha256 = None
+    input_bytes = None
+    if args.stdin:
+        digest = hashlib.sha256()
+        input_bytes = 0
+        with args.stdin.open("rb") as input_file:
+            for chunk in iter(lambda: input_file.read(1024 * 1024), b""):
+                digest.update(chunk)
+                input_bytes += len(chunk)
+        input_sha256 = digest.hexdigest()
+
+    source_revision = None
+    source_dirty = None
+    if args.source_root:
+        revision = subprocess.run(
+            ["git", "-C", str(args.source_root), "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True,
+        )
+        dirty = subprocess.run(
+            ["git", "-C", str(args.source_root), "status", "--porcelain"],
+            check=True, capture_output=True, text=True,
+        )
+        source_revision = revision.stdout.strip()
+        source_dirty = bool(dirty.stdout.strip())
+
+    preload_hashes = {}
+    for item in child_env.get("LD_PRELOAD", "").split(":"):
+        if item and pathlib.Path(item).is_file():
+            digest = hashlib.sha256(pathlib.Path(item).read_bytes()).hexdigest()
+            preload_hashes[item] = digest
+
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.smaps_output.parent.mkdir(parents=True, exist_ok=True)
     stdin_file = args.stdin.open("rb") if args.stdin else subprocess.DEVNULL
     stdout_file = args.stdout.open("wb") if args.stdout else subprocess.DEVNULL
     try:
         with tempfile.TemporaryFile(mode="w+b") as stderr_file:
+            started_at_utc = datetime.datetime.now(datetime.timezone.utc).isoformat()
             start_ns = time.monotonic_ns()
             child = subprocess.Popen(
                 command,
@@ -126,7 +161,14 @@ def main() -> int:
     args.smaps_output.write_text(peak_smaps)
     mappings = parse_mappings(peak_smaps)
     result = {
+        "started_at_utc": started_at_utc,
         "command": command,
+        "input_path": str(args.stdin) if args.stdin else None,
+        "input_bytes": input_bytes,
+        "input_sha256": input_sha256,
+        "source_revision": source_revision,
+        "source_dirty": source_dirty,
+        "preload_library_sha256": preload_hashes,
         "environment_overrides": args.env,
         "platform": platform.platform(),
         "machine": platform.machine(),
