@@ -42,9 +42,13 @@ int main(void) {
   if (!foreign) return 3;
   memset(foreign, 0x29, 64);
   if (malloc_usable_size(foreign) < 64) return 4;
+  volatile size_t foreign_failure_size = SIZE_MAX;
+  errno = 0;
+  if (realloc(foreign, foreign_failure_size) != NULL || errno != ENOMEM ||
+      foreign[0] != 0x29 || foreign[63] != 0x29) return 5;
   unsigned char* foreign_grown = (unsigned char*)realloc(foreign, 128);
   if (!foreign_grown || foreign_grown[0] != 0x29 || foreign_grown[63] != 0x29)
-    return 5;
+    return 6;
   free(foreign_grown);
   dlclose(libc_handle);
 #endif
