@@ -1,8 +1,8 @@
 # FragmentX production-readiness report
 
-**Assessment date:** 2026-12-05  
+**Assessment date:** 2026-12-07
 **Branch:** `fragmentx-0.11`  
-**Decision:** Not production-ready. Runtime integration and installation work on the tested targets, but the existing external application measurements show substantial FragmentX memory overhead and a large SQLite latency regression. Those application runs predate the site-hash fast-path change below and must be repeated; more native-platform validation and profiling are also required before recommending it for production workloads.
+**Decision:** Not production-ready. Runtime integration and installation work on the tested targets, but FragmentX still has substantial measured RSS overhead, incomplete API interception for some applications, and no native Linux hardware validation. The post-cache same-session SQLite default timing is compatible with system malloc, while Git latency is inconclusive; these results do not show a general performance advantage.
 
 ## Gates completed in this pass
 
@@ -13,6 +13,8 @@
 - Added an installed-package consumer test. It installs to a temporary prefix, moves the prefix, builds an external CMake consumer, hides the build-tree allocator library, and verifies that the relocated CLI finds the installed library.
 - Expanded CI to build Debug and Release on Linux and macOS, with ASan/UBSan runs and a separate Linux TSan job. These workflow changes are committed but have not yet run on GitHub-hosted runners.
 - Profiled the native macOS Release allocator microbenchmark and removed repeated dynamic-loader symbol lookup from the common site-hash path by adding a bounded thread-local address-to-hash cache. The exact ASLR-stable hash value and collision behavior are unchanged; this only caches exact return-address matches.
+- Added allocator summary counters for active mapped arena capacity and bump-cursor high-water, plus a Linux `/proc` process-memory sampler. The summary labels capacity and cursor as distinct from RSS and live bytes.
+- Sampled the fixed Git pack workload's `smaps` under system malloc and FragmentX. The largest FragmentX anonymous mapping is 96 MiB, of which 64 MiB was resident at the sampled peak; runtime cursor accounting also reports 64 MiB. This explains most of this run's RSS difference and directs the next experiment toward arena high-water retention.
 
 ## Profile-guided site-hash fast path (experimental)
 
@@ -22,7 +24,7 @@ Five paired fresh-process Release measurements of that one microbenchmark on mac
 
 The large microbenchmark delta is consistent with removing repeated `dladdr()` work, but independent verification is still needed on Linux, multi-callsite workloads, policy routing, interposition, and real applications. A small direct-mapped cache collision only causes recomputation; null addresses are never cached. Thread-local storage bounds cache memory per participating thread.
 
-The installed package relocation test passed locally on macOS arm64 and Ubuntu 24.04 arm64. Current Debug and Release CTest passed **73/73 on macOS** and **74/74 on Ubuntu arm64 in Docker**. macOS and Linux arm64 ASan+UBSan and TSan each passed **71/71 core tests**; replacement interposition and install-relocation tests are excluded there because sanitizer runtimes also interpose allocation symbols. The Linux result is a container on an Apple Silicon host, not native Linux hardware.
+The installed package relocation test passed locally on macOS arm64 and Ubuntu 24.04 arm64. After the recent runtime-statistics changes, Debug and Release CTest passed **74/74 on macOS** and **75/75 on Ubuntu arm64 in Docker**. macOS and Linux arm64 ASan+UBSan and TSan each passed **72/72 core tests**; replacement interposition and install-relocation tests are excluded there because sanitizer runtimes also interpose allocation symbols. The Linux result is a container on an Apple Silicon host, not native Linux hardware.
 
 ## Application comparison results
 
@@ -58,12 +60,18 @@ To check whether the allocator microbenchmark reduction transfers to application
 
 The SQLite default interval includes parity; policy mode is slower in this run. Git intervals are too wide to identify a runtime winner. FragmentX RSS remains substantially higher on both workloads. SQLite outputs/database hashes and Git pack outputs matched across repetitions. Git default still falls back on 67.9% of allocation attempts; policy falls back on 36.6%. Raw records and reproduction details are in [`sqlite-sitehash-cache-ubuntu24-arm64/`](../benchmarks/results/production-readiness/sqlite-sitehash-cache-ubuntu24-arm64/) and [`git-pack-sitehash-cache-ubuntu24-arm64/`](../benchmarks/results/production-readiness/git-pack-sitehash-cache-ubuntu24-arm64/).
 
+### Git RSS mapping breakdown
+
+A separate `/proc` sampler then measured one clean-source Git run under each backend and saved `smaps` at the highest observed RSS. The sampled system peak was 41,700 KiB; FragmentX was 114,728 KiB, a 73,028 KiB (71.32 MiB) difference. FragmentX had one 96 MiB anonymous region mapping, with 64 MiB resident at the sampled peak. The runtime summary independently reports 96 MiB active region capacity and a 64 MiB aggregate bump cursor. The default configuration creates 64 MiB and 32 MiB regions; the 64 MiB resident portion accounts for about 90% of the sampled RSS gap. This is direct evidence that the general arena reached its 64 MiB bump high-water and retained those pages. The sampler can miss transient peaks, and the kernel merged the adjacent regions in `smaps`, so the precise resident page-to-arena attribution is not individually observable.
+
+FragmentX reported 2,385,311 live requested bytes, 2,386,651 live reserved bytes, and 1,048,640 metadata bytes at process exit. The 64 MiB bump cursor does not decrease when objects are freed. This explains why exit-time live bytes and metadata do not account for RSS, but it does not prove that all bump-cursor bytes contain reusable or live data. Reducing the region size without measuring fallback and latency could trade retained memory for more system allocations; no size change is made from this single profile. Raw JSON and full `smaps` snapshots plus the sampler are in [`git-rss-breakdown-ubuntu24-arm64/`](../benchmarks/results/production-readiness/git-rss-breakdown-ubuntu24-arm64/) and [`sample_process_memory.py`](../benchmarks/sample_process_memory.py).
+
 ### Correctness and routing evidence
 
 - SQLite was 3.45.1 on Ubuntu 24.04 arm64, glibc 2.39. All backends produced identical stdout and final database size/hash within every repetition.
 - The SQLite top-site policy was generated from the committed stable-hash capture. FragmentX reported 24,780 policy-routed allocations out of 24,820 runtime allocations and zero arena-exhaustion fallbacks. This proves the policy reached the runtime; its higher latency and RSS show that routing success is not optimization success.
 - The ownership-gated repeats declared minimums of 20,000 SQLite allocations and 25,000 Git allocations served by FragmentX. SQLite served 24,820 allocations per process with zero system fallbacks. Git default served 25,858 of 80,488 attempted allocations and fell back 54,630 times (67.9%); Git policy served 51,069 of 80,489 and fell back 29,420 times (36.6%). Both met the declared floors. The floor does not prove every allocator API was intercepted.
-- Shutdown summaries reported 8.64% internal slack and about 3.0 MiB metadata for SQLite; Git reported 0.06% slack and about 1.0 MiB metadata. These allocator counters are reported at process exit, not peak memory. Git's FragmentX process RSS exceeded system malloc by about 72 MiB, so the 1 MiB metadata counter alone does not explain the observed RSS gap.
+- Shutdown summaries reported 8.64% internal slack and about 3.0 MiB metadata for SQLite; Git reported 0.06% slack and about 1.0 MiB metadata. These allocator counters are reported at process exit, not peak memory. Git's FragmentX RSS exceeded system malloc by about 71 MiB in the memory sample; the separately measured 64 MiB resident arena high-water explains most of the gap.
 - Git was 2.43.0, packing 18,737 fixed object IDs from source revision `18600085238b9dbb53642f5f9cf097975d14c7ed`, with one pack thread. All backends produced identical 8,044,018-byte packs across repetitions, and each pack passed `git index-pack` validation.
 - Git's manually generated top-site policy routed 24,290 of 80,488 reported FragmentX allocations; 29,420 allocations used the system fallback. The policy was partial and is not suitable as evidence of a workload-optimized policy.
 - A separate four-thread Git run produced valid packs whose sizes/hashes varied across allocator runs. It is retained as a methodology finding, not used for the main paired timing comparison. Single-thread pack generation was chosen to eliminate compression-output variation.

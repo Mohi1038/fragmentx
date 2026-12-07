@@ -10,21 +10,23 @@ and explicit.
 | Gate | State | Evidence / remaining work |
 |---|---|---|
 | Preserve the 0.10 baseline and isolate 0.11 history | Passed | The 0.10 report and benchmark artifacts remain in history. 0.11 implementation, tests, and report are separate commits on `fragmentx-0.11`. |
-| Core correctness on supported host platforms | Partial | macOS arm64 Debug/Release (73/73 each) and Linux arm64 Ubuntu-container Debug/Release (74/74 each) passed, including install relocation. Linux x86_64 and native Linux remain untested. macOS protected targets cannot accept dyld injection. |
+| Core correctness on supported host platforms | Partial | After the region-statistics change, macOS arm64 Debug/Release passed 74/74 each and Linux arm64 Ubuntu-container Debug/Release passed 75/75 each, including install relocation. Linux x86_64 and native Linux remain untested. macOS protected targets cannot accept dyld injection. |
 | Native replacement API semantics | Partial | C/C++ fixtures cover malloc/free/calloc/realloc/alignment/overflow/cross-thread free. Linux SQLite and Git runs clear declared FragmentX-owned allocation floors. Git still falls back to system malloc for 36.6–67.9% of attempted allocations, depending on policy. The floor is not a complete API-coverage proof. Native macOS SQLite calls allocator-zone APIs that bypass the current shim. Need allocation-failure, huge-allocation, foreign-pointer, early-loader, shutdown, and long-running-process stress on each supported libc. |
-| Sanitizer and concurrency safety | Partial | macOS ASan+UBSan and TSan core suites passed; Linux arm64 Ubuntu-container ASan+UBSan and TSan core suites each passed 71/71. Replacement is intentionally not tested under sanitizer preload because both runtimes interpose malloc. Native Linux sanitizer runs and long-duration race stress remain. |
+| Sanitizer and concurrency safety | Partial | After the region-statistics change, macOS and Linux arm64 Ubuntu-container ASan+UBSan and TSan core suites each passed 72/72. Replacement is intentionally not tested under sanitizer preload because both runtimes interpose malloc. Native Linux sanitizer runs and long-duration race stress remain. |
 | Installable, relocatable package | Passed on tested targets | `cmake --install`, moved prefix, external CMake consumer, and runtime discovery passed on macOS arm64 and Ubuntu-container arm64. Hosted CI and native Linux install tests remain. |
 | Reproducible actual-application allocator comparison | Partial; container evidence recorded | Five process runs each for SQLite and Git on Ubuntu arm64 container against system malloc, jemalloc, mimalloc, FragmentX default, and a trace-derived routing policy. Ownership-gated raw JSON, traces, inputs and paired intervals are committed. Git has a 36.6–67.9% fallback share. A native macOS SQLite sample was rejected at a 1,000-owned-allocation floor after recording only 151 FragmentX-owned allocations; profile evidence shows allocator-zone bypass. A passing floor is not proof of full coverage. No valid native macOS or native Linux hardware comparison yet. |
 | Performance and memory acceptance criteria | No-go | Repeated container comparison after the fast-path change finds SQLite default statistically compatible with system timing (1.03×, 0.88–1.19) but 35% higher RSS; policy mode is 1.23× (1.02–1.49) and 47% higher RSS. Git timing intervals are wide and include parity, while both modes use 2.66–2.78× system RSS. Earlier session showed materially different absolute times; native platform repeats remain necessary. |
-| Profile-guided runtime efficiency | Microbenchmark improvement verified; app-level effect uncertain | Native macOS `sample` found repeated `dladdr()` lookup dominating the allocator API microbenchmark. An exact-address thread-local cache reduced five-process median from 1077.6 to 28.9 ns/op; system malloc measured 16.6 ns/op in the same build. A cached-source application comparison is recorded, but differing container load/session times prevent causal before/after attribution. Linux, policy and multi-callsite profile comparisons remain. |
+| Profile-guided runtime efficiency | Bottlenecks measured; remediation incomplete | Native macOS `sample` found repeated `dladdr()` lookup dominating the allocator API microbenchmark. An exact-address thread-local cache reduced five-process median from 1077.6 to 28.9 ns/op; system malloc measured 16.6 ns/op in the same build. Linux Git `smaps` identified a 64 MiB resident arena high-water accounting for most of its RSS gap; no reclamation or region-sizing fix has been validated yet. |
 | Platform and application support contract | Partial | Narrow 0.11 scope to tested ELF Linux and non-protected macOS targets. A native macOS SQLite audit found direct allocator-zone calls bypass the current malloc interposer; validate allocator API coverage per target application. Decide whether Windows remains unsupported in 1.0 or receives a dedicated backend and native tests. |
 | Release automation and artifacts | Partial | Debug/Release/ASan/UBSan and Linux TSan workflows plus install-relocation tests are configured. They have not run on hosted CI; add tagged hashes, supported-platform ABI checks, SBOM/license data, and release-note generation. |
 | User-facing operations and failure recovery | Partial | Added a top-level README with build/run entry points, experimental status, platform limitations, and links to evidence. Still document policy compatibility, disabling FragmentX, diagnosis, crash collection, process-lifetime memory retention, rollback, and supported executable constraints. |
 
 ## Ordered work plan
 
-1. Profile the SQLite/Git replacement paths that show higher latency/RSS.
-   Identify measured cost centers before implementing any performance fix.
+1. Evaluate the measured 64 MiB arena high-water on Git. Compare safe reuse,
+   decommit, and bounded-region configurations against the same five-run
+   end-to-end workload, recording fallback, latency, resident pages, and
+   correctness. Do not trade RSS for hidden system fallback.
 2. Repeat paired SQLite and Git tests on native Linux x86_64 and native Linux
    arm64. Keep at least five process repetitions, raw records and exact
    environment data; do not present container results as native evidence.
@@ -57,10 +59,11 @@ and explicit.
 
 ## Immediate next work
 
-1. Re-run SQLite, Git, and multi-callsite allocator measurements with the
-   site-hash cache enabled. The macOS microbenchmark shows a large fast-path
-   reduction, but the existing application results predate it. Preserve paired
-   raw data and measure memory/RSS alongside runtime.
+1. Design and measure a safe policy for arena capacity and reclamation. The
+   new Git profile ties most of the 71 MiB RSS gap to a 64 MiB resident bump
+   high-water. Any region-size or reclamation change must be compared across
+   system malloc, jemalloc, mimalloc, FragmentX default and policy modes, with
+   allocation fallback and output correctness recorded.
 2. Resolve allocator coverage on macOS. The native SQLite profile shows that
    `malloc_zone_malloc` traffic bypasses the current malloc interposer. The
    runner now enforces an explicit floor on allocations served by FragmentX,

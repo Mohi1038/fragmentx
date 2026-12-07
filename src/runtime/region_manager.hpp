@@ -24,7 +24,9 @@ enum class RegionType : uint8_t {
 struct Region {
   std::byte*   base      = nullptr; ///< Base virtual address.
   std::size_t  size      = 0;       ///< Total reserved bytes.
-  std::size_t  committed = 0;       ///< Bytes backed by physical pages.
+  /// Allocator-side commitment estimate. This is not measured RSS; Unix
+  /// anonymous mappings are demand-paged and OS commitment semantics differ.
+  std::size_t  committed = 0;
   std::size_t  cursor    = 0;       ///< Bump pointer offset (bytes from base).
   RegionType   type      = RegionType::Small;
   bool         in_use    = false;
@@ -47,9 +49,11 @@ struct Region {
   }
 };
 
-/// @brief Aggregate OS-level memory statistics.
+/// @brief Aggregate RegionManager accounting (not a process RSS measurement).
 struct RegionStats {
   std::size_t total_reserved  = 0;
+  /// Allocator ledger incremented by writable region size at acquisition.
+  /// This is not a measurement of resident/physically committed pages.
   std::size_t total_committed = 0;
   std::size_t total_released  = 0;
   uint64_t    regions_acquired = 0;

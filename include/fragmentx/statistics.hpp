@@ -59,7 +59,9 @@ struct AllocatorStatistics {
   /// Total bytes reserved across all FragmentX regions from the OS.
   uint64_t region_bytes_total   = 0;
 
-  /// Total bytes committed (backed by physical pages) across all regions.
+  /// Legacy RegionManager commitment ledger. This is allocator-side accounting,
+  /// not an OS measurement of committed or resident physical pages; do not use
+  /// it as RSS. Use external process metrics for actual resident memory.
   uint64_t region_bytes_committed = 0;
 
   /// Current virtual memory capacity in active allocator regions. This is
