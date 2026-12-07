@@ -59,7 +59,7 @@ add_test(NAME FragmentXRunRejectsUnappliedPolicy
 if(TARGET fragmentx_malloc AND
    (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Darwin"))
   add_executable(fragmentx_malloc_smoke integration/malloc_smoke.c)
-  target_link_libraries(fragmentx_malloc_smoke PRIVATE Threads::Threads)
+  target_link_libraries(fragmentx_malloc_smoke PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
   add_dependencies(fragmentx_malloc_smoke fragmentx_malloc)
   add_executable(fragmentx_malloc_cpp_smoke integration/malloc_cpp_smoke.cpp)
   target_compile_features(fragmentx_malloc_cpp_smoke PRIVATE cxx_std_20)
