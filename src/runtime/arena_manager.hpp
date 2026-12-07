@@ -47,6 +47,13 @@ struct Arena {
   void deallocate(void* ptr, uint32_t class_idx) noexcept;
 };
 
+/// Snapshot of virtual region capacity and monotonic bump-cursor usage.
+struct ArenaMemoryUsage {
+  uint32_t active_arenas = 0;
+  std::size_t reserved_bytes = 0;
+  std::size_t bump_cursor_bytes = 0;
+};
+
 /// @brief Creates and manages Arena objects, backed by RegionManager.
 class ArenaManager {
 public:
@@ -67,6 +74,10 @@ public:
 
   /// @brief Collect ArenaDescriptors for all active arenas.
   [[nodiscard]] std::vector<ArenaDescriptor> descriptors() const;
+
+  /// Return capacity/cursor totals without allocating. Safe for use from the
+  /// malloc-interposed runtime summary path.
+  [[nodiscard]] ArenaMemoryUsage memory_usage() const noexcept;
 
 private:
   RegionManager&           regions_;

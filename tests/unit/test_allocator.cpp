@@ -35,6 +35,30 @@ TEST(AllocatorTest, BasicLifecycle) {
   EXPECT_EQ(stats.reserved_bytes, 0u);
 }
 
+TEST(AllocatorTest, ReportsMappedRegionCapacityAndBumpCursorSeparately) {
+  Config cfg;
+  cfg.region_size = 4 * 1024 * 1024;
+  Allocator alloc(cfg);
+
+  auto before = alloc.statistics();
+  EXPECT_EQ(before.active_region_reserved_bytes, 6U * 1024U * 1024U);
+  EXPECT_EQ(before.region_bump_used_bytes, 0U);
+  EXPECT_EQ(before.live_bytes, 0U);
+
+  void* ptr = alloc.allocate(128);
+  ASSERT_NE(ptr, nullptr);
+  const auto during = alloc.statistics();
+  EXPECT_EQ(during.active_region_reserved_bytes, before.active_region_reserved_bytes);
+  EXPECT_GE(during.region_bump_used_bytes, 128U);
+  EXPECT_EQ(during.live_bytes, 128U);
+
+  alloc.deallocate(ptr);
+  const auto after = alloc.statistics();
+  EXPECT_EQ(after.live_bytes, 0U);
+  // Freeing an allocation does not rewind an arena's monotonic bump cursor.
+  EXPECT_EQ(after.region_bump_used_bytes, during.region_bump_used_bytes);
+}
+
 TEST(AllocatorTest, SeparateInstancesDoNotReuseStaleThreadCache) {
   {
     fragmentx::Allocator first;

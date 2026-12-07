@@ -133,6 +133,20 @@ std::vector<ArenaDescriptor> ArenaManager::descriptors() const {
   return out;
 }
 
+ArenaMemoryUsage ArenaManager::memory_usage() const noexcept {
+  ArenaMemoryUsage usage;
+  std::lock_guard<std::mutex> manager_lock(mutex_);
+  usage.active_arenas = static_cast<uint32_t>(arenas_.size());
+  for (const auto& arena : arenas_) {
+    std::lock_guard<std::mutex> arena_lock(arena->mutex);
+    if (arena->region) {
+      usage.reserved_bytes += arena->region->size;
+      usage.bump_cursor_bytes += arena->region->cursor;
+    }
+  }
+  return usage;
+}
+
 } // namespace runtime
 } // namespace fragmentx
 

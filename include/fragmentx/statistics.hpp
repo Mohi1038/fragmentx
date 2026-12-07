@@ -62,6 +62,15 @@ struct AllocatorStatistics {
   /// Total bytes committed (backed by physical pages) across all regions.
   uint64_t region_bytes_committed = 0;
 
+  /// Current virtual memory capacity in active allocator regions. This is
+  /// mapped capacity, not resident memory (RSS).
+  uint64_t active_region_reserved_bytes = 0;
+
+  /// Sum of active arenas' bump cursors. This is a high-water consumption
+  /// measure; frees and free-list reuse do not reduce it. It is not live bytes
+  /// or RSS.
+  uint64_t region_bump_used_bytes = 0;
+
   /// Bytes held in allocator-internal free lists (freed but not returned to OS).
   uint64_t free_list_bytes      = 0;
 

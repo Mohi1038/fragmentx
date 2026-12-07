@@ -302,6 +302,10 @@ static void print_runtime_summary() noexcept {
                static_cast<unsigned long long>(stats.policy_routed_allocations));
   std::fprintf(stderr, " Internal Slack:        %.2f%%\n",
                stats.internal_fragmentation_ratio * 100.0);
+  std::fprintf(stderr, " Active Region Capacity (not RSS): %llu bytes\n",
+               static_cast<unsigned long long>(stats.active_region_reserved_bytes));
+  std::fprintf(stderr, " Region Bump Cursor (high-water):  %llu bytes\n",
+               static_cast<unsigned long long>(stats.region_bump_used_bytes));
   std::fprintf(stderr, " Metadata Memory:       %llu bytes\n",
                static_cast<unsigned long long>(stats.metadata_bytes));
   std::fprintf(stderr, "=======================================================\n\n");
