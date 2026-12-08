@@ -7,6 +7,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #if defined(__linux__)
 #include <dlfcn.h>
@@ -27,7 +29,23 @@ static void* thread_worker(void* opaque) {
   return NULL;
 }
 
-int main(void) {
+int main(int argc, char** argv) {
+  if (argc == 2 && strcmp(argv[1], "--status-pipe-descendant") == 0)
+    return getenv("FRAGMENTX_RUNTIME_STATUS_FD") == NULL ? 0 : 21;
+
+  // `fragmentx run` uses a one-use status pipe. Its descriptor and environment
+  // marker must not leak into a new executable started by this target.
+  pid_t descendant = fork();
+  if (descendant < 0) return 22;
+  if (descendant == 0) {
+    execl(argv[0], argv[0], "--status-pipe-descendant", (char*)NULL);
+    _exit(127);
+  }
+  int descendant_status = 0;
+  if (waitpid(descendant, &descendant_status, 0) != descendant ||
+      !WIFEXITED(descendant_status) || WEXITSTATUS(descendant_status) != 0)
+    return 23;
+
 #if defined(__linux__)
   // Ask libc directly for a pointer, then exercise FragmentX's ownership-aware
   // forwarding paths with a pointer that its allocator did not create.

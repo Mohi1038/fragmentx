@@ -38,6 +38,7 @@
 
 #if defined(__linux__) || defined(__APPLE__)
 #  include <dlfcn.h>
+#  include <fcntl.h>
 #  include <unistd.h>
 #endif
 
@@ -244,16 +245,33 @@ static thread_local bool t_in_runtime = false;
 static std::atomic<bool> g_status_reported{false};
 static bool g_policy_requested = false;
 static pid_t g_runtime_owner_pid = 0;
+static int g_runtime_status_fd = -1;
 
 static void write_runtime_status(char status) noexcept {
-  const char* value = std::getenv("FRAGMENTX_RUNTIME_STATUS_FD");
-  if (!value || !*value) return;
-  int fd = 0;
-  for (const char* p = value; *p; ++p) {
-    if (*p < '0' || *p > '9' || fd > (INT_MAX - (*p - '0')) / 10) return;
-    fd = fd * 10 + (*p - '0');
+  int fd = g_runtime_status_fd;
+  if (status != 'P') {
+    const char* value = std::getenv("FRAGMENTX_RUNTIME_STATUS_FD");
+    if (!value || !*value) return;
+    fd = 0;
+    for (const char* p = value; *p; ++p) {
+      if (*p < '0' || *p > '9' || fd > (INT_MAX - (*p - '0')) / 10) return;
+      fd = fd * 10 + (*p - '0');
+    }
   }
   if (fd < 3) return;
+
+  if (status == 'R') {
+    // Keep the channel for this process's later policy result, but do not let
+    // exec'd descendants inherit it. Clear the descriptor number from their
+    // environment as well, so an unrelated descriptor cannot be mistaken for
+    // the launcher's private pipe.
+    g_runtime_status_fd = fd;
+    const int descriptor_flags = ::fcntl(fd, F_GETFD);
+    if (descriptor_flags >= 0)
+      (void)::fcntl(fd, F_SETFD, descriptor_flags | FD_CLOEXEC);
+    (void)::unsetenv("FRAGMENTX_RUNTIME_STATUS_FD");
+  }
+
   // Use write directly: this function runs during allocator initialization
   // and shutdown.
   ssize_t result;
