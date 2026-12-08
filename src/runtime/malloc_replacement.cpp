@@ -245,38 +245,49 @@ static thread_local bool t_in_runtime = false;
 static std::atomic<bool> g_status_reported{false};
 static bool g_policy_requested = false;
 static pid_t g_runtime_owner_pid = 0;
-static int g_runtime_status_fd = -1;
 
 static void write_runtime_status(char status) noexcept {
-  int fd = g_runtime_status_fd;
-  if (status != 'P') {
+  if (status == 'R' || status == 'F') {
     const char* value = std::getenv("FRAGMENTX_RUNTIME_STATUS_FD");
     if (!value || !*value) return;
-    fd = 0;
+    int fd = 0;
     for (const char* p = value; *p; ++p) {
       if (*p < '0' || *p > '9' || fd > (INT_MAX - (*p - '0')) / 10) return;
       fd = fd * 10 + (*p - '0');
     }
-  }
-  if (fd < 3) return;
+    if (fd < 3) return;
 
-  if (status == 'R') {
-    // Keep the channel for this process's later policy result, but do not let
-    // exec'd descendants inherit it. Clear the descriptor number from their
-    // environment as well, so an unrelated descriptor cannot be mistaken for
-    // the launcher's private pipe.
-    g_runtime_status_fd = fd;
-    const int descriptor_flags = ::fcntl(fd, F_GETFD);
-    if (descriptor_flags >= 0)
-      (void)::fcntl(fd, F_SETFD, descriptor_flags | FD_CLOEXEC);
-    (void)::unsetenv("FRAGMENTX_RUNTIME_STATUS_FD");
+    // The pipe is only for the launcher's initial ready/error handshake.
+    // Prevent exec'd descendants from inheriting it after a successful load;
+    // policy completion uses a separate process-id tagged status file.
+    if (status == 'R') {
+      const int descriptor_flags = ::fcntl(fd, F_GETFD);
+      if (descriptor_flags >= 0)
+        (void)::fcntl(fd, F_SETFD, descriptor_flags | FD_CLOEXEC);
+      (void)::unsetenv("FRAGMENTX_RUNTIME_STATUS_FD");
+    }
+
+    // Use write directly during allocator initialization.
+    ssize_t result;
+    do { result = ::write(fd, &status, sizeof(status)); }
+    while (result < 0 && errno == EINTR);
+    return;
   }
 
-  // Use write directly: this function runs during allocator initialization
-  // and shutdown.
-  ssize_t result;
-  do { result = ::write(fd, &status, sizeof(status)); }
-  while (result < 0 && errno == EINTR);
+  const char* path = std::getenv("FRAGMENTX_POLICY_STATUS_FILE");
+  if (!path || !*path) return;
+  int fd = ::open(path, O_WRONLY | O_APPEND | O_CLOEXEC | O_NOFOLLOW);
+  if (fd < 0) return;
+
+  char record[64]{};
+  const int length = std::snprintf(record, sizeof(record), "%ld %c\n",
+                                   static_cast<long>(::getpid()), status);
+  if (length > 0 && static_cast<std::size_t>(length) < sizeof(record)) {
+    ssize_t result;
+    do { result = ::write(fd, record, static_cast<std::size_t>(length)); }
+    while (result < 0 && errno == EINTR);
+  }
+  (void)::close(fd);
 }
 
 static void report_runtime_status(char status) noexcept {

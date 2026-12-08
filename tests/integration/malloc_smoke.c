@@ -135,5 +135,11 @@ int main(int argc, char** argv) {
   free(c_aligned);
   free(aligned);
   free(zeroed);
+
+  // Policy completion must not depend on the target preserving inherited
+  // descriptors; Python and other runtimes may close them during startup.
+  if (getenv("FRAGMENTX_POLICY_STATUS_FILE")) {
+    for (int fd = 3; fd < 64; ++fd) (void)close(fd);
+  }
   return 0;
 }

@@ -541,6 +541,14 @@ int cmd_run(int argc, char** argv) {
   std::string policy_file;
   bool summary_requested = false;
   int cmd_start = -1;
+#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
+  struct PolicyStatusFileCleanup {
+    std::string path;
+    ~PolicyStatusFileCleanup() {
+      if (!path.empty()) (void)::unlink(path.c_str());
+    }
+  } policy_status_file;
+#endif
 
   for (int i = 0; i < argc; ++i) {
     std::string arg = argv[i];
@@ -631,8 +639,22 @@ int cmd_run(int argc, char** argv) {
       std::perror("Unable to set FRAGMENTX_POLICY");
       return 1;
     }
+    char status_path[] = "/tmp/fragmentx-policy-status-XXXXXX";
+    const int status_file_fd = ::mkstemp(status_path);
+    if (status_file_fd < 0) {
+      std::perror("Unable to create policy status file");
+      return 1;
+    }
+    (void)::close(status_file_fd);
+    policy_status_file.path = status_path;
+    if (::setenv("FRAGMENTX_POLICY_STATUS_FILE",
+                 policy_status_file.path.c_str(), 1) != 0) {
+      std::perror("Unable to configure policy status file");
+      return 1;
+    }
   } else {
     ::unsetenv("FRAGMENTX_POLICY");
+    ::unsetenv("FRAGMENTX_POLICY_STATUS_FILE");
   }
 
   if (summary_requested) {
@@ -666,6 +688,7 @@ int cmd_run(int argc, char** argv) {
   ::close(status_pipe[1]);
   ::unsetenv(preload_variable);
   ::unsetenv("FRAGMENTX_POLICY");
+  ::unsetenv("FRAGMENTX_POLICY_STATUS_FILE");
   ::unsetenv("FRAGMENTX_SUMMARY");
   ::unsetenv("FRAGMENTX_RUNTIME_STATUS_FD");
 
@@ -717,31 +740,29 @@ int cmd_run(int argc, char** argv) {
     return 1;
   }
 
+  if (status_pipe[0] >= 0) {
+    ::close(status_pipe[0]);
+    status_pipe[0] = -1;
+  }
   if (!canonical_policy_path.empty() && WIFEXITED(status) &&
       WEXITSTATUS(status) == 0) {
-    pollfd policy_event{status_pipe[0], POLLIN | POLLHUP, 0};
-    int policy_poll;
-    do {
-      policy_poll = ::poll(&policy_event, 1, 2000);
-    } while (policy_poll < 0 && errno == EINTR);
+    bool policy_was_routed = false;
+    std::ifstream policy_status_stream(policy_status_file.path);
+    long reported_pid = 0;
     char policy_status = '\0';
-    if (policy_poll > 0 && (policy_event.revents & POLLIN)) {
-      ssize_t bytes_read;
-      do {
-        bytes_read = ::read(status_pipe[0], &policy_status, sizeof(policy_status));
-      } while (bytes_read < 0 && errno == EINTR);
-      if (bytes_read != static_cast<ssize_t>(sizeof(policy_status)))
-        policy_status = '\0';
+    while (policy_status_stream >> reported_pid >> policy_status) {
+      if (reported_pid == static_cast<long>(pid) && policy_status == 'P') {
+        policy_was_routed = true;
+        break;
+      }
     }
-    ::close(status_pipe[0]);
-    if (policy_status != 'P') {
+    if (!policy_was_routed) {
       std::cerr << "FragmentX loaded the requested policy, but the target did not "
                    "route any successful allocations through a policy arena. "
                    "The policy may not match this executable or workload.\n";
       return 3;
     }
   }
-  if (status_pipe[0] >= 0) ::close(status_pipe[0]);
 
   if (WIFEXITED(status)) return WEXITSTATUS(status);
   if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);
