@@ -55,6 +55,25 @@ public:
     return node;
   }
 
+  /// @brief Pop the first block whose address satisfies the requested
+  ///        alignment. Misaligned cached blocks remain available to callers
+  ///        with a weaker alignment.
+  [[nodiscard]] void* pop_aligned(std::size_t alignment) noexcept {
+    std::lock_guard<std::mutex> lk(mutex_);
+    FreeNode** link = &head_;
+    while (*link) {
+      FreeNode* node = *link;
+      if (reinterpret_cast<std::uintptr_t>(node) % alignment == 0) {
+        *link = node->next;
+        node->next = nullptr;
+        --count_;
+        return node;
+      }
+      link = &node->next;
+    }
+    return nullptr;
+  }
+
   [[nodiscard]] bool empty() const noexcept {
     std::lock_guard<std::mutex> lk(mutex_);
     return head_ == nullptr;
@@ -117,6 +136,13 @@ public:
 
   [[nodiscard]] void* pop(uint32_t class_idx) noexcept {
     if (class_idx < NUM_SIZE_CLASSES) return lists_[class_idx].pop();
+    return nullptr;
+  }
+
+  [[nodiscard]] void* pop_aligned(uint32_t class_idx,
+                                  std::size_t alignment) noexcept {
+    if (class_idx < NUM_SIZE_CLASSES)
+      return lists_[class_idx].pop_aligned(alignment);
     return nullptr;
   }
 

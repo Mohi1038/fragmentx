@@ -1,0 +1,53 @@
+{
+  "context": {
+    "date": "2026-11-06T18:48:04+05:30",
+    "host_name": "Mac.lan",
+    "executable": "build_macos07/benchmarks/fragmentx_benchmarks",
+    "num_cpus": 10,
+    "mhz_per_cpu": 24,
+    "cpu_scaling_enabled": false,
+    "caches": [
+      {
+        "type": "Data",
+        "level": 1,
+        "size": 65536,
+        "num_sharing": 0
+      },
+      {
+        "type": "Instruction",
+        "level": 1,
+        "size": 131072,
+        "num_sharing": 0
+      },
+      {
+        "type": "Unified",
+        "level": 2,
+        "size": 4194304,
+        "num_sharing": 1
+      }
+    ],
+    "load_avg": [2.17676,2.47363,2.90137],
+    "library_version": "v1.9.1",
+    "library_build_type": "release",
+    "json_schema_version": 1
+  },
+  "benchmarks": [
+    {
+      "name": "benchmark_strategy_lifetime_policy/0/real_time/threads:1",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_strategy_lifetime_policy/0/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 76459,
+      "real_time": 8.9770258175269028e+03,
+      "cpu_time": 8.9769288115198997e+03,
+      "time_unit": "ns",
+      "active_arenas": 3.0000000000000000e+00,
+      "items_per_second": 2.6734912528759781e+07,
+      "region_bytes_total": 1.0077798400000000e+08
+    }
+  ]
+}

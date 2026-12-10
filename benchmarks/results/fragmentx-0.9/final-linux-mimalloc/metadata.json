@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-11-06T14:08:27.656744+00:00",
+  "platform": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "system": "Linux",
+  "release": "6.10.14-linuxkit",
+  "machine": "aarch64",
+  "processor": "aarch64",
+  "logical_cpus": 10,
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "compiler_id": null,
+  "compiler_version": null,
+  "cmake_generator": "Ninja",
+  "cmake_build_type": "Release",
+  "cmake_cxx_flags": "",
+  "cmake_release_flags": "-O3 -DNDEBUG",
+  "cxx_standard": 20,
+  "executable": "/src/build_07/benchmarks/fragmentx_real_workload",
+  "executable_sha256": "45e2c58903f82992162f00aaf202acd5ebda9c169b246ace9c61ccd9c0d9b1ff",
+  "git_revision": "0d0706e880d7e1a9633285e5148b63c26b5b2ee3",
+  "git_dirty": true,
+  "ops_per_thread": 4000,
+  "repetitions": 5,
+  "seed": 732451,
+  "backends": [
+    "system"
+  ],
+  "scenarios": [
+    "churn",
+    "mixed",
+    "lifetimes",
+    "cross_thread",
+    "bursty",
+    "phase",
+    "thread_lifecycle"
+  ],
+  "threads": [
+    1,
+    2,
+    4,
+    8,
+    16
+  ],
+  "allocator_library": "/usr/lib/aarch64-linux-gnu/libmimalloc.so.2.1",
+  "allocator_library_sha256": "4969431b6ab1fbd837719056af045db76e409b8ee010e1dbe533fc08e44d5fca",
+  "warmup": "none; fresh-process startup and first-use allocations are included",
+  "throughput_scope": "workload wall time includes worker creation/join, synchronization, and sample-vector bookkeeping",
+  "latency_scope": "per-call steady-clock interval around allocator API; includes timer overhead",
+  "policy_method": "Existing adaptive-size-class CandidateGenerator fed by the deterministic request-size histogram for the selected workload",
+  "raw_metric_note": "Each row is from a fresh process. RSS is process peak from getrusage; current RSS is sampled before/after allocator destruction; FragmentX usable capacity is size-class-derived; system usable size is allocator-reported where supported."
+}

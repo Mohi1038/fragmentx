@@ -1,0 +1,27 @@
+{
+  "fragmentx_version": "0.11.0",
+  "platform": "Linux",
+  "compiler": "13.3.0",
+  "build_type": "Release",
+  "logical_cpu_count": 10,
+  "trace": "sqlite.fxtrace",
+  "trace_bytes": 2671455,
+  "repetitions": 5,
+  "baseline_allocator": "system malloc/free",
+  "baseline": {
+    "latency_ns_per_operation": 50.3211202191,
+    "throughput_operations_per_second": 19872371.5936,
+    "peak_live_requested_bytes": 6684764,
+    "peak_reserved_bytes": 6686760,
+    "internal_fragmentation": 0.139423076923,
+    "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "unavailable", "region_reservation_slack": "unavailable", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": false, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Serial ordered replay; allocator-selected addresses differ from the capture."
+  },
+  "candidates": [
+    {"strategy": "AdaptiveSizeClasses", "passed_constraints": false, "constraint_reason": "Measured metadata overhead exceeds the configured limit", "latency_ns_per_operation": 181.450548796, "allocation_latency_ns": 174.444757632, "deallocation_latency_ns": 175.30473126, "throughput_operations_per_second": 5511143.43073, "peak_live_requested_bytes": 6684764, "peak_reserved_bytes": 6685560, "peak_metadata_bytes": 3249216, "internal_fragmentation": 0.137195121951, "reserved_region_slack_bytes": 108686472, "cost": 2.24514073314, "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "measured", "region_reservation_slack": "derived", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": false, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Serial ordered replay; allocator-selected addresses differ from the capture."},
+    {"strategy": "CompatibilityGrouped", "passed_constraints": false, "constraint_reason": "Measured metadata overhead exceeds the configured limit", "latency_ns_per_operation": 172.702657642, "allocation_latency_ns": 160.233117631, "deallocation_latency_ns": 184.470067135, "throughput_operations_per_second": 5790298.85035, "peak_live_requested_bytes": 6684764, "peak_reserved_bytes": 8096336, "peak_metadata_bytes": 3220544, "internal_fragmentation": 0.210361613352, "reserved_region_slack_bytes": 293893552, "cost": 2.36770328648, "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "measured", "region_reservation_slack": "derived", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": false, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Serial ordered replay; allocator-selected addresses differ from the capture."},
+    {"strategy": "LifetimeGrouped", "passed_constraints": false, "constraint_reason": "Measured metadata overhead exceeds the configured limit", "latency_ns_per_operation": 176.605740031, "allocation_latency_ns": 163.340624876, "deallocation_latency_ns": 189.776824375, "throughput_operations_per_second": 5662330.11352, "peak_live_requested_bytes": 6684764, "peak_reserved_bytes": 7943624, "peak_metadata_bytes": 3277888, "internal_fragmentation": 0.210361613352, "reserved_region_slack_bytes": 107465272, "cost": 2.40734286961, "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "measured", "region_reservation_slack": "derived", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": false, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Serial ordered replay; allocator-selected addresses differ from the capture."},
+    {"strategy": "ThreadAffinity", "passed_constraints": false, "constraint_reason": "Measured metadata overhead exceeds the configured limit", "latency_ns_per_operation": 184.096461108, "allocation_latency_ns": 166.022112827, "deallocation_latency_ns": 198.205736305, "throughput_operations_per_second": 5431934.94314, "peak_live_requested_bytes": 6684764, "peak_reserved_bytes": 8096336, "peak_metadata_bytes": 3328064, "internal_fragmentation": 0.210361613352, "reserved_region_slack_bytes": 226784688, "cost": 2.48252266839, "metric_provenance": {"latency": "measured", "throughput": "derived", "requested_live_bytes": "measured", "allocator_reserved_bytes": "measured", "internal_fragmentation": "derived", "metadata_bytes": "measured", "region_reservation_slack": "derived", "external_fragmentation": "unavailable"}, "source_trace_multithreaded": false, "replayed_concurrently": false, "original_schedule_reproduced": false, "fidelity_notes": "Serial ordered replay; allocator-selected addresses differ from the capture."}
+  ],
+  "external_fragmentation_available": false,
+  "selected_strategy": ""
+}

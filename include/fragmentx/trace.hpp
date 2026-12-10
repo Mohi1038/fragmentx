@@ -27,7 +27,7 @@ inline constexpr uint8_t TRACE_MAGIC[8] = {
 /// Current binary format version. Increment MINOR for backward-compatible
 /// additions; increment MAJOR for breaking changes.
 inline constexpr uint16_t TRACE_FORMAT_VERSION_MAJOR = 1;
-inline constexpr uint16_t TRACE_FORMAT_VERSION_MINOR = 1;
+inline constexpr uint16_t TRACE_FORMAT_VERSION_MINOR = 2;
 inline constexpr uint16_t TRACE_FORMAT_VERSION =
     (TRACE_FORMAT_VERSION_MAJOR << 8) | TRACE_FORMAT_VERSION_MINOR;
 
@@ -41,6 +41,8 @@ enum class TraceRecordType : uint8_t {
   SiteTable   = 0x04, ///< Site name table (source location strings).
   Stats       = 0x05, ///< Periodic allocator statistics snapshot.
   Marker      = 0x06, ///< User-supplied annotation marker.
+  AllocationFailure = 0x07, ///< Allocation/reallocation returned null.
+  CaptureSummary = 0x08, ///< Capture loss and write-error summary.
   EndOfTrace  = 0xFF, ///< Sentinel record at the end of a valid trace.
 };
 
@@ -66,6 +68,8 @@ static_assert(sizeof(TraceHeader) == 48, "TraceHeader must be 48 bytes");
 /// `reserved[0]` flag: addresses in allocation/free records are process-scoped
 /// by the process ID stored in the upper 32 bits of thread_id.
 inline constexpr uint8_t TRACE_HEADER_FLAG_PROCESS_SCOPED_ADDRESSES = 0x01;
+/// `reserved[0]` flag: allocation-site hashes use module-relative addresses.
+inline constexpr uint8_t TRACE_HEADER_FLAG_STABLE_SITE_HASHES = 0x02;
 
 /// @brief Variable-length record header preceding each record payload.
 #pragma pack(push, 1)
@@ -85,14 +89,49 @@ struct AllocPayload {
   uint64_t site_hash;
   uint64_t thread_id;
   uint32_t arena_id;
-};  // 60 bytes
+  uint64_t alignment; // 0 in legacy v1.1 traces; use platform default alignment.
+};  // 68 bytes in v1.2; legacy v1.1 payloads are 60 bytes.
 struct FreePayload {
   uint64_t event_id;
   uint64_t address;
   uint64_t timestamp_ns;
   uint64_t thread_id;
 };  // 32 bytes
+struct ReallocPayload {
+  uint64_t event_id;
+  uint64_t old_address;       // 0 means realloc(nullptr, size).
+  uint64_t new_address;       // 0 on failure or successful realloc(ptr, 0).
+  uint64_t old_size;
+  uint64_t requested_size;
+  uint64_t allocated_size;
+  uint64_t timestamp_ns;
+  uint64_t site_hash;
+  uint64_t thread_id;
+  uint64_t alignment;
+  uint32_t arena_id;
+  uint32_t flags;
+};
+inline constexpr uint32_t TRACE_REALLOC_SUCCEEDED = 0x01;
+inline constexpr uint32_t TRACE_REALLOC_OLD_FREED = 0x02;
+struct AllocationFailurePayload {
+  uint64_t event_id;
+  uint64_t requested_size;
+  uint64_t alignment;
+  uint64_t timestamp_ns;
+  uint64_t site_hash;
+  uint64_t thread_id;
+  uint8_t operation; // TraceRecordType::Alloc or TraceRecordType::Realloc.
+  uint8_t reserved[7];
+};
+struct CaptureSummaryPayload {
+  uint64_t dropped_events;
+  uint64_t write_failures;
+};
 #pragma pack(pop)
+static_assert(sizeof(AllocPayload) == 68);
+static_assert(sizeof(FreePayload) == 32);
+static_assert(sizeof(ReallocPayload) == 88);
+static_assert(sizeof(AllocationFailurePayload) == 56);
 
 // ─── TraceWriter interface ───────────────────────────────────────────────────
 
@@ -111,11 +150,23 @@ public:
   /// @brief Write a deallocation event.
   virtual void write_free(const FreePayload& payload) = 0;
 
+  /// @brief Write a realloc event as one logical operation.
+  virtual void write_realloc(const ReallocPayload& payload) = 0;
+
+  /// @brief Write a failed allocation operation.
+  virtual void write_allocation_failure(const AllocationFailurePayload& payload) = 0;
+
+  /// @brief Write capture loss/error counts before the end sentinel.
+  virtual void write_capture_summary(const CaptureSummaryPayload& payload) = 0;
+
   /// @brief Flush all buffered data to disk.
   virtual void flush() = 0;
 
   /// @brief Flush and close the file. Writes EndOfTrace sentinel.
   virtual void close() = 0;
+
+  /// @return False after any file write/flush error.
+  [[nodiscard]] virtual bool healthy() const noexcept = 0;
 
   /// @return Total bytes written to the file.
   [[nodiscard]] virtual uint64_t bytes_written() const noexcept = 0;

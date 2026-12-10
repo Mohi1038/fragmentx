@@ -1,0 +1,67 @@
+{
+  "context": {
+    "date": "2026-11-06T07:22:43+00:00",
+    "host_name": "cf05abf47256",
+    "executable": "./build_release/benchmarks/fragmentx_benchmarks",
+    "num_cpus": 10,
+    "mhz_per_cpu": 48,
+    "cpu_scaling_enabled": false,
+    "caches": [
+    ],
+    "load_avg": [0.100586,0.466309,0.462402],
+    "library_version": "v1.9.1",
+    "library_build_type": "release",
+    "json_schema_version": 1
+  },
+  "benchmarks": [
+    {
+      "name": "benchmark_trace_replay_harness_only",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_trace_replay_harness_only",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 14892,
+      "real_time": 9.3973973273803422e+03,
+      "cpu_time": 9.3975960247112544e+03,
+      "time_unit": "ns",
+      "items_per_second": 1.8628168261295187e+09,
+      "note": 1.0000000000000000e+00,
+      "trace_operations_per_replay": 1.7506000000000000e+04
+    },
+    {
+      "name": "benchmark_trace_replay_system",
+      "family_index": 1,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_trace_replay_system",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 1932,
+      "real_time": 7.2563599895610707e+04,
+      "cpu_time": 7.2563685817805410e+04,
+      "time_unit": "ns",
+      "items_per_second": 2.4125014878591570e+08,
+      "trace_operations_per_replay": 1.7506000000000000e+04
+    },
+    {
+      "name": "benchmark_trace_replay_fragmentx",
+      "family_index": 2,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_trace_replay_fragmentx",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 414,
+      "real_time": 3.4358403864964802e+05,
+      "cpu_time": 3.4358393478260847e+05,
+      "time_unit": "ns",
+      "items_per_second": 5.0951159899476528e+07,
+      "trace_operations_per_replay": 1.7506000000000000e+04
+    }
+  ]
+}

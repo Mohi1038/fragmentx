@@ -1,0 +1,58 @@
+{
+  "milestone": "FragmentX 0.4 baseline before strategy changes",
+  "recorded_date_local": "2026-11-06",
+  "host": "Apple M4 / macOS 26.5 / arm64",
+  "execution_environment": "Ubuntu 24.04 LinuxKit container",
+  "kernel": "6.10.14-linuxkit",
+  "container_architecture": "aarch64",
+  "container_logical_cpus": 10,
+  "compiler": "GNU C++ 13.3.0",
+  "cmake_generator": "Ninja",
+  "build_type": "Release",
+  "release_flags": "-O3 -DNDEBUG",
+  "cxx_standard": 20,
+  "google_benchmark": "1.9.1",
+  "build_options": {
+    "FRAGMENTX_BUILD_TESTS": true,
+    "FRAGMENTX_BUILD_BENCHMARKS": true,
+    "FRAGMENTX_INTERPOSITION": true,
+    "FRAGMENTX_ENABLE_ASAN": false,
+    "FRAGMENTX_ENABLE_TSAN": false,
+    "FRAGMENTX_ENABLE_UBSAN": false
+  },
+  "source_commit": "c7d49cf1c9653b0848e7453aaac3228b12b4a238",
+  "source_tag": "fragmentx-0.3-accumulated",
+  "working_tree_source_changes_during_measurement": false,
+  "baseline_design": "system malloc and unmodified FragmentX",
+  "process_repetitions": 5,
+  "benchmark_min_time_per_case": "100ms",
+  "within_process_repetitions": 1,
+  "independent_aggregated_run": {
+    "file": "baseline-release.json",
+    "repetitions_per_case": 7,
+    "minimum_time_per_repetition": "250ms"
+  },
+  "component_run": {
+    "file": "components-release.json",
+    "repetitions_per_case": 7,
+    "minimum_time_per_repetition": "250ms"
+  },
+  "alternative_allocator_libraries_found": [],
+  "release_tests": "48/48 passed",
+  "benchmark_binary_sha256": "9fa387b01761c2a43e9d5e92844d86c9bc38dc0b95bb5c8c19843e549c2b52af",
+  "benchmark_result_sha256": {
+    "baseline-process-1.json": "6b36ba9287a72144aea8bbfbc0fbf69593888d85ef0b7afc029b732791004c86",
+    "baseline-process-2.json": "8db69fea21cebed189e9b47aea821c6119ab1f3f9cdfc49a1221cc4e3eed612c",
+    "baseline-process-3.json": "2a53d60e12e93f5cc37d68c3f84048f4363daa625104a8709fc68d2439634d12",
+    "baseline-process-4.json": "5103a07cceaa577cc9066080e01bf3d8d1dc9b0e2d73df8b546352398cc7fe62",
+    "baseline-process-5.json": "5f3371893383497e58ca3d52a1015b5e219dc56204f0b80f3cf1edd2d001b7b7",
+    "baseline-release.json": "b7c9a00a967d8133d5f88ceb724238a82ab6a11cb8853c992df9bcd7cd4eba26",
+    "components-release.json": "cf753cd95e4ef7eed108ca853ca4fcbce505c9886a321fd73ff5a29c244dde3e"
+  },
+  "limitations": [
+    "The container runs under Docker Desktop on an Apple M4 host; results are not native Linux server measurements.",
+    "CPU model and cache topology are not exposed by LinuxKit.",
+    "perf is unavailable in the container.",
+    "Google Benchmark timing runs use one process per file; the paired confidence intervals are exploratory with five process pairs."
+  ]
+}

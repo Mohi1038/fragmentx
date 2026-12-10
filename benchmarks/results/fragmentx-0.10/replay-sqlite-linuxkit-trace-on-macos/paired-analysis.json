@@ -1,0 +1,16 @@
+{
+  "fresh_processes": 5,
+  "trace_multithreaded": false,
+  "replayed_concurrently": false,
+  "latency_ratio_fragmentx_over_system": {
+    "geometric_mean_ratio": 4.316899976786141,
+    "ratio_ci95_low": 3.8535672892755928,
+    "ratio_ci95_high": 4.83594135268866
+  },
+  "fragmentx_latency_ns_per_op_median": 104.559,
+  "system_latency_ns_per_op_median": 24.0598,
+  "fragmentx_internal_fragmentation_pct_median": 21.7469,
+  "system_internal_fragmentation_pct_median": 21.834,
+  "fragmentx_reserved_region_slack_bytes_median": 94172640,
+  "scope": "trace replay only; not application runtime, RSS, or concurrent schedule validation"
+}

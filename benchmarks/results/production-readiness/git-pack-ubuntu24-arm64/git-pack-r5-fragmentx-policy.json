@@ -1,0 +1,33 @@
+{
+  "app": "git-pack",
+  "backend": "fragmentx-policy",
+  "repetition": 5,
+  "command": [
+    "/usr/bin/git",
+    "-C",
+    "/src",
+    "pack-objects",
+    "--stdout",
+    "--threads=1"
+  ],
+  "exit_code": 0,
+  "elapsed_ns_measured": 1196803792,
+  "child_user_cpu_ns_measured": 689971000,
+  "child_system_cpu_ns_measured": 177222000,
+  "peak_rss_bytes_measured": 113344512,
+  "work_units_derived": 18737,
+  "work_units_per_second_derived": 15655.866170584459,
+  "stdout_bytes_measured": 8044018,
+  "stdout_sha256": "834d40998a292da8b2ecf67e3ac478d3736fcd05b191d35c6054b2a0006f4497",
+  "stderr": "\n=======================================================\n FragmentX Native Allocator Runtime Summary\n=======================================================\n Active Policy:         observed-top-site-routing\n Total Allocations:     80488\n Total Deallocations:   80306\n Live Allocations:      182\n Live Requested Bytes:  2385266 bytes\n Live Reserved Bytes:   2386712 bytes\n Active Arenas:         3\n Active Thread Caches:  0\n Thread Cache Blocks:   0\n Cache Hits:            21735\n Cache Misses:          34787\n Fallback Allocations:  29420\n Policy-routed Allocations: 24290\n Internal Slack:        0.06%\n Metadata Memory:       1048640 bytes\n=======================================================\n\n",
+  "input_sha256": "97418f95deb9f74cbb01df544ec8522dec07bcb33a7095b1f98d79fcdb3bc0dc",
+  "pack_validation_exit_code": 0,
+  "pack_validation_stderr": "",
+  "pack_validated": true,
+  "fragmentx_runtime_confirmed": true,
+  "fragmentx_policy": "observed-top-site-routing",
+  "fragmentx_allocations": 80488,
+  "fragmentx_deallocations": 80306,
+  "fragmentx_fallback_allocations": 29420,
+  "fragmentx_policy_routed_allocations": 24290
+}

@@ -25,6 +25,10 @@ public:
   ~FileTraceWriter() override { if (file_) close(); }
 
   bool open(const std::string& path) override {
+    bytes_written_ = 0;
+    events_written_.store(0, std::memory_order_relaxed);
+    healthy_ = true;
+    summary_written_ = false;
     file_ = std::fopen(path.c_str(), "wb");
     if (!file_) return false;
 
@@ -34,6 +38,9 @@ public:
     hdr.format_version    = TRACE_FORMAT_VERSION;
     hdr.pointer_size      = static_cast<uint8_t>(sizeof(void*));
     hdr.platform          = PLATFORM_ID;
+#if defined(FRAGMENTX_PLATFORM_LINUX) || defined(FRAGMENTX_PLATFORM_MACOS)
+    hdr.reserved[0]       = TRACE_HEADER_FLAG_STABLE_SITE_HASHES;
+#endif
 
     // Timestamps.
     auto now = std::chrono::steady_clock::now();
@@ -44,63 +51,87 @@ public:
     hdr.session_id = hdr.timestamp_base_ns
                    ^ reinterpret_cast<uintptr_t>(&hdr);
 
-    write_raw(&hdr, sizeof(hdr));
-    bytes_written_ += sizeof(hdr);
+    (void)write_raw(&hdr, sizeof(hdr));
+    if (!healthy_.load(std::memory_order_relaxed)) {
+      std::fclose(file_);
+      file_ = nullptr;
+      return false;
+    }
     return true;
   }
 
   void write_alloc(const AllocPayload& p) override {
-    TraceRecordHeader hdr{};
-    hdr.type   = static_cast<uint8_t>(TraceRecordType::Alloc);
-    hdr.length = static_cast<uint16_t>(sizeof(p));
-    write_raw(&hdr, sizeof(hdr));
-    write_raw(&p,   sizeof(p));
-    bytes_written_  += sizeof(hdr) + sizeof(p);
-    events_written_.fetch_add(1, std::memory_order_relaxed);
+    write_record(TraceRecordType::Alloc, &p, sizeof(p));
   }
 
   void write_free(const FreePayload& p) override {
-    TraceRecordHeader hdr{};
-    hdr.type   = static_cast<uint8_t>(TraceRecordType::Free);
-    hdr.length = static_cast<uint16_t>(sizeof(p));
-    write_raw(&hdr, sizeof(hdr));
-    write_raw(&p,   sizeof(p));
-    bytes_written_  += sizeof(hdr) + sizeof(p);
-    events_written_.fetch_add(1, std::memory_order_relaxed);
+    write_record(TraceRecordType::Free, &p, sizeof(p));
+  }
+
+  void write_realloc(const ReallocPayload& p) override {
+    write_record(TraceRecordType::Realloc, &p, sizeof(p));
+  }
+
+  void write_allocation_failure(const AllocationFailurePayload& p) override {
+    write_record(TraceRecordType::AllocationFailure, &p, sizeof(p));
+  }
+
+  void write_capture_summary(const CaptureSummaryPayload& p) override {
+    write_record(TraceRecordType::CaptureSummary, &p, sizeof(p));
+    summary_written_ = true;
   }
 
   void flush() override {
-    if (file_) std::fflush(file_);
+    if (file_ && std::fflush(file_) != 0) healthy_ = false;
   }
 
   void close() override {
     if (!file_) return;
+    if (!summary_written_) write_capture_summary(CaptureSummaryPayload{});
     // Write end-of-trace sentinel.
     TraceRecordHeader eof{};
     eof.type   = static_cast<uint8_t>(TraceRecordType::EndOfTrace);
     eof.length = 0;
-    write_raw(&eof, sizeof(eof));
-    std::fflush(file_);
-    std::fclose(file_);
+    (void)write_raw(&eof, sizeof(eof));
+    if (std::fflush(file_) != 0) healthy_ = false;
+    if (std::fclose(file_) != 0) healthy_ = false;
     file_ = nullptr;
   }
 
   uint64_t bytes_written() const noexcept override {
-    return bytes_written_;
+    return bytes_written_.load(std::memory_order_relaxed);
   }
 
   uint64_t events_written() const noexcept override {
     return events_written_.load(std::memory_order_relaxed);
   }
 
+  bool healthy() const noexcept override { return healthy_.load(std::memory_order_relaxed); }
+
 private:
-  void write_raw(const void* data, std::size_t len) {
-    if (file_) std::fwrite(data, 1, len, file_);
+  bool write_raw(const void* data, std::size_t len) {
+    const std::size_t written = file_ ? std::fwrite(data, 1, len, file_) : 0;
+    bytes_written_.fetch_add(written, std::memory_order_relaxed);
+    if (written != len) healthy_.store(false, std::memory_order_relaxed);
+    return written == len;
+  }
+
+  void write_record(TraceRecordType type, const void* payload, std::size_t length) {
+    if (length > UINT16_MAX) { healthy_.store(false, std::memory_order_relaxed); return; }
+    TraceRecordHeader hdr{};
+    hdr.type = static_cast<uint8_t>(type);
+    hdr.length = static_cast<uint16_t>(length);
+    const bool header_ok = write_raw(&hdr, sizeof(hdr));
+    const bool payload_ok = write_raw(payload, length);
+    if (header_ok && payload_ok && type != TraceRecordType::CaptureSummary)
+      events_written_.fetch_add(1, std::memory_order_relaxed);
   }
 
   std::FILE*               file_          = nullptr;
-  uint64_t                 bytes_written_ = 0;
+  std::atomic<uint64_t>    bytes_written_{0};
   std::atomic<uint64_t>    events_written_{0};
+  std::atomic<bool>        healthy_{true};
+  bool                     summary_written_ = false;
 };
 
 TraceWriter* TraceWriter::create_file_writer() {

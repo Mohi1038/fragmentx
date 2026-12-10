@@ -1,0 +1,78 @@
+{
+  "context": {
+    "date": "2026-11-06T09:02:59+00:00",
+    "host_name": "cf05abf47256",
+    "executable": "./build_release/benchmarks/fragmentx_benchmarks",
+    "num_cpus": 10,
+    "mhz_per_cpu": 48,
+    "cpu_scaling_enabled": false,
+    "caches": [
+    ],
+    "load_avg": [0.20166,0.412109,0.34375],
+    "library_version": "v1.9.1",
+    "library_build_type": "release",
+    "json_schema_version": 1
+  },
+  "benchmarks": [
+    {
+      "name": "benchmark_metadata_insert_take/real_time/threads:1",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_metadata_insert_take/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 5201343,
+      "real_time": 2.6922758218441558e+01,
+      "cpu_time": 2.6921292058608714e+01,
+      "time_unit": "ns",
+      "items_per_second": 3.7143296830375269e+07
+    },
+    {
+      "name": "benchmark_metadata_insert_take/real_time/threads:8",
+      "family_index": 0,
+      "per_family_instance_index": 1,
+      "run_name": "benchmark_metadata_insert_take/real_time/threads:8",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 8,
+      "iterations": 3946752,
+      "real_time": 3.7075739748687923e+01,
+      "cpu_time": 3.7077017253681014e+01,
+      "time_unit": "ns",
+      "items_per_second": 2.6971815175593071e+07
+    },
+    {
+      "name": "benchmark_metadata_lookup/real_time/threads:1",
+      "family_index": 1,
+      "per_family_instance_index": 0,
+      "run_name": "benchmark_metadata_lookup/real_time/threads:1",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 9765370,
+      "real_time": 1.4279408562911390e+01,
+      "cpu_time": 1.4278265134859202e+01,
+      "time_unit": "ns",
+      "items_per_second": 7.0030911686170906e+07
+    },
+    {
+      "name": "benchmark_metadata_lookup/real_time/threads:8",
+      "family_index": 1,
+      "per_family_instance_index": 1,
+      "run_name": "benchmark_metadata_lookup/real_time/threads:8",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 8,
+      "iterations": 9306928,
+      "real_time": 1.7655955648440834e+01,
+      "cpu_time": 1.6386753502337175e+01,
+      "time_unit": "ns",
+      "items_per_second": 5.6638112369086526e+07
+    }
+  ]
+}

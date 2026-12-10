@@ -105,11 +105,20 @@ void TextReporter::print_optimization_result(const OptimizationResult& result, s
   os << BOLD << "═══ APM Optimization Summary ═══════════════════════════════════════" << RESET << "\n";
   os << "  Candidates Evaluated: " << result.candidates_evaluated
      << " in " << result.search_duration_ms << " ms\n";
-  os << "  Baseline Cost:        " << std::fixed << std::setprecision(4)
-     << result.baseline.metrics.cost_value << "\n\n";
+  if (result.baseline.metrics.empirically_measured) {
+    os << "  System baseline: " << std::fixed << std::setprecision(2)
+       << result.baseline.metrics.latency_ns_per_operation << " ns/op, "
+       << result.baseline.metrics.throughput_operations_per_second << " ops/s, internal fragmentation "
+       << result.baseline.metrics.measured_internal_fragmentation * 100.0
+       << "% (derived from requested and usable bytes)\n";
+    os << "  Timing is measured; throughput is derived from timed allocator calls.\n";
+    os << "  " << result.baseline.metrics.fidelity_notes << "\n\n";
+  } else {
+    os << "  Empirical baseline unavailable; pass an ordered trace to select a policy.\n\n";
+  }
 
   os << "  " << std::left << std::setw(25) << "Strategy"
-     << std::setw(12) << "Cost J(P)"
+     << std::setw(12) << (result.baseline.metrics.empirically_measured ? "ns/op" : "Cost J(P)")
      << std::setw(15) << "Improvement"
      << std::setw(12) << "Constraints" << "\n";
   os << "  ────────────────────────────────────────────────────────────────\n";
@@ -117,11 +126,16 @@ void TextReporter::print_optimization_result(const OptimizationResult& result, s
   for (const auto& cand : result.ranked_candidates) {
     bool is_best = result.best_candidate && (result.best_candidate->strategy_name == cand.strategy_name);
     double imp = cand.evaluation.improvement_vs_baseline * 100.0;
+    std::ostringstream improvement;
+    improvement << std::showpos << std::fixed << std::setprecision(1) << imp << "%";
 
     os << (is_best ? GREEN : "") << "  "
        << std::left << std::setw(25) << cand.strategy_name
-       << std::setw(12) << std::fixed << std::setprecision(4) << cand.evaluation.metrics.cost_value
-       << std::setw(15) << ((imp >= 0 ? "+" : "") + std::to_string(imp).substr(0, 5) + "%")
+       << std::setw(12) << std::fixed << std::setprecision(2)
+       << (result.baseline.metrics.empirically_measured
+             ? cand.evaluation.metrics.latency_ns_per_operation
+             : cand.evaluation.metrics.cost_value)
+       << std::setw(15) << improvement.str()
        << std::setw(12) << (cand.evaluation.passes_constraints ? "PASS" : "FAIL")
        << (is_best ? " ★ BEST" : "")
        << RESET << "\n";
@@ -132,6 +146,9 @@ void TextReporter::print_optimization_result(const OptimizationResult& result, s
     os << GREEN << BOLD << "  ✔ Recommended Policy: " << result.best_candidate->strategy_name << RESET << "\n";
     os << "    " << result.best_candidate->policy.description << "\n\n";
   }
+  if (result.baseline.metrics.empirically_measured)
+    os << "  Ranking uses repeated replay. Metadata bytes report table capacity; region slack is virtual reservation, not RSS.\n"
+       << "  External fragmentation is unavailable in current runtime stats.\n\n";
 }
 
 void TextReporter::print_policy_details(const AllocationPolicy& policy, std::ostream& os) {
@@ -142,7 +159,17 @@ void TextReporter::print_policy_details(const AllocationPolicy& policy, std::ost
 
   for (const auto& a : policy.arenas) {
     os << "    • [Arena " << a.id << "] " << a.config.label
-       << " (" << a.rationale << ")\n";
+       << " (" << a.rationale << ")"
+       << "; initial region " << a.config.initial_size << " B";
+    if (!a.config.size_classes.empty()) {
+      os << "; adaptive classes [";
+      for (std::size_t i = 0; i < a.config.size_classes.size(); ++i) {
+        if (i) os << ", ";
+        os << a.config.size_classes[i];
+      }
+      os << "]";
+    }
+    os << "\n";
   }
   os << "  Assigned Sites: " << policy.arena_assignments.size() << "\n\n";
 }

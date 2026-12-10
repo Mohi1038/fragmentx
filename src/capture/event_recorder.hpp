@@ -14,7 +14,7 @@
 namespace fragmentx {
 namespace capture {
 
-enum class SlotType : uint8_t { Alloc, Free, Dropped };
+enum class SlotType : uint8_t { Alloc, Free, Realloc, AllocationFailure, Dropped };
 
 struct Slot {
   std::atomic<uint64_t> sequence{0};
@@ -22,17 +22,23 @@ struct Slot {
   union {
     AllocPayload alloc;
     FreePayload  free;
+    ReallocPayload realloc;
+    AllocationFailurePayload failure;
   };
 
   Slot() noexcept : alloc{} {}
   Slot(const Slot& other) noexcept : sequence(other.sequence.load(std::memory_order_relaxed)), type(other.type) {
     if (type == SlotType::Alloc) alloc = other.alloc;
-    else free = other.free;
+    else if (type == SlotType::Free) free = other.free;
+    else if (type == SlotType::Realloc) realloc = other.realloc;
+    else if (type == SlotType::AllocationFailure) failure = other.failure;
   }
   Slot& operator=(const Slot& other) noexcept {
     type = other.type;
     if (type == SlotType::Alloc) alloc = other.alloc;
-    else free = other.free;
+    else if (type == SlotType::Free) free = other.free;
+    else if (type == SlotType::Realloc) realloc = other.realloc;
+    else if (type == SlotType::AllocationFailure) failure = other.failure;
     sequence.store(other.sequence.load(std::memory_order_relaxed), std::memory_order_relaxed);
     return *this;
   }
@@ -51,6 +57,8 @@ public:
 
   void record_alloc(const AllocPayload& payload) noexcept;
   void record_free(const FreePayload&  payload) noexcept;
+  void record_realloc(const ReallocPayload& payload) noexcept;
+  void record_failure(const AllocationFailurePayload& payload) noexcept;
 
   [[nodiscard]] uint64_t recorded_count() const noexcept {
     return recorded_.load(std::memory_order_relaxed);
@@ -58,12 +66,19 @@ public:
   [[nodiscard]] uint64_t dropped_count() const noexcept {
     return dropped_.load(std::memory_order_relaxed);
   }
+  [[nodiscard]] uint64_t allocation_count() const noexcept { return allocations_.load(std::memory_order_relaxed); }
+  [[nodiscard]] uint64_t free_count() const noexcept { return frees_.load(std::memory_order_relaxed); }
+  [[nodiscard]] uint64_t realloc_count() const noexcept { return reallocations_.load(std::memory_order_relaxed); }
+  [[nodiscard]] uint64_t failure_count() const noexcept { return failures_.load(std::memory_order_relaxed); }
+  [[nodiscard]] uint64_t bytes_written() const noexcept { return writer_->bytes_written(); }
+  [[nodiscard]] bool write_failed() const noexcept { return !writer_->healthy(); }
 
 private:
   void drain_loop();
   void drain_once();
   [[nodiscard]] bool has_pending() const noexcept;
   [[nodiscard]] bool reserve_sequence(uint64_t& sequence) noexcept;
+  [[nodiscard]] uint64_t enqueue(SlotType type, const void* payload, std::size_t size) noexcept;
 
   const uint32_t  capacity_;
   const uint32_t  mask_;
@@ -78,6 +93,10 @@ private:
   std::atomic<bool>              running_{false};
   std::atomic<uint64_t>          recorded_{0};
   std::atomic<uint64_t>          dropped_{0};
+  std::atomic<uint64_t>          allocations_{0};
+  std::atomic<uint64_t>          frees_{0};
+  std::atomic<uint64_t>          reallocations_{0};
+  std::atomic<uint64_t>          failures_{0};
 };
 
 /// Install or remove the process-wide destination used by source-instrumented

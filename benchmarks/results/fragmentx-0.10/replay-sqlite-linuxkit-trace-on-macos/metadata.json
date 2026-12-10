@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-11-06T22:58:34.002962+05:30",
+  "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "logical_cpus": 10,
+  "python": "3.14.2 (main, Dec  5 2025, 16:49:16) [Clang 17.0.0 (clang-1700.4.4.1)]",
+  "source_revision": "e1ffdc81261cefa6666a47e6b3c89f4f4617967d",
+  "source_dirty": false,
+  "fragmentx_executable": "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+  "fragmentx_sha256": "2ca34e5b363cc423163942ba3e9ebc0de9da306e2b7c8457cc610bc4ed52f211",
+  "trace": "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/sqlite.fxtrace",
+  "trace_sha256": "f6611d493b78663d850b3886b42f864f113a62a55ef4983825e20e8e4d009160",
+  "fresh_process_repetitions": 5,
+  "replay_runs_per_process": 5,
+  "scope": "serial ordered trace replay; not application execution or schedule reproduction"
+}

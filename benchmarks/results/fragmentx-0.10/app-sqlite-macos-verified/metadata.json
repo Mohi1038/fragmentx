@@ -1,0 +1,43 @@
+{
+  "timestamp": "2026-11-06T22:57:31.530278+05:30",
+  "host": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "logical_cpus": 10,
+  "python": "3.14.2 (main, Dec  5 2025, 16:49:16) [Clang 17.0.0 (clang-1700.4.4.1)]",
+  "source_revision": "e1ffdc81261cefa6666a47e6b3c89f4f4617967d",
+  "source_dirty": false,
+  "runner_argv": [
+    "benchmarks/run_external_workload.py",
+    "--app",
+    "sqlite",
+    "--executable",
+    "/Users/mohi1038/Library/Android/sdk/platform-tools/sqlite3",
+    "--input",
+    "benchmarks/workloads/sqlite_mixed_lifetimes.sql",
+    "--output-dir",
+    "benchmarks/results/fragmentx-0.10/app-sqlite-macos-verified",
+    "--backends",
+    "system",
+    "--repetitions",
+    "5"
+  ],
+  "app": "sqlite",
+  "application_version": "3.50.4 2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3 (64-bit)",
+  "application_path": "/Users/mohi1038/Library/Android/sdk/platform-tools/sqlite3",
+  "application_sha256": "46a729143499e6300f57cc22afaafcda4f6d93b7dfb1d8243fc004cde147a2c2",
+  "input_path": "/Users/mohi1038/fragmentx/benchmarks/workloads/sqlite_mixed_lifetimes.sql",
+  "input_sha256": "64e7ea672e9239a48759550f126710f340cad565e1ad4e56c43d7efab9f797af",
+  "input_bytes": 824,
+  "work_units": 28484,
+  "work_unit_definition": "SQLite inserted + updated + deleted rows (derived from fixed SQL input)",
+  "repository": null,
+  "git_threads": null,
+  "backends": [
+    "system"
+  ],
+  "repetitions": 5,
+  "allocator_libraries": {},
+  "time_scope": "one application process; includes its file I/O and process startup",
+  "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
+  "allocator_scope": "only system malloc or the named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocator; FragmentX is not a process allocator backend"
+}

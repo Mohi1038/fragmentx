@@ -1,0 +1,29 @@
+{
+  "app": "sqlite",
+  "backend": "fragmentx-default",
+  "repetition": 2,
+  "command": [
+    "/opt/homebrew/Cellar/sqlite/3.51.2_1/bin/sqlite3",
+    "-batch",
+    "/Users/mohi1038/fragmentx/benchmarks/results/production-readiness/sqlite-macos-arm64/sqlite-r2-fragmentx-default.sqlite"
+  ],
+  "exit_code": 0,
+  "elapsed_ns_measured": 47164959,
+  "child_user_cpu_ns_measured": 22000000,
+  "child_system_cpu_ns_measured": 17516999,
+  "peak_rss_bytes_measured": 10633216,
+  "work_units_derived": 28484,
+  "work_units_per_second_derived": 603922.9250681634,
+  "stdout_bytes_measured": 2995,
+  "stdout_sha256": "7e5c5b1ce0156239f5ad89973f958ab9aad19f75cf1de00dcd622f2f1feb65d6",
+  "stderr": "\n=======================================================\n FragmentX Native Allocator Runtime Summary\n=======================================================\n Active Policy:         Default (Safe General-Purpose)\n Total Allocations:     151\n Total Deallocations:   103\n Live Allocations:      48\n Live Requested Bytes:  29479 bytes\n Live Reserved Bytes:   29744 bytes\n Active Arenas:         2\n Active Thread Caches:  0\n Thread Cache Blocks:   0\n Cache Hits:            67\n Cache Misses:          74\n Fallback Allocations:  0\n Policy-routed Allocations: 0\n Internal Slack:        0.89%\n Metadata Memory:       1048640 bytes\n=======================================================\n\n",
+  "input_sha256": "64e7ea672e9239a48759550f126710f340cad565e1ad4e56c43d7efab9f797af",
+  "database_bytes_measured": 3473408,
+  "database_sha256": "792f4d4c363d2b15d245fa0b84dadfa5f14d48828a12c4e93735486ab11fae06",
+  "fragmentx_runtime_confirmed": true,
+  "fragmentx_policy": "Default (Safe General-Purpose)",
+  "fragmentx_allocations": 151,
+  "fragmentx_deallocations": 103,
+  "fragmentx_fallback_allocations": 0,
+  "fragmentx_policy_routed_allocations": 0
+}

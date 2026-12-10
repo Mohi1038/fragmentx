@@ -1,0 +1,11 @@
+--- a/include/fragmentx/config.hpp
++++ b/include/fragmentx/config.hpp
+@@ -73,7 +73,7 @@
+   /// Size in bytes of each memory region acquired from the OS.
+   /// Must be a multiple of the system page size (4096 on most platforms).
+   /// Default: 64 MiB.
+-  std::size_t region_size = 64ULL * 1024 * 1024;
++  std::size_t region_size = 16ULL * 1024 * 1024; // Temporary 16 MiB experiment.
+
+   /// Maximum number of arenas the allocator may create concurrently.
+   /// Each arena operates independently to reduce thread contention.

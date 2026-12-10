@@ -1,0 +1,33 @@
+{
+  "trace": "/src/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/sqlite.fxtrace",
+  "trace_bytes": 2630857,
+  "format_version": "1.2",
+  "pointer_size_bytes": 8,
+  "platform_code": 0,
+  "header_flags": [
+    1,
+    0,
+    0,
+    0
+  ],
+  "record_counts": {
+    "alloc": 24806,
+    "free": 24790,
+    "realloc": 21,
+    "failure": 0,
+    "site_table": 0,
+    "stats": 0,
+    "marker": 0
+  },
+  "memory_event_records": 49617,
+  "distinct_thread_ids": 1,
+  "process_ids": [
+    59683
+  ],
+  "duplicate_event_ids": 0,
+  "capture_summary": {
+    "dropped_events": 0,
+    "write_failures": 0
+  },
+  "framing_valid": true
+}

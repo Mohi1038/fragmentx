@@ -1,0 +1,96 @@
+{
+  "timestamp": "2026-12-07T10:15:11.602084+00:00",
+  "host": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "machine": "aarch64",
+  "cpu_model": null,
+  "logical_cpus": 10,
+  "libc": [
+    "glibc",
+    "2.39"
+  ],
+  "container_detected": true,
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "source_revision": "f718dfa122627bb4db5330a56dfadf5f90e2a8d7",
+  "source_dirty": true,
+  "runner_sha256": "54589e345dee6a04b349b2a5d248e4d8f3c4e61b19ee0fa80d26eaf41aa9f73a",
+  "runner_argv": [
+    "/src/benchmarks/run_external_workload.py",
+    "--app",
+    "git-pack",
+    "--executable",
+    "/usr/bin/git",
+    "--input",
+    "/src/benchmarks/results/production-readiness/inputs/git-pack-objects-18600085.txt",
+    "--repository",
+    "/src",
+    "--git-threads",
+    "1",
+    "--output-dir",
+    "/tmp/fx-prod-final/git-pack-region16",
+    "--backends",
+    "system,jemalloc,mimalloc,fragmentx-default,fragmentx-policy",
+    "--allocator-library",
+    "jemalloc=/usr/lib/aarch64-linux-gnu/libjemalloc.so.2",
+    "--allocator-library",
+    "mimalloc=/usr/lib/aarch64-linux-gnu/libmimalloc.so.2.1",
+    "--allocator-library",
+    "fragmentx=/src/build_region16/src/runtime/libfragmentx_malloc.so",
+    "--fragmentx-policy",
+    "/src/benchmarks/results/production-readiness/inputs/git-pack-ubuntu24-arm64-policy.json",
+    "--repetitions",
+    "5",
+    "--minimum-fragmentx-owned-allocations",
+    "25000"
+  ],
+  "app": "git-pack",
+  "application_version": "git version 2.43.0",
+  "application_path": "/usr/bin/git",
+  "application_sha256": "9075dd35ad6de72a4492faafabe026102af867e0f0abb46e2b01d2f60deb6f37",
+  "input_path": "/src/benchmarks/results/production-readiness/inputs/git-pack-objects-18600085.txt",
+  "input_sha256": "97418f95deb9f74cbb01df544ec8522dec07bcb33a7095b1f98d79fcdb3bc0dc",
+  "input_bytes": 2346681,
+  "work_units": 18737,
+  "work_unit_definition": "object-ID lines in fixed git-rev-list input (derived)",
+  "repository": "/src",
+  "git_threads": 1,
+  "backends": [
+    "system",
+    "jemalloc",
+    "mimalloc",
+    "fragmentx-default",
+    "fragmentx-policy"
+  ],
+  "repetitions": 5,
+  "minimum_fragmentx_owned_allocations": 25000,
+  "coverage_validation_scope": "declared minimum of FragmentX-owned allocations (total attempts minus reported system fallbacks); does not establish full allocator API coverage",
+  "allocator_libraries": {
+    "jemalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libjemalloc.so.2",
+      "sha256": "39c59a40497eb25b3ec67c806caf5df784f5c40db4be0d70167333e1a3b263f1"
+    },
+    "mimalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libmimalloc.so.2.1",
+      "sha256": "4969431b6ab1fbd837719056af045db76e409b8ee010e1dbe533fc08e44d5fca"
+    },
+    "fragmentx": {
+      "path": "/src/build_region16/src/runtime/libfragmentx_malloc.so.0.11.0",
+      "sha256": "bd39a66bf3715e911b3c0490a406f96ddf61dcbe84394297803c73b7736fa229"
+    }
+  },
+  "fragmentx_build": {
+    "build_dir": "/src/build_region16",
+    "build_type": "Release",
+    "compiler": "/usr/bin/c++",
+    "compiler_id": null,
+    "compiler_version": "13.3.0",
+    "compiler_banner": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "cxx_standard": null,
+    "cxx_flags": "",
+    "release_flags": "-O3 -DNDEBUG"
+  },
+  "time_scope": "one application process; includes its file I/O and process startup",
+  "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
+  "allocator_scope": "system malloc, named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocators, or FragmentX native allocator replacement; FragmentX runs require runtime and policy-routing counters",
+  "fragmentx_policy": "/src/benchmarks/results/production-readiness/inputs/git-pack-ubuntu24-arm64-policy.json",
+  "fragmentx_policy_sha256": "6745b8664d83c1b6871be95cd2691dff197582db0f12cf3c09ac485f3377037c"
+}

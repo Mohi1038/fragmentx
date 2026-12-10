@@ -1,0 +1,39 @@
+{
+  "timestamp": "2026-11-06T15:42:22.163000+00:00",
+  "platform": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "system": "Linux",
+  "machine": "aarch64",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "before_executable": "/tmp/fragmentx-08-linux/build-bench/benchmarks/fragmentx_benchmarks",
+  "before_sha256": "93a734330ae9a289f64f1eb954085215d98cd364934a4e1fe01f0dcba86f4ea5",
+  "after_executable": "/src/build_07/benchmarks/fragmentx_benchmarks",
+  "after_sha256": "f145e143566df9326e7a01cd92dd8f57e05f196e346db4f898a35536c9092db3",
+  "before_build": {
+    "source_dir": "/tmp/fragmentx-08-linux",
+    "git_revision": "0c3ac63bbb809ddb96ae12d050197187a0ba4aa8",
+    "git_dirty": true,
+    "build_dir": "/tmp/fragmentx-08-linux/build-bench",
+    "build_type": "Release",
+    "compiler": "/usr/bin/c++",
+    "compiler_id": null,
+    "compiler_version": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "cxx_flags": "",
+    "release_flags": "-O3 -DNDEBUG"
+  },
+  "after_build": {
+    "source_dir": "/src",
+    "git_revision": "c3cf06e",
+    "git_dirty": false,
+    "build_dir": "/src/build_07",
+    "build_type": "Release",
+    "compiler": "/usr/bin/c++",
+    "compiler_id": null,
+    "compiler_version": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "cxx_flags": "",
+    "release_flags": "-O3 -DNDEBUG"
+  },
+  "filter": "benchmark_metadata_(insert/.*|take/.*|remove/.*|insert_take/.*|lookup/.*)|benchmark_metadata_probe_diagnostics/.*|benchmark_fragmentx_allocator/16/.*",
+  "min_time": "0.2s",
+  "paired_fresh_processes": 5,
+  "pairing": "execution order alternates before/after by pair index"
+}

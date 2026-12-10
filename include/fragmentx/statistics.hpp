@@ -36,6 +36,9 @@ struct AllocatorStatistics {
   /// Total number of allocations that fell back to the system allocator.
   uint64_t fallback_allocations = 0;
 
+  /// Allocations successfully routed through a non-default policy arena.
+  uint64_t policy_routed_allocations = 0;
+
   /// Number of times a new region was acquired from the OS.
   uint64_t regions_acquired     = 0;
 
@@ -56,8 +59,19 @@ struct AllocatorStatistics {
   /// Total bytes reserved across all FragmentX regions from the OS.
   uint64_t region_bytes_total   = 0;
 
-  /// Total bytes committed (backed by physical pages) across all regions.
+  /// Legacy RegionManager commitment ledger. This is allocator-side accounting,
+  /// not an OS measurement of committed or resident physical pages; do not use
+  /// it as RSS. Use external process metrics for actual resident memory.
   uint64_t region_bytes_committed = 0;
+
+  /// Current virtual memory capacity in active allocator regions. This is
+  /// mapped capacity, not resident memory (RSS).
+  uint64_t active_region_reserved_bytes = 0;
+
+  /// Sum of active arenas' bump cursors. This is a high-water consumption
+  /// measure; frees and free-list reuse do not reduce it. It is not live bytes
+  /// or RSS.
+  uint64_t region_bump_used_bytes = 0;
 
   /// Bytes held in allocator-internal free lists (freed but not returned to OS).
   uint64_t free_list_bytes      = 0;
@@ -76,8 +90,21 @@ struct AllocatorStatistics {
   /// Number of active arenas.
   uint32_t active_arenas        = 0;
 
-  /// Number of active thread-local caches.
+  /// Number of currently live thread-local cache objects. Caches are drained
+  /// and removed when their owning thread exits.
   uint32_t active_thread_caches = 0;
+
+  /// Number of free blocks currently retained in thread-local caches.
+  uint64_t thread_cache_blocks = 0;
+
+  /// Payload capacity held by free blocks in thread-local caches, measured
+  /// from each block's size class or recorded policy allocation size.
+  uint64_t thread_cache_payload_bytes = 0;
+
+  /// Cache-object storage in bytes (active_thread_caches * sizeof(ThreadCache)).
+  /// This excludes allocator bookkeeping and is reported as measured object
+  /// size, not RSS.
+  uint64_t thread_cache_object_bytes = 0;
 };
 
 // ─── CaptureStatistics ──────────────────────────────────────────────────────
@@ -92,6 +119,13 @@ struct CaptureStatistics {
 
   /// Events dropped due to ring buffer overflow.
   uint64_t events_dropped         = 0;
+
+  /// Realloc and failed-allocation records emitted during capture.
+  uint64_t realloc_events_recorded = 0;
+  uint64_t allocation_failures = 0;
+
+  /// Nonzero when trace output encountered a file write/flush error.
+  uint64_t trace_write_failures = 0;
 
   /// Total bytes written to the trace file.
   uint64_t trace_bytes_written    = 0;

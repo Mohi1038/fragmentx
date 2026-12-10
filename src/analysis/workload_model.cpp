@@ -7,6 +7,7 @@
 #include <cmath>
 #include <algorithm>
 #include <numeric>
+#include <limits>
 
 namespace fragmentx {
 namespace analysis {
@@ -61,6 +62,8 @@ WorkloadModel WorkloadModelBuilder::build(const AllocationDatabase& db) {
   std::unordered_map<uint64_t, std::vector<uint64_t>> site_timestamps;
   std::unordered_map<uint64_t, std::vector<uint64_t>> site_lifetimes;
   std::unordered_map<uint64_t, std::vector<uint64_t>> site_sizes;
+  struct LivePoint { uint64_t timestamp; uint64_t size; bool allocation; };
+  std::unordered_map<uint64_t, std::vector<LivePoint>> site_live_points;
 
   uint64_t min_ts = UINT64_MAX, max_ts = 0;
 
@@ -76,6 +79,12 @@ WorkloadModel WorkloadModelBuilder::build(const AllocationDatabase& db) {
 
     site_timestamps[ev.site_hash].push_back(ev.timestamp_ns);
     site_sizes[ev.site_hash].push_back(ev.requested_size);
+    profile.size_dist.exact_counts[ev.requested_size]++;
+    site_live_points[ev.site_hash].push_back(
+        {ev.timestamp_ns, ev.requested_size, true});
+    if (ev.is_freed())
+      site_live_points[ev.site_hash].push_back(
+          {ev.free_timestamp_ns, ev.requested_size, false});
     profile.thread_distribution[ev.thread_id]++;
     profile.thread_count = static_cast<uint32_t>(
         profile.thread_distribution.size());
@@ -91,6 +100,33 @@ WorkloadModel WorkloadModelBuilder::build(const AllocationDatabase& db) {
   }
 
   model.trace_duration_ns = (max_ts > min_ts) ? max_ts - min_ts : 0;
+
+  // Reconstruct per-site live-set peaks from the captured allocate/free times.
+  // Free points sort before allocations at equal timestamps to avoid counting
+  // two non-overlapping objects as simultaneously live.
+  for (auto& [site, points] : site_live_points) {
+    std::sort(points.begin(), points.end(), [](const LivePoint& left,
+                                               const LivePoint& right) {
+      if (left.timestamp != right.timestamp) return left.timestamp < right.timestamp;
+      return !left.allocation && right.allocation;
+    });
+    uint64_t live_bytes = 0;
+    uint64_t live_objects = 0;
+    auto& profile = model.sites[site];
+    for (const auto& point : points) {
+      if (point.allocation) {
+        live_bytes = point.size > std::numeric_limits<uint64_t>::max() - live_bytes
+            ? std::numeric_limits<uint64_t>::max() : live_bytes + point.size;
+        ++live_objects;
+      } else {
+        live_bytes = point.size > live_bytes ? 0 : live_bytes - point.size;
+        if (live_objects > 0) --live_objects;
+      }
+      profile.peak_live_bytes = std::max(profile.peak_live_bytes, live_bytes);
+      profile.peak_concurrent_live = std::max(profile.peak_concurrent_live,
+                                               live_objects);
+    }
+  }
 
   // Finalize per-site profiles.
   for (auto& [hash, profile] : model.sites) {

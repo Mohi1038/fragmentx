@@ -1,0 +1,176 @@
+{
+  "started_at_utc": "2026-12-07T10:09:47.334449+00:00",
+  "command": [
+    "/usr/bin/git",
+    "-C",
+    "/src",
+    "pack-objects",
+    "--stdout",
+    "--threads=1"
+  ],
+  "input_path": "/src/benchmarks/results/production-readiness/inputs/git-pack-objects-18600085.txt",
+  "input_bytes": 2346681,
+  "input_sha256": "97418f95deb9f74cbb01df544ec8522dec07bcb33a7095b1f98d79fcdb3bc0dc",
+  "source_revision": "29d7a0981b51ff915fd165bd48ee53fd82b8cd67",
+  "source_dirty": false,
+  "preload_library_sha256": {},
+  "environment_overrides": [],
+  "platform": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "machine": "aarch64",
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "sample_interval_ms": 5.0,
+  "sample_count": 150,
+  "elapsed_ns_measured": 991997709,
+  "peak_smaps_rollup_kib_measured": {
+    "Rss": 41700,
+    "Pss": 40555,
+    "Private_Dirty": 30144,
+    "Anonymous": 30144,
+    "Swap": 0
+  },
+  "largest_mappings_at_peak_measured": [
+    {
+      "size_kib": 17752,
+      "permissions": "rw-p",
+      "name": "[heap]",
+      "rss_kib": 17540,
+      "private_dirty_kib": 17540
+    },
+    {
+      "size_kib": 5428,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 5428,
+      "private_dirty_kib": 5428
+    },
+    {
+      "size_kib": 4932,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 4932,
+      "private_dirty_kib": 4932
+    },
+    {
+      "size_kib": 3808,
+      "permissions": "r-xp",
+      "name": "/usr/bin/git",
+      "rss_kib": 2220,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 6252,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/loose-3aee4a84f32b9385db461d8a2bc4dfeb4a27e8b1.pack",
+      "rss_kib": 2020,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1900,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 1760,
+      "private_dirty_kib": 1760
+    },
+    {
+      "size_kib": 1720,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-72dace5fdde957130d9a76613466dcab341668ec.pack",
+      "rss_kib": 1720,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1480,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-ae518850efb702201a8bb068ce05ce9027e0a29c.pack",
+      "rss_kib": 1472,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1500,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-c514ee2b61186d2562820b6be5bf1dac3387204d.pack",
+      "rss_kib": 1424,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1640,
+      "permissions": "r-xp",
+      "name": "/usr/lib/aarch64-linux-gnu/libc.so.6",
+      "rss_kib": 1244,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 440,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/7a/b995fc28d777ccbd97cad89656769f0f402d68",
+      "rss_kib": 416,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 260,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 260,
+      "private_dirty_kib": 260
+    },
+    {
+      "size_kib": 212,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-72dace5fdde957130d9a76613466dcab341668ec.idx",
+      "rss_kib": 208,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 196,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/loose-3aee4a84f32b9385db461d8a2bc4dfeb4a27e8b1.idx",
+      "rss_kib": 196,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 156,
+      "permissions": "r-xp",
+      "name": "/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+      "rss_kib": 148,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 356,
+      "permissions": "r--p",
+      "name": "/usr/lib/locale/C.utf8/LC_CTYPE",
+      "rss_kib": 128,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 104,
+      "permissions": "r-xp",
+      "name": "/usr/lib/aarch64-linux-gnu/libz.so.1.3",
+      "rss_kib": 100,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 92,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-c514ee2b61186d2562820b6be5bf1dac3387204d.idx",
+      "rss_kib": 92,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 80,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-ae518850efb702201a8bb068ce05ce9027e0a29c.idx",
+      "rss_kib": 80,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 68,
+      "permissions": "rw-p",
+      "name": "/usr/bin/git",
+      "rss_kib": 68,
+      "private_dirty_kib": 68
+    }
+  ],
+  "return_code": 0,
+  "stderr": "",
+  "peak_smaps_path": "/tmp/fx-git-memory-profile-commit/system.smaps"
+}

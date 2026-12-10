@@ -1,0 +1,181 @@
+{
+  "started_at_utc": "2026-12-07T10:09:48.382338+00:00",
+  "command": [
+    "/usr/bin/git",
+    "-C",
+    "/src",
+    "pack-objects",
+    "--stdout",
+    "--threads=1"
+  ],
+  "input_path": "/src/benchmarks/results/production-readiness/inputs/git-pack-objects-18600085.txt",
+  "input_bytes": 2346681,
+  "input_sha256": "97418f95deb9f74cbb01df544ec8522dec07bcb33a7095b1f98d79fcdb3bc0dc",
+  "source_revision": "29d7a0981b51ff915fd165bd48ee53fd82b8cd67",
+  "source_dirty": false,
+  "preload_library_sha256": {
+    "/src/build_011_release_linux/src/runtime/libfragmentx_malloc.so.0.11.0": "0b5b24f028ec0c251890962605c02d3013df9833091d27daaddcaf426ded6f3c"
+  },
+  "environment_overrides": [
+    "LD_PRELOAD=/src/build_011_release_linux/src/runtime/libfragmentx_malloc.so.0.11.0",
+    "FRAGMENTX_SUMMARY=1"
+  ],
+  "platform": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "machine": "aarch64",
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "sample_interval_ms": 5.0,
+  "sample_count": 162,
+  "elapsed_ns_measured": 1040431959,
+  "peak_smaps_rollup_kib_measured": {
+    "Rss": 114728,
+    "Pss": 113698,
+    "Private_Dirty": 101828,
+    "Anonymous": 101828,
+    "Swap": 0
+  },
+  "largest_mappings_at_peak_measured": [
+    {
+      "size_kib": 98304,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 65536,
+      "private_dirty_kib": 65536
+    },
+    {
+      "size_kib": 6332,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 6332,
+      "private_dirty_kib": 6332
+    },
+    {
+      "size_kib": 4932,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 4932,
+      "private_dirty_kib": 4932
+    },
+    {
+      "size_kib": 3476,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 3476,
+      "private_dirty_kib": 3476
+    },
+    {
+      "size_kib": 2924,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 2880,
+      "private_dirty_kib": 2880
+    },
+    {
+      "size_kib": 2612,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 2612,
+      "private_dirty_kib": 2612
+    },
+    {
+      "size_kib": 2548,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 2548,
+      "private_dirty_kib": 2548
+    },
+    {
+      "size_kib": 2444,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 2444,
+      "private_dirty_kib": 2444
+    },
+    {
+      "size_kib": 2296,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 2296,
+      "private_dirty_kib": 2296
+    },
+    {
+      "size_kib": 3808,
+      "permissions": "r-xp",
+      "name": "/usr/bin/git",
+      "rss_kib": 2220,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 6252,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/loose-3aee4a84f32b9385db461d8a2bc4dfeb4a27e8b1.pack",
+      "rss_kib": 2020,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1720,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-72dace5fdde957130d9a76613466dcab341668ec.pack",
+      "rss_kib": 1720,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1480,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-ae518850efb702201a8bb068ce05ce9027e0a29c.pack",
+      "rss_kib": 1480,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1468,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 1468,
+      "private_dirty_kib": 1468
+    },
+    {
+      "size_kib": 1500,
+      "permissions": "r--p",
+      "name": "/src/.git/objects/pack/pack-c514ee2b61186d2562820b6be5bf1dac3387204d.pack",
+      "rss_kib": 1424,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1408,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 1408,
+      "private_dirty_kib": 1408
+    },
+    {
+      "size_kib": 2484,
+      "permissions": "r-xp",
+      "name": "/usr/lib/aarch64-linux-gnu/libstdc++.so.6.0.33",
+      "rss_kib": 1388,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1320,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 1320,
+      "private_dirty_kib": 1320
+    },
+    {
+      "size_kib": 1640,
+      "permissions": "r-xp",
+      "name": "/usr/lib/aarch64-linux-gnu/libc.so.6",
+      "rss_kib": 1244,
+      "private_dirty_kib": 0
+    },
+    {
+      "size_kib": 1308,
+      "permissions": "rw-p",
+      "name": "[anonymous]",
+      "rss_kib": 1220,
+      "private_dirty_kib": 1220
+    }
+  ],
+  "return_code": 0,
+  "stderr": "\n=======================================================\n FragmentX Native Allocator Runtime Summary\n=======================================================\n Active Policy:         Default (Safe General-Purpose)\n Total Allocations:     80489\n Total Deallocations:   80306\n Live Allocations:      183\n Live Requested Bytes:  2385311 bytes\n Live Reserved Bytes:   2386651 bytes\n Active Arenas:         2\n Active Thread Caches:  0\n Thread Cache Blocks:   0\n Cache Hits:            22572\n Cache Misses:          33951\n Fallback Allocations:  54631\n Policy-routed Allocations: 0\n Internal Slack:        0.06%\n Active Region Capacity (not RSS): 100663296 bytes\n Region Bump Cursor (high-water):  67108864 bytes\n Metadata Memory:       1048640 bytes\n=======================================================\n\n",
+  "peak_smaps_path": "/tmp/fx-git-memory-profile-commit/fragmentx.smaps"
+}

@@ -1,0 +1,51 @@
+{
+  "purpose": "FragmentX 0.4 strategy matrix; exploratory measurements, no performance win claimed",
+  "source_commit": "b51131043425e48e7edd7669e8a305a9890586af",
+  "platform": "Ubuntu 24.04 LinuxKit in Docker Desktop on Apple M4 host",
+  "kernel": "Linux 6.10.14-linuxkit",
+  "architecture": "aarch64",
+  "logical_cpus": 10,
+  "compiler": "GNU C++ 13.3.0",
+  "cmake": "3.28.3",
+  "benchmark": "Google Benchmark 1.9.1",
+  "build_type": "Release",
+  "flags": "-O3 -DNDEBUG",
+  "benchmark_min_time": "0.10s",
+  "process_runs": 5,
+  "run_repetitions_per_case": 1,
+  "comparison": "within-process paired candidate/default/system allocator cases; geometric mean of five ratios; approximate 95% paired t interval on log ratios, df=4",
+  "raw_files": [
+    {
+      "file": "strategy-process-1.json",
+      "sha256": "f6231a2495129fbe1cf08bea7856be3bbc90dd0e8d63767e43df39fb6f353898"
+    },
+    {
+      "file": "strategy-process-2.json",
+      "sha256": "3c76ccf284aa2c86976134441106fb6054bdb3cf8fd82e80a8ee1516ed812ea1"
+    },
+    {
+      "file": "strategy-process-3.json",
+      "sha256": "b8b2edf2225279a0faecf0fbc58678b76e650bf2a0fb3f2ba7293a3cc8dcd9e5"
+    },
+    {
+      "file": "strategy-process-4.json",
+      "sha256": "88301b2aee4bb78d7e6d70c00c0ab6dc22ee0ec648eeb4c24dd1b6693e91c775"
+    },
+    {
+      "file": "strategy-process-5.json",
+      "sha256": "6eba8722c24b814c0a79dde02b3c25e0299cab22b262ad7e5f63e3f8234c3c2b"
+    }
+  ],
+  "binary_sha256": "f3d0da34d3448ae69bb89b81ccee53fd861387f242e75cfc5d381fa669efa424",
+  "validation": {
+    "linux_release_tests": "54/54 passed",
+    "linux_tsan_tests": "54/54 passed",
+    "macos_debug_tests": "54/54 passed"
+  },
+  "limitations": [
+    "Synthetic workloads only; not captured application traces.",
+    "Container timing and small process count limit external validity.",
+    "Resident set size was not measured.",
+    "No third-party allocator was available; system malloc was the comparator."
+  ]
+}

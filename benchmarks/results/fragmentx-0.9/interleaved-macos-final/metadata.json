@@ -1,0 +1,61 @@
+{
+  "timestamp": "2026-11-06T19:37:22.649936+05:30",
+  "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "system": "Darwin",
+  "release": "25.5.0",
+  "machine": "arm64",
+  "python": "3.14.2 (main, Dec  5 2025, 16:49:16) [Clang 17.0.0 (clang-1700.4.4.1)]",
+  "baseline_executable": "/private/tmp/fragmentx-08-baseline/build-bench/benchmarks/fragmentx_real_workload",
+  "baseline_sha256": "83893b04e4aebc88ec62b1f304c7e098dab3f1e9594b5b0c22e376d0b7568227",
+  "candidate_executable": "/Users/mohi1038/fragmentx/build_macos07/benchmarks/fragmentx_real_workload",
+  "candidate_sha256": "d96301734217cc9846b53977a809fd1570731ea6de18ca8965d70187ed4644d9",
+  "ops_per_thread": 4000,
+  "repetitions": 5,
+  "seed": 732451,
+  "threads": [
+    1,
+    2,
+    4,
+    8,
+    16
+  ],
+  "scenarios": [
+    "churn",
+    "mixed",
+    "lifetimes",
+    "cross_thread",
+    "bursty",
+    "phase",
+    "thread_lifecycle"
+  ],
+  "backends": [
+    "system",
+    "default",
+    "policy"
+  ],
+  "pairing": "same workload parameters; baseline/candidate process order alternated by repetition",
+  "baseline_build": {
+    "source_dir": "/private/tmp/fragmentx-08-baseline",
+    "git_revision": "0c3ac63bbb809ddb96ae12d050197187a0ba4aa8",
+    "git_dirty": true,
+    "build_dir": "/private/tmp/fragmentx-08-baseline/build-bench",
+    "build_type": "Release",
+    "compiler": "/usr/bin/c++",
+    "compiler_id": null,
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+    "cxx_flags": "",
+    "release_flags": "-O3 -DNDEBUG"
+  },
+  "candidate_build": {
+    "source_dir": "/Users/mohi1038/fragmentx",
+    "git_revision": "c3cf06e233afbcd6569543f69866f24a676f2dc9",
+    "git_dirty": false,
+    "build_dir": "/Users/mohi1038/fragmentx/build_macos07",
+    "build_type": "Release",
+    "compiler": "/usr/bin/c++",
+    "compiler_id": null,
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+    "cxx_flags": "",
+    "release_flags": "-O3 -DNDEBUG"
+  }
+}

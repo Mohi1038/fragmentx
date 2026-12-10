@@ -1,0 +1,58 @@
+{
+  "timestamp": "2026-11-06T17:27:32.090183+00:00",
+  "host": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.39",
+  "machine": "aarch64",
+  "logical_cpus": 10,
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "source_revision": "e1ffdc81261cefa6666a47e6b3c89f4f4617967d",
+  "source_dirty": false,
+  "runner_argv": [
+    "/src/benchmarks/run_external_workload.py",
+    "--app",
+    "sqlite",
+    "--executable",
+    "/usr/bin/sqlite3",
+    "--input",
+    "/src/benchmarks/workloads/sqlite_mixed_lifetimes.sql",
+    "--output-dir",
+    "/src/benchmarks/results/fragmentx-0.10/app-sqlite-linuxkit-verified",
+    "--backends",
+    "system,jemalloc,mimalloc",
+    "--allocator-library",
+    "jemalloc=/lib/aarch64-linux-gnu/libjemalloc.so.2",
+    "--allocator-library",
+    "mimalloc=/lib/aarch64-linux-gnu/libmimalloc.so.2",
+    "--repetitions",
+    "5"
+  ],
+  "app": "sqlite",
+  "application_version": "3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)",
+  "application_path": "/usr/bin/sqlite3",
+  "application_sha256": "07689683921b3bd0b6c4a2794411eba2d152b47d5ac3e2184fcad0c354979115",
+  "input_path": "/src/benchmarks/workloads/sqlite_mixed_lifetimes.sql",
+  "input_sha256": "64e7ea672e9239a48759550f126710f340cad565e1ad4e56c43d7efab9f797af",
+  "input_bytes": 824,
+  "work_units": 28484,
+  "work_unit_definition": "SQLite inserted + updated + deleted rows (derived from fixed SQL input)",
+  "repository": null,
+  "git_threads": null,
+  "backends": [
+    "system",
+    "jemalloc",
+    "mimalloc"
+  ],
+  "repetitions": 5,
+  "allocator_libraries": {
+    "jemalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libjemalloc.so.2",
+      "sha256": "39c59a40497eb25b3ec67c806caf5df784f5c40db4be0d70167333e1a3b263f1"
+    },
+    "mimalloc": {
+      "path": "/usr/lib/aarch64-linux-gnu/libmimalloc.so.2.1",
+      "sha256": "4969431b6ab1fbd837719056af045db76e409b8ee010e1dbe533fc08e44d5fca"
+    }
+  },
+  "time_scope": "one application process; includes its file I/O and process startup",
+  "rss_scope": "child process peak RSS from getrusage; measured separately per fresh worker",
+  "allocator_scope": "only system malloc or the named LD_PRELOAD/DYLD_INSERT_LIBRARIES allocator; FragmentX is not a process allocator backend"
+}

@@ -1,0 +1,25 @@
+{
+  "recorded_date": "2026-11-05",
+  "source_commit": "03d09505a3b5fc68e47f96e6c08b1d8762acd046",
+  "workspace_patch_separation": "unresolved",
+  "os": "Ubuntu 24.04 container; LinuxKit kernel 6.10.14-linuxkit",
+  "architecture": "aarch64",
+  "container_image": "ubuntu:24.04",
+  "compiler": "GNU C++ 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04)",
+  "generator": "Ninja",
+  "build_type": "Debug",
+  "cxx_standard": 20,
+  "build_options": {
+    "FRAGMENTX_BUILD_TESTS": true,
+    "FRAGMENTX_BUILD_BENCHMARKS": true,
+    "FRAGMENTX_INTERPOSITION": true,
+    "FRAGMENTX_ENABLE_ASAN": false,
+    "FRAGMENTX_ENABLE_TSAN": false,
+    "FRAGMENTX_ENABLE_UBSAN": false,
+    "debug_flags": "-g plus project Debug flags (-O0 -g -DFRAGMENTX_DEBUG)"
+  },
+  "workload": "/bin/echo fragmentx-0.2-checkpoint",
+  "optimizer_repetitions": 5,
+  "baseline": "platform system malloc/free",
+  "result": "All four candidates failed constraints; no policy selected. See adjacent report for raw metrics."
+}

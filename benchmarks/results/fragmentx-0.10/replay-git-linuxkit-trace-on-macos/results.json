@@ -1,0 +1,122 @@
+[
+  {
+    "repetition": 1,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/git-pack.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 559600334,
+    "trace_multithreaded": true,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 30.2524,
+    "system_throughput_ops_s_derived": 33055300.0,
+    "system_peak_live_requested_bytes_measured": 23396507,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 24.6765,
+    "fragmentx_latency_ns_per_op_measured": 56.8575,
+    "fragmentx_throughput_ops_s_derived": 17587800.0,
+    "fragmentx_peak_live_requested_bytes_measured": 23396507,
+    "fragmentx_internal_fragmentation_pct_derived": 18.8455,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 77158968,
+    "fragmentx_vs_system_latency_ratio_derived": 1.8794376644497626
+  },
+  {
+    "repetition": 2,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/git-pack.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 429294667,
+    "trace_multithreaded": true,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 32.0733,
+    "system_throughput_ops_s_derived": 31178600.0,
+    "system_peak_live_requested_bytes_measured": 23396507,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 24.6765,
+    "fragmentx_latency_ns_per_op_measured": 54.3336,
+    "fragmentx_throughput_ops_s_derived": 18404800.0,
+    "fragmentx_peak_live_requested_bytes_measured": 23396507,
+    "fragmentx_internal_fragmentation_pct_derived": 18.8455,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 77158968,
+    "fragmentx_vs_system_latency_ratio_derived": 1.6940445791359164
+  },
+  {
+    "repetition": 3,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/git-pack.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 427679875,
+    "trace_multithreaded": true,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 28.0314,
+    "system_throughput_ops_s_derived": 35674300.0,
+    "system_peak_live_requested_bytes_measured": 23396507,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 24.6765,
+    "fragmentx_latency_ns_per_op_measured": 55.4209,
+    "fragmentx_throughput_ops_s_derived": 18043700.0,
+    "fragmentx_peak_live_requested_bytes_measured": 23396507,
+    "fragmentx_internal_fragmentation_pct_derived": 18.8455,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 77158968,
+    "fragmentx_vs_system_latency_ratio_derived": 1.9771006799517683
+  },
+  {
+    "repetition": 4,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/git-pack.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 429375750,
+    "trace_multithreaded": true,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 31.3882,
+    "system_throughput_ops_s_derived": 31859100.0,
+    "system_peak_live_requested_bytes_measured": 23396507,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 24.6765,
+    "fragmentx_latency_ns_per_op_measured": 55.427,
+    "fragmentx_throughput_ops_s_derived": 18041700.0,
+    "fragmentx_peak_live_requested_bytes_measured": 23396507,
+    "fragmentx_internal_fragmentation_pct_derived": 18.8455,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 77158968,
+    "fragmentx_vs_system_latency_ratio_derived": 1.7658546842443974
+  },
+  {
+    "repetition": 5,
+    "command": [
+      "/Users/mohi1038/fragmentx/build_010_dev_macos/src/cli/fragmentx",
+      "benchmark",
+      "/Users/mohi1038/fragmentx/benchmarks/results/fragmentx-0.10/captures-linuxkit-final/git-pack.fxtrace",
+      "--runs",
+      "5"
+    ],
+    "exit_code": 0,
+    "process_duration_ns_measured": 429236000,
+    "trace_multithreaded": true,
+    "replayed_concurrently": false,
+    "system_latency_ns_per_op_measured": 30.3726,
+    "system_throughput_ops_s_derived": 32924400.0,
+    "system_peak_live_requested_bytes_measured": 23396507,
+    "system_internal_fragmentation_pct_derived_or_allocator_reported": 24.6765,
+    "fragmentx_latency_ns_per_op_measured": 55.3948,
+    "fragmentx_throughput_ops_s_derived": 18052200.0,
+    "fragmentx_peak_live_requested_bytes_measured": 23396507,
+    "fragmentx_internal_fragmentation_pct_derived": 18.8455,
+    "fragmentx_reserved_region_slack_bytes_measured_as_virtual_reservation": 77158968,
+    "fragmentx_vs_system_latency_ratio_derived": 1.8238412253149219
+  }
+]

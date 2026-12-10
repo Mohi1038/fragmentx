@@ -84,12 +84,13 @@ struct CompatibilityWeights {
 
 /// @brief Cost function weights for policy evaluation.
 ///
-/// J(P) = alpha*M(P) + beta*L(P) + gamma*Q(P) + delta*O(P)
+/// Empirical objective: relative fragmentation, latency, reciprocal throughput,
+/// and metadata/live-byte ratio.
 struct CostWeights {
-  double alpha = 0.40; ///< M(P): memory overhead / fragmentation.
-  double beta  = 0.30; ///< L(P): allocation and deallocation latency estimate.
-  double gamma = 0.20; ///< Q(P): contention / throughput penalty.
-  double delta = 0.10; ///< O(P): operational metadata overhead.
+  double alpha = 0.40; ///< Relative measured internal fragmentation.
+  double beta  = 0.30; ///< Relative measured allocation/free latency.
+  double gamma = 0.20; ///< Relative reciprocal throughput (serial replay).
+  double delta = 0.10; ///< Measured metadata capacity / live bytes.
 
   [[nodiscard]] bool is_valid() const noexcept {
     return std::abs(alpha + beta + gamma + delta - 1.0) < 1e-6;
@@ -110,13 +111,47 @@ struct PolicyConstraints {
   double max_metadata_overhead  = 0.05;
 };
 
-/// @brief Simulated metrics from replaying a trace under a candidate policy.
+enum class MetricProvenance : uint8_t { Measured, Derived, Estimated, Unavailable };
+
+struct ReplayMetricProvenance {
+  MetricProvenance latency = MetricProvenance::Unavailable;
+  MetricProvenance throughput = MetricProvenance::Unavailable;
+  MetricProvenance requested_live_bytes = MetricProvenance::Unavailable;
+  MetricProvenance allocator_reserved_bytes = MetricProvenance::Unavailable;
+  MetricProvenance internal_fragmentation = MetricProvenance::Unavailable;
+  MetricProvenance metadata_bytes = MetricProvenance::Unavailable;
+  MetricProvenance region_reservation_slack = MetricProvenance::Unavailable;
+  MetricProvenance external_fragmentation = MetricProvenance::Unavailable;
+  MetricProvenance thread_schedule = MetricProvenance::Unavailable;
+};
+
+/// @brief Replay metrics; provenance identifies measurement vs derivation.
 struct SimulatedMetrics {
   uint64_t estimated_memory_overhead_bytes = 0;
   double   estimated_latency_score         = 0.0;
   double   estimated_contention_score      = 0.0;
   uint64_t metadata_bytes                  = 0;
   double   cost_value                      = 0.0;  ///< J(P).
+  // Populated only by empirical trace replay. Time is per allocation/free op.
+  bool     empirically_measured             = false;
+  uint64_t replay_operations               = 0;
+  uint64_t elapsed_ns                       = 0;
+  double   latency_ns_per_operation         = 0.0;
+  double   allocation_latency_ns            = 0.0;
+  double   deallocation_latency_ns           = 0.0;
+  double   throughput_operations_per_second = 0.0;
+  uint64_t peak_live_requested_bytes        = 0;
+  uint64_t peak_allocator_reserved_bytes    = 0;
+  uint64_t peak_metadata_bytes              = 0;
+  double   measured_internal_fragmentation  = 0.0;
+  uint64_t reserved_region_slack_bytes       = 0;
+  double   reserved_region_slack_ratio       = 0.0;
+  bool     external_fragmentation_available  = false;
+  ReplayMetricProvenance provenance{};
+  bool     source_trace_is_multithreaded = false;
+  bool     concurrent_replay = false;
+  bool     original_schedule_reproduced = false;
+  std::string fidelity_notes;
 };
 
 /// @brief Result of evaluating a single candidate policy.
@@ -173,6 +208,7 @@ struct OptimizationResult {
 
   /// Total candidate policies evaluated.
   uint32_t candidates_evaluated = 0;
+  std::string error_message;
 
   /// @return true if at least one candidate improves on the baseline.
   [[nodiscard]] bool found_improvement() const noexcept {
@@ -185,8 +221,8 @@ struct OptimizationResult {
 
 /// @brief The Adaptive Placement Model optimizer.
 ///
-/// Takes a WorkloadModel and an AllocationDatabase, runs the APM algorithm,
-/// and returns a ranked set of candidate allocation policies.
+/// The model-only overload generates candidates without selecting one. The
+/// trace overload empirically replays and ranks candidates.
 ///
 /// @code
 /// fragmentx::APMOptimizer optimizer;
@@ -208,6 +244,12 @@ public:
   /// @return           Ranked set of candidate policies.
   [[nodiscard]] OptimizationResult
   optimize(const WorkloadModel& workload, const PolicySearchConfig& config) const;
+
+  /// Optimize from an ordered trace by replaying the baseline and every
+  /// candidate through real allocators. This is the empirical CLI path.
+  [[nodiscard]] OptimizationResult optimize(const WorkloadModel& workload,
+      const std::string& trace_path, const PolicySearchConfig& config,
+      uint32_t repetitions = 5) const;
 
   /// @brief Compute the feature vector for every allocation site.
   [[nodiscard]] std::vector<FeatureVector>

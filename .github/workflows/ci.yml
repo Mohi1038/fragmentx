@@ -9,12 +9,13 @@ permissions:
 
 jobs:
   build-and-test:
-    name: ${{ matrix.os }} / ${{ matrix.sanitizers }}
+    name: ${{ matrix.os }} / ${{ matrix.configuration }} / ${{ matrix.sanitizers }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        configuration: [Debug, Release]
         sanitizers: [none, asan-ubsan]
 
     steps:
@@ -23,7 +24,7 @@ jobs:
       - name: Configure
         shell: bash
         run: >-
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.configuration }}
           -DFRAGMENTX_BUILD_TESTS=ON
           -DFRAGMENTX_BUILD_BENCHMARKS=ON
           -DFRAGMENTX_BUILD_EXAMPLES=OFF

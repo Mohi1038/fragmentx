@@ -66,9 +66,25 @@ public:
   [[nodiscard]] void* allocate(std::size_t size,
                                std::size_t alignment = 0) noexcept;
 
+  /// Replay/instrumentation entry point that preserves the recorded site key.
+  [[nodiscard]] void* allocate_at_site(std::size_t size, uint64_t site_hash,
+                                       std::size_t alignment = 0) noexcept;
+
   /// @brief Deallocate memory previously returned by allocate() or reallocate().
   /// Passing nullptr is a no-op.
   void deallocate(void* ptr) noexcept;
+
+  /// @brief Check whether memory at @p ptr is owned by this Allocator instance.
+  /// @param ptr Address to check. nullptr returns false.
+  [[nodiscard]] bool owns(const void* ptr) const noexcept;
+
+  /// @brief Atomically deallocate @p ptr if it is owned by this Allocator.
+  /// @param ptr Pointer previously allocated. If nullptr or not owned, returns false.
+  /// @return true if the pointer was owned and reclaimed by FragmentX; false otherwise.
+  bool deallocate_if_owned(void* ptr) noexcept;
+
+  /// @brief Return the usable capacity allocated for @p ptr, or 0 if not owned.
+  [[nodiscard]] std::size_t usable_size(const void* ptr) const noexcept;
 
   /// @brief Resize an allocation.
   ///
@@ -77,6 +93,10 @@ public:
   ///                as a fresh allocate(new_size).
   /// @param new_size New requested size. 0 is treated as deallocate(ptr).
   [[nodiscard]] void* reallocate(void* ptr, std::size_t new_size) noexcept;
+
+  /// Replay/instrumentation variant preserving site routing and alignment.
+  [[nodiscard]] void* reallocate_at_site(void* ptr, std::size_t new_size,
+      uint64_t site_hash, std::size_t alignment) noexcept;
 
   // ── Lifetime-hinted typed allocation ─────────────────────────────────
 

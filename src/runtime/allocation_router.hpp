@@ -6,9 +6,10 @@
 #include <fragmentx/lifetime.hpp>
 #include "size_classes.hpp"
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <cstdint>
+#include <atomic>
+#include <unordered_map>
 
 namespace fragmentx {
 namespace runtime {
@@ -51,14 +52,46 @@ public:
       uint64_t     site_hash,
       LifetimeHint hint) const noexcept;
 
+  /// @brief Route after the caller has established policy state under its
+  ///        lifecycle guard. Loads the immutable shared snapshot exactly once.
+  [[nodiscard]] RoutingDecision route_policy(
+      std::size_t size, std::size_t alignment, uint64_t site_hash,
+      LifetimeHint hint) const noexcept;
+
+  /// @brief Route while the allocator lifecycle shared lock protects policy
+  ///        replacement. This avoids atomic shared_ptr load synchronization;
+  ///        callers must hold that lock for the complete allocation operation.
+  [[nodiscard]] RoutingDecision route_policy_lifecycle_locked(
+      std::size_t size, std::size_t alignment, uint64_t site_hash,
+      LifetimeHint hint) const noexcept;
+
+  /// @brief Route using permanent defaults without reading mutable policy state.
+  /// Safe for an operation that observed no policy at its start: its linearized
+  /// allocation may use the default arena while a policy is being installed.
+  [[nodiscard]] RoutingDecision route_default(
+      std::size_t size, std::size_t alignment, LifetimeHint hint) const noexcept;
+
 private:
+  struct RoutingPolicy {
+    AllocationPolicy policy;
+    std::unordered_map<uint64_t, uint32_t> arena_by_site;
+  };
+
+  [[nodiscard]] RoutingDecision route_with_snapshot(
+      std::size_t size, std::size_t alignment, uint64_t site_hash,
+      LifetimeHint hint,
+      const std::shared_ptr<const RoutingPolicy>& snapshot) const noexcept;
+
   uint32_t default_arena_id_   = 1;
   uint32_t longlived_arena_id_ = 2;
   uint32_t fallback_arena_id_  = 3;
 
   // The policy is immutable once loaded; swapped atomically as a whole.
-  std::shared_ptr<const AllocationPolicy> policy_;
-  mutable std::mutex                       policy_mutex_;
+  std::shared_ptr<const RoutingPolicy>             policy_snapshot_{};
+  // Read only while the owning Allocator holds its lifecycle shared lock.
+  // Standalone router callers continue to use atomic shared_ptr operations.
+  std::shared_ptr<const RoutingPolicy> lifecycle_policy_snapshot_{};
+  std::atomic<bool>                        policy_loaded_{false};
 };
 
 } // namespace runtime

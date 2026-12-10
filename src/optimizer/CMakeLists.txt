@@ -4,6 +4,7 @@ add_library(fragmentx_optimizer STATIC
   candidate_generator.cpp
   policy_evaluator.cpp
   policy_search.cpp
+  trace_replay.cpp
   workload_shift_detector.cpp
 )
 

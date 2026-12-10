@@ -1,0 +1,27 @@
+{
+  "app": "git-pack",
+  "backend": "mimalloc",
+  "repetition": 1,
+  "command": [
+    "/usr/bin/git",
+    "-C",
+    "/src",
+    "pack-objects",
+    "--stdout",
+    "--threads=4"
+  ],
+  "exit_code": 0,
+  "elapsed_ns_measured": 119713625,
+  "child_user_cpu_ns_measured": 121986000,
+  "child_system_cpu_ns_measured": 8783000,
+  "peak_rss_bytes_measured": 81125376,
+  "work_units_derived": 16397,
+  "work_units_per_second_derived": 136968.53637169537,
+  "stdout_bytes_measured": 5643646,
+  "stdout_sha256": "b08ebd6c22efeb95af792fce723458afdcc2622b100a2154a2d153f7c57cc841",
+  "stderr": "",
+  "input_sha256": "3f7ff23d16c297106cddd8395a8376e930ea865095c0240099c658285a78d044",
+  "pack_validation_exit_code": 0,
+  "pack_validation_stderr": "",
+  "pack_validated": true
+}

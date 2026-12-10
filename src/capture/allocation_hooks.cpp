@@ -64,11 +64,26 @@ static void release_recorder() noexcept {
 }
 
 void hook_alloc(void* ptr, std::size_t size, uint64_t site_hash,
-                uint64_t thread_id, uint32_t arena_id) noexcept {
-  if (t_in_hook || !ptr) return;
+                uint64_t thread_id, uint32_t arena_id,
+                std::size_t alignment) noexcept {
+  if (t_in_hook) return;
   EventRecorder* recorder = acquire_recorder();
   if (!recorder) return;
   t_in_hook = true;
+  if (!ptr) {
+    AllocationFailurePayload failure{};
+    failure.event_id = g_event_id.fetch_add(1, std::memory_order_relaxed);
+    failure.requested_size = size;
+    failure.alignment = alignment;
+    failure.timestamp_ns = hook_now_ns();
+    failure.site_hash = site_hash;
+    failure.thread_id = thread_id;
+    failure.operation = static_cast<uint8_t>(TraceRecordType::Alloc);
+    recorder->record_failure(failure);
+    t_in_hook = false;
+    release_recorder();
+    return;
+  }
   AllocPayload p{};
   p.event_id      = g_event_id.fetch_add(1, std::memory_order_relaxed);
   p.address       = reinterpret_cast<uint64_t>(ptr);
@@ -78,7 +93,46 @@ void hook_alloc(void* ptr, std::size_t size, uint64_t site_hash,
   p.site_hash     = site_hash;
   p.thread_id     = thread_id;
   p.arena_id      = arena_id;
+  p.alignment     = alignment;
   recorder->record_alloc(p);
+  t_in_hook = false;
+  release_recorder();
+}
+
+void hook_realloc(void* old_ptr, void* new_ptr, std::size_t old_size,
+                  std::size_t requested_size, std::size_t alignment,
+                  uint64_t site_hash, uint64_t thread_id, uint32_t arena_id,
+                  bool old_freed) noexcept {
+  hook_realloc_addresses(reinterpret_cast<uintptr_t>(old_ptr),
+                         reinterpret_cast<uintptr_t>(new_ptr), old_size,
+                         requested_size, alignment, site_hash, thread_id,
+                         arena_id, old_freed);
+}
+
+void hook_realloc_addresses(uintptr_t old_address, uintptr_t new_address,
+                            std::size_t old_size, std::size_t requested_size,
+                            std::size_t alignment, uint64_t site_hash,
+                            uint64_t thread_id, uint32_t arena_id,
+                            bool old_freed) noexcept {
+  if (t_in_hook) return;
+  EventRecorder* recorder = acquire_recorder();
+  if (!recorder) return;
+  t_in_hook = true;
+  ReallocPayload p{};
+  p.event_id = g_event_id.fetch_add(1, std::memory_order_relaxed);
+  p.old_address = static_cast<uint64_t>(old_address);
+  p.new_address = static_cast<uint64_t>(new_address);
+  p.old_size = old_size;
+  p.requested_size = requested_size;
+  p.allocated_size = requested_size;
+  p.timestamp_ns = hook_now_ns();
+  p.site_hash = site_hash;
+  p.thread_id = thread_id;
+  p.alignment = alignment;
+  p.arena_id = arena_id;
+  if (new_address != 0) p.flags |= TRACE_REALLOC_SUCCEEDED;
+  if (old_freed) p.flags |= TRACE_REALLOC_OLD_FREED;
+  recorder->record_realloc(p);
   t_in_hook = false;
   release_recorder();
 }

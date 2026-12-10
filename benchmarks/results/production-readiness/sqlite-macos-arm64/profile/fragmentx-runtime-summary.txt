@@ -1,0 +1,21 @@
+
+=======================================================
+ FragmentX Native Allocator Runtime Summary
+=======================================================
+ Active Policy:         Default (Safe General-Purpose)
+ Total Allocations:     151
+ Total Deallocations:   103
+ Live Allocations:      48
+ Live Requested Bytes:  78631 bytes
+ Live Reserved Bytes:   78896 bytes
+ Active Arenas:         2
+ Active Thread Caches:  0
+ Thread Cache Blocks:   0
+ Cache Hits:            67
+ Cache Misses:          74
+ Fallback Allocations:  0
+ Policy-routed Allocations: 0
+ Internal Slack:        0.34%
+ Metadata Memory:       1048640 bytes
+=======================================================
+

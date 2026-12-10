@@ -1,0 +1,144 @@
+Internal ctest changing into directory: /src/build_010_dev_linux
+Test project /src/build_010_dev_linux
+      Start  1: SizeClassTest.ClassLookupAndMonotonicity
+ 1/69 Test  #1: SizeClassTest.ClassLookupAndMonotonicity ..............................................   Passed    0.00 sec
+      Start  2: SizeClassTest.InternalFragmentationBounds
+ 2/69 Test  #2: SizeClassTest.InternalFragmentationBounds .............................................   Passed    0.00 sec
+      Start  3: SizeClassTest.AlignmentIsPowerOfTwo
+ 3/69 Test  #3: SizeClassTest.AlignmentIsPowerOfTwo ...................................................   Passed    0.00 sec
+      Start  4: FreeListTest.PushAndPopOrder
+ 4/69 Test  #4: FreeListTest.PushAndPopOrder ..........................................................   Passed    0.00 sec
+      Start  5: SegregatedFreeListTest.MultipleBuckets
+ 5/69 Test  #5: SegregatedFreeListTest.MultipleBuckets ................................................   Passed    0.00 sec
+      Start  6: RegionManagerTest.AcquireAndRelease
+ 6/69 Test  #6: RegionManagerTest.AcquireAndRelease ...................................................   Passed    0.00 sec
+      Start  7: ArenaManagerTest.CreateAndAllocate
+ 7/69 Test  #7: ArenaManagerTest.CreateAndAllocate ....................................................   Passed    0.00 sec
+      Start  8: ArenaManagerTest.SortedLookupTracksOnlyLiveArenaIds
+ 8/69 Test  #8: ArenaManagerTest.SortedLookupTracksOnlyLiveArenaIds ...................................   Passed    0.00 sec
+      Start  9: MetadataStoreTest.LookupReturnsIndependentRecordCopy
+ 9/69 Test  #9: MetadataStoreTest.LookupReturnsIndependentRecordCopy ..................................   Passed    0.00 sec
+      Start 10: MetadataStoreTest.TakeReturnsRecordAndRemovesItAtomically
+10/69 Test #10: MetadataStoreTest.TakeReturnsRecordAndRemovesItAtomically .............................   Passed    0.00 sec
+      Start 11: MetadataStoreTest.UpdatingAndReusingTombstonesPreservesLiveCount
+11/69 Test #11: MetadataStoreTest.UpdatingAndReusingTombstonesPreservesLiveCount ......................   Passed    0.00 sec
+      Start 12: MetadataStoreTest.GrowsAndRetainsAllRecords
+12/69 Test #12: MetadataStoreTest.GrowsAndRetainsAllRecords ...........................................   Passed    0.00 sec
+      Start 13: MetadataStoreTest.DefaultCapacityGrowsForLargerLiveSets
+13/69 Test #13: MetadataStoreTest.DefaultCapacityGrowsForLargerLiveSets ...............................   Passed    0.01 sec
+      Start 14: MetadataStoreTest.CompactsTombstoneHeavyShardWithoutGrowing
+14/69 Test #14: MetadataStoreTest.CompactsTombstoneHeavyShardWithoutGrowing ...........................   Passed    0.00 sec
+      Start 15: MetadataStoreTest.ReusedAddressReceivesFreshRecord
+15/69 Test #15: MetadataStoreTest.ReusedAddressReceivesFreshRecord ....................................   Passed    0.00 sec
+      Start 16: MetadataStoreTest.ReportsMultipleShardsAndHandlesHashCollisions
+16/69 Test #16: MetadataStoreTest.ReportsMultipleShardsAndHandlesHashCollisions .......................   Passed    0.00 sec
+      Start 17: MetadataStoreTest.SupportsConcurrentInsertLookupAndCrossThreadTake
+17/69 Test #17: MetadataStoreTest.SupportsConcurrentInsertLookupAndCrossThreadTake ....................   Passed    0.00 sec
+      Start 18: AllocatorTest.BasicLifecycle
+18/69 Test #18: AllocatorTest.BasicLifecycle ..........................................................   Passed    0.00 sec
+      Start 19: AllocatorTest.SeparateInstancesDoNotReuseStaleThreadCache
+19/69 Test #19: AllocatorTest.SeparateInstancesDoNotReuseStaleThreadCache .............................   Passed    0.00 sec
+      Start 20: AllocatorTest.SharedAllocatorSupportsConcurrentChurn
+20/69 Test #20: AllocatorTest.SharedAllocatorSupportsConcurrentChurn ..................................   Passed    0.00 sec
+      Start 21: AllocatorTest.DestructionAfterCrossThreadFreesHasNoOutstandingMetadata
+21/69 Test #21: AllocatorTest.DestructionAfterCrossThreadFreesHasNoOutstandingMetadata ................   Passed    0.00 sec
+      Start 22: AllocatorTest.ThreadExitDrainsAndReclaimsCacheObject
+22/69 Test #22: AllocatorTest.ThreadExitDrainsAndReclaimsCacheObject ..................................   Passed    0.00 sec
+      Start 23: AllocatorTest.RepeatedThreadChurnDoesNotAccumulateCacheObjects
+23/69 Test #23: AllocatorTest.RepeatedThreadChurnDoesNotAccumulateCacheObjects ........................   Passed    0.01 sec
+      Start 24: AllocatorTest.Reallocate
+24/69 Test #24: AllocatorTest.Reallocate ..............................................................   Passed    0.00 sec
+      Start 25: AllocatorTest.ArenaExhaustionFallbackUsesSystemOwnership
+25/69 Test #25: AllocatorTest.ArenaExhaustionFallbackUsesSystemOwnership ..............................   Passed    0.00 sec
+      Start 26: AllocatorTest.OverAlignedBlocksDoNotEnterIncompatibleSizeClassCaches
+26/69 Test #26: AllocatorTest.OverAlignedBlocksDoNotEnterIncompatibleSizeClassCaches ..................   Passed    0.00 sec
+      Start 27: AllocatorTest.OverAlignedAllocationSkipsMisalignedArenaFreeBlocks
+27/69 Test #27: AllocatorTest.OverAlignedAllocationSkipsMisalignedArenaFreeBlocks .....................   Passed    0.00 sec
+      Start 28: TraceTest.BinaryRoundTrip
+28/69 Test #28: TraceTest.BinaryRoundTrip .............................................................   Passed    0.00 sec
+      Start 29: TraceTest.MatchesAddressesWithinEachProcess
+29/69 Test #29: TraceTest.MatchesAddressesWithinEachProcess ...........................................   Passed    0.00 sec
+      Start 30: TraceTest.RejectsTraceWithoutEndSentinel
+30/69 Test #30: TraceTest.RejectsTraceWithoutEndSentinel ..............................................   Passed    0.00 sec
+      Start 31: TraceTest.RejectsMalformedAllocationRecordLength
+31/69 Test #31: TraceTest.RejectsMalformedAllocationRecordLength ......................................   Passed    0.00 sec
+      Start 32: TraceTest.TraceParserCountsReallocLifetimesAsDeallocations
+32/69 Test #32: TraceTest.TraceParserCountsReallocLifetimesAsDeallocations ............................   Passed    0.00 sec
+      Start 33: EventRecorderTest.OverflowDoesNotBlockDrainSequence
+33/69 Test #33: EventRecorderTest.OverflowDoesNotBlockDrainSequence ...................................   Passed    0.00 sec
+      Start 34: CaptureSessionTest.SourceHooksWriteAllocationAndFreeRecords
+34/69 Test #34: CaptureSessionTest.SourceHooksWriteAllocationAndFreeRecords ...........................   Passed    0.00 sec
+      Start 35: CaptureSessionTest.InstrumentedWrappersCaptureReallocAndAlignmentWithoutLoaderHooks
+35/69 Test #35: CaptureSessionTest.InstrumentedWrappersCaptureReallocAndAlignmentWithoutLoaderHooks ...   Passed    0.00 sec
+      Start 36: CaptureSessionTest.RecordsFailuresAndReportsSeparateCaptureCounters
+36/69 Test #36: CaptureSessionTest.RecordsFailuresAndReportsSeparateCaptureCounters ...................   Passed    0.00 sec
+      Start 37: WorkloadModelTest.EmptyDatabaseProducesEmptyModel
+37/69 Test #37: WorkloadModelTest.EmptyDatabaseProducesEmptyModel .....................................   Passed    0.00 sec
+      Start 38: WorkloadModelTest.BuildsPerSiteAndGlobalSummaries
+38/69 Test #38: WorkloadModelTest.BuildsPerSiteAndGlobalSummaries .....................................   Passed    0.00 sec
+      Start 39: CompatibilityTest.IdenticalFeaturesReceiveMaximumScore
+39/69 Test #39: CompatibilityTest.IdenticalFeaturesReceiveMaximumScore ................................   Passed    0.00 sec
+      Start 40: CompatibilityTest.ComputesEachUnorderedPairOnce
+40/69 Test #40: CompatibilityTest.ComputesEachUnorderedPairOnce .......................................   Passed    0.00 sec
+      Start 41: PolicySerializerTest.SerializesPolicyForParsing
+41/69 Test #41: PolicySerializerTest.SerializesPolicyForParsing .......................................   Passed    0.00 sec
+      Start 42: PolicySerializerTest.RejectsMalformedInputWithoutThrowing
+42/69 Test #42: PolicySerializerTest.RejectsMalformedInputWithoutThrowing .............................   Passed    0.00 sec
+      Start 43: PolicySerializerTest.RejectsNonFiniteJsonNumbers
+43/69 Test #43: PolicySerializerTest.RejectsNonFiniteJsonNumbers ......................................   Passed    0.00 sec
+      Start 44: PolicySerializerTest.PreservesSizeClassOverrides
+44/69 Test #44: PolicySerializerTest.PreservesSizeClassOverrides ......................................   Passed    0.00 sec
+      Start 45: PolicySerializerTest.PreservesAdaptiveArenaSizeClasses
+45/69 Test #45: PolicySerializerTest.PreservesAdaptiveArenaSizeClasses ................................   Passed    0.00 sec
+      Start 46: PolicyReplayTest.MeasuresIdenticalTraceOnSystemAndFragmentX
+46/69 Test #46: PolicyReplayTest.MeasuresIdenticalTraceOnSystemAndFragmentX ...........................   Passed    0.00 sec
+      Start 47: PolicyReplayTest.RuntimeInstallsPolicyArenasBeforeRouting
+47/69 Test #47: PolicyReplayTest.RuntimeInstallsPolicyArenasBeforeRouting .............................   Passed    0.00 sec
+      Start 48: PolicyReplayTest.SizeClassOverrideChangesRuntimeReservation
+48/69 Test #48: PolicyReplayTest.SizeClassOverrideChangesRuntimeReservation ...........................   Passed    0.00 sec
+      Start 49: PolicyReplayTest.OptimizerEmpiricallyEvaluatesGeneratedCandidates
+49/69 Test #49: PolicyReplayTest.OptimizerEmpiricallyEvaluatesGeneratedCandidates .....................   Passed    0.00 sec
+      Start 50: PolicyReplayTest.PolicyRoutedAllocatorSupportsConcurrentChurn
+50/69 Test #50: PolicyReplayTest.PolicyRoutedAllocatorSupportsConcurrentChurn .........................   Passed    0.00 sec
+      Start 51: PolicyReplayTest.PolicyCachesPreserveOwnershipAcrossThreadsAndReplacement
+51/69 Test #51: PolicyReplayTest.PolicyCachesPreserveOwnershipAcrossThreadsAndReplacement .............   Passed    0.00 sec
+      Start 52: PolicyReplayTest.ThreadExitDrainsPolicyCacheBeforeArenaReplacement
+52/69 Test #52: PolicyReplayTest.ThreadExitDrainsPolicyCacheBeforeArenaReplacement ....................   Passed    0.00 sec
+      Start 53: PolicyReplayTest.ReplaysAlignedAllocationAndReallocAsOneOperation
+53/69 Test #53: PolicyReplayTest.ReplaysAlignedAllocationAndReallocAsOneOperation .....................   Passed    0.00 sec
+      Start 54: PolicyReplayTest.ReplaysSuccessfulZeroSizeReallocAsARelease
+54/69 Test #54: PolicyReplayTest.ReplaysSuccessfulZeroSizeReallocAsARelease ...........................   Passed    0.00 sec
+      Start 55: PolicyReplayTest.RejectsUnmatchedFreeInsteadOfDroppingIt
+55/69 Test #55: PolicyReplayTest.RejectsUnmatchedFreeInsteadOfDroppingIt ..............................   Passed    0.00 sec
+      Start 56: PolicyReplayTest.RejectsCaptureSummaryWithDroppedEvents
+56/69 Test #56: PolicyReplayTest.RejectsCaptureSummaryWithDroppedEvents ...............................   Passed    0.00 sec
+      Start 57: PolicyReplayTest.AllowsAddressReuseAfterThePreviousObjectWasFreed
+57/69 Test #57: PolicyReplayTest.AllowsAddressReuseAfterThePreviousObjectWasFreed .....................   Passed    0.00 sec
+      Start 58: PolicyReplayTest.RejectsDuplicateEventIds
+58/69 Test #58: PolicyReplayTest.RejectsDuplicateEventIds .............................................   Passed    0.00 sec
+      Start 59: PolicyReplayTest.MarksMultithreadedSourceTraceWithoutClaimingScheduleReplay
+59/69 Test #59: PolicyReplayTest.MarksMultithreadedSourceTraceWithoutClaimingScheduleReplay ...........   Passed    0.00 sec
+      Start 60: PolicyReplayTest.ReallocateAtSiteMaintainsRequestedAlignment
+60/69 Test #60: PolicyReplayTest.ReallocateAtSiteMaintainsRequestedAlignment ..........................   Passed    0.00 sec
+      Start 61: PolicyReplayTest.ReplacedArenaLivesUntilLastOutstandingPointerIsFreed
+61/69 Test #61: PolicyReplayTest.ReplacedArenaLivesUntilLastOutstandingPointerIsFreed .................   Passed    0.00 sec
+      Start 62: PolicyReplayTest.RepeatedReplacementReclaimsUnusedPolicyArenas
+62/69 Test #62: PolicyReplayTest.RepeatedReplacementReclaimsUnusedPolicyArenas ........................   Passed    0.00 sec
+      Start 63: PolicyReplayTest.ConcurrentReplacementKeepsRoutedAllocationOwnershipValid
+63/69 Test #63: PolicyReplayTest.ConcurrentReplacementKeepsRoutedAllocationOwnershipValid .............   Passed    0.00 sec
+      Start 64: PolicyReplayTest.PolicySwapsRemainSafeDuringPermanentDefaultRouteChurn
+64/69 Test #64: PolicyReplayTest.PolicySwapsRemainSafeDuringPermanentDefaultRouteChurn ................   Passed    0.00 sec
+      Start 65: PolicyReplayTest.AdaptiveSizeClassesPreserveAlignmentAndFreeClass
+65/69 Test #65: PolicyReplayTest.AdaptiveSizeClassesPreserveAlignmentAndFreeClass .....................   Passed    0.00 sec
+      Start 66: PolicyReplayTest.WorkloadStrategiesUseObservedSizeLifetimeAndSiteData
+66/69 Test #66: PolicyReplayTest.WorkloadStrategiesUseObservedSizeLifetimeAndSiteData .................   Passed    0.00 sec
+      Start 67: PolicyReplayTest.RejectsMalformedAdaptiveClassTables
+67/69 Test #67: PolicyReplayTest.RejectsMalformedAdaptiveClassTables ..................................   Passed    0.00 sec
+      Start 68: PolicyReplayTest.ImmutablePolicyRoutingSnapshotSurvivesConcurrentSwaps
+68/69 Test #68: PolicyReplayTest.ImmutablePolicyRoutingSnapshotSurvivesConcurrentSwaps ................   Passed    0.00 sec
+      Start 69: FragmentXRunRejectsUnappliedPolicy
+69/69 Test #69: FragmentXRunRejectsUnappliedPolicy ....................................................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 69
+
+Total Test time (real) =   0.19 sec

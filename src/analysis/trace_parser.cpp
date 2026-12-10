@@ -5,6 +5,7 @@
 #include <fragmentx/trace.hpp>
 #include <memory>
 #include <cstdio>
+#include <algorithm>
 
 namespace fragmentx {
 namespace analysis {
@@ -53,9 +54,12 @@ AllocationDatabase TraceParser::parse(
     return db;
   }
 
-  const uint64_t records_read = reader->events_read();
-  db.total_frees = records_read > db.total_allocs
-      ? records_read - db.total_allocs : 0;
+  // events_read() counts raw ALLOC, FREE, REALLOC, and allocation-failure
+  // records. Subtracting allocation lifetimes from that total misclassifies
+  // reallocations and failures as frees. Count ended lifetimes directly.
+  db.total_frees = static_cast<uint64_t>(std::count_if(
+      db.events.begin(), db.events.end(),
+      [](const AllocationEvent& event) { return event.is_freed(); }));
   return db;
 }
 
