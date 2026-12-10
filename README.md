@@ -37,7 +37,7 @@ Requirements: CMake 3.21+, a C++20 compiler, and the platform's standard build
 tools.
 
 ```sh
-git clone https://github.com/fragmentx/fragmentx.git
+git clone https://github.com/Mohi1038/fragmentx.git
 cd fragmentx
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DFRAGMENTX_BUILD_TESTS=ON
