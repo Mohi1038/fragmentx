@@ -1,107 +1,95 @@
 # FragmentX
 
-FragmentX is an independent C++20 project for capturing allocation workloads,
-analyzing fragmentation, exploring allocator policies, and testing an
-experimental allocator runtime.
+**A workload-driven memory allocator research toolkit.**
 
-> **Status: experimental — not production-ready.** Do not use FragmentX as a
-> general-purpose or system-wide allocator replacement for production services.
-> Current external-workload tests show materially higher RSS than system malloc,
-> incomplete interception for some applications, and variable performance.
-> Read the [production-readiness report](docs/production-readiness-report.md)
-> before evaluating allocator replacement.
+[![CI](https://github.com/Mohi1038/fragmentx/actions/workflows/ci.yml/badge.svg?branch=fragmentx-0.11)](https://github.com/Mohi1038/fragmentx/actions/workflows/ci.yml)
+[![Preview](https://img.shields.io/github/v/release/Mohi1038/fragmentx?include_prereleases&label=preview)](https://github.com/Mohi1038/fragmentx/releases)
+[![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Current scope
+FragmentX captures allocation behavior, analyzes workload patterns, and measures allocator policies through trace replay. An optional runtime can route eligible application allocations through FragmentX arenas.
 
-- **Linux:** process capture and allocator replacement use `LD_PRELOAD` for
-  eligible dynamically linked programs. Static, secure-execution, or
-  allocator-specific callers may bypass the shim.
-- **macOS:** process capture and allocator replacement use
-  `DYLD_INSERT_LIBRARIES` for eligible, non-protected processes. SIP or hardened
-  runtime restrictions can prevent injection. Direct allocator-zone calls such
-  as `malloc_zone_malloc` are not currently interposed.
-- **Windows:** no process-injection or native allocator-replacement backend is
-  provided. The shared library and instrumented capture API may be usable, but
-  Windows has not passed native validation and is not a supported replacement
-  target.
+**Current release:** [0.11.0 experimental preview](https://github.com/Mohi1038/fragmentx/releases/tag/v0.11.0)
 
-The runtime handshake proves that FragmentX loaded; it does not prove that it
-handled every allocation. Check the runtime summary and application-specific
-coverage before interpreting results. A successful coverage floor is a
-sanity check, not proof of complete API interception. See
-[`docs/platform-support.md`](docs/platform-support.md) for details.
+> [!WARNING]
+> **Not production-ready.** Tested workloads show substantial RSS overhead in some cases, incomplete interception for some applications, and no general performance advantage. Use only with disposable workloads, verify application output and allocator coverage, and keep a normal launch path available.
 
-## Build
+## System overview
 
-Requirements: CMake 3.21+, a C++20 compiler, and the platform's standard build
-tools.
+The isometric map follows an allocation workload from capture to optional runtime use. Candidate policies can fail the measured constraints; replay does not reproduce application scheduling.
+
+<p align="center"><img src="docs/assets/fragmentx-architecture.svg" alt="Isometric FragmentX architecture map: capture, workload model, replay, evidence gate, and optional runtime" width="100%"></p>
+
+<p align="center"><img src="docs/assets/fragmentx-workflow.gif" alt="Animated allocation signal moving through capture, workload analysis, replay, and application validation" width="100%"></p>
+
+The runtime records which arena owns each pointer and uses that ownership on free or realloc. Foreign pointers are forwarded to the platform allocator. The shim loading successfully does not guarantee complete API coverage.
+
+<p align="center"><img src="docs/assets/fragmentx-allocation-flow.svg" alt="Isometric runtime route from allocation request through policy routing and arena ownership to free, realloc, and foreign-pointer dispatch" width="100%"></p>
+
+## Use it
+
+### Build
+
+Requires CMake 3.21+, a C++20 compiler, and standard platform build tools. Test configuration fetches GoogleTest if it is not already available.
 
 ```sh
-git clone https://github.com/fragmentx/fragmentx.git
+git clone --branch v0.11.0 https://github.com/Mohi1038/fragmentx.git
 cd fragmentx
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DFRAGMENTX_BUILD_TESTS=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFRAGMENTX_BUILD_TESTS=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The executable is `build/src/cli/fragmentx` (the exact path can vary by
-generator). Install with:
+The default CLI path is `build/src/cli/fragmentx`:
 
 ```sh
-cmake --install build --prefix "$PWD/install"
+FX=build/src/cli/fragmentx
+$FX doctor
+$FX capture --output workload.fxtrace -- ./your_program
+$FX analyze workload.fxtrace --json
+$FX report workload.fxtrace --format html --output workload-report.html
 ```
 
-Package relocation and consumer validation are described in the production
-readiness report. Build and test on the target operating system before using
-its capture or replacement backend.
-
-## Try the analysis workflow
+### Evaluate, then optionally run
 
 ```sh
-build/src/cli/fragmentx doctor
-build/src/cli/fragmentx capture --output workload.fxtrace -- ./your_program
-build/src/cli/fragmentx analyze workload.fxtrace --json
+$FX optimize workload.fxtrace --output candidate-policy.json
+$FX benchmark workload.fxtrace --runs 5
 ```
 
-To test allocator replacement on an eligible development workload:
+Proceed only if optimization succeeds and writes a candidate policy:
 
 ```sh
-build/src/cli/fragmentx run --summary -- ./your_program
+$FX benchmark workload.fxtrace --policy candidate-policy.json --runs 5
+$FX run --policy candidate-policy.json --summary -- ./your_program
 ```
 
-Policy-based execution uses `fragmentx run --policy policy.json --summary --
-./your_program`. Allocator replacement changes memory behavior inside the
-target process. Start with disposable, non-production workloads, verify output
-correctness, and preserve a straightforward way to run the program without
-FragmentX.
+Optimization can reject every candidate. Trace replay is serial and does not reproduce thread overlap, application computation, or scheduler choices. Replay results are not application performance results. For initial testing, use a disposable target and compare its behavior and output with a normal run.
 
-Trace replay evaluates an ordered trace; it does not execute the original
-application. Replay results alone are not evidence of application performance.
+## Platform scope
 
-## Performance evidence
+| Platform | Capture / replacement | Limits |
+|---|---|---|
+| Linux | `LD_PRELOAD` for eligible dynamic executables | Static, secure-execution, custom-allocator, or un-interposed calls can bypass the shim. Hosted Ubuntu CI passes; performance evidence is from an arm64 container, not native Linux hardware. |
+| macOS | `DYLD_INSERT_LIBRARIES` for eligible processes | SIP and hardened runtime can block injection. Direct calls such as `malloc_zone_malloc` are not interposed. |
+| Windows | No native process injection or allocator replacement | Native Windows validation has not been performed. |
 
-FragmentX makes no universal performance claim. A macOS arm64 allocator API
-microbenchmark improved after a profiled site-hash cache change, but that result
-does not establish application-level gains. The latest SQLite and Git
-comparisons were run in an Ubuntu arm64 Docker container hosted on Apple
-Silicon, not native Linux hardware. SQLite default timing was statistically
-compatible with system malloc in that run, with 35% higher median RSS. Git
-latency was inconclusive and FragmentX used 2.66–2.78× system RSS. Some Git
-allocations fell back to system malloc. Raw data, reproduction commands,
-uncertainty intervals, and limitations are in
-[`docs/production-readiness-report.md`](docs/production-readiness-report.md).
+## What the measurements say
 
-## Documentation
+Current SQLite and Git comparisons used five fresh processes in an Ubuntu 24.04 arm64 Docker container on Apple Silicon. FragmentX does not claim a universal speed or memory advantage.
 
-- [Platform support and interposition limits](docs/platform-support.md)
-- [Safe evaluation, disabling, and failure recovery](docs/operations.md)
-- [Production-readiness plan and release gates](docs/production-readiness-plan.md)
-- [Production-readiness report and benchmark evidence](docs/production-readiness-report.md)
-- [0.11 implementation report](docs/fragmentx-0.11-report.md)
-- [Benchmark methodology](benchmarks/README.md)
+| Workload | FragmentX default time vs system malloc | Peak RSS vs system malloc | Result |
+|---|---:|---:|---|
+| SQLite | 1.03× (95% CI 0.88–1.19) | 1.35× | Timing includes parity; RSS was about 35% higher. |
+| Git pack | 0.96× (95% CI 0.52–1.79) | 2.78× | Timing is inconclusive; RSS was about 2.8× higher. |
 
-## License
+The Git interval is wide, and some Git allocations used system fallback. These container results are not native Linux hardware evidence. Raw runs, commands, environment details, and limitations are in the [production-readiness report](docs/production-readiness-report.md).
 
-FragmentX is licensed under the [MIT License](LICENSE). Third-party dependency
-licenses must also be reviewed when redistributing a build.
+## Project details
+
+- [Platform support](docs/platform-support.md) · [safe evaluation and recovery](docs/operations.md)
+- [Empirical replay metrics and limitations](docs/empirical-optimization.md)
+- [Production-readiness plan](docs/production-readiness-plan.md) · [evidence report](docs/production-readiness-report.md)
+- [0.11 implementation report](docs/fragmentx-0.11-report.md) · [benchmark methodology](benchmarks/README.md)
+- [MIT License](LICENSE)
+
+Source releases only; no prebuilt binary packages are attached. Review third-party dependency licenses before redistributing a build.

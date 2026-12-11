@@ -4,7 +4,7 @@ project(
   FragmentX
   VERSION 0.11.0
   DESCRIPTION "Adaptive Memory Allocation and Heap Optimization for C/C++"
-  HOMEPAGE_URL "https://github.com/fragmentx/fragmentx"
+  HOMEPAGE_URL "https://github.com/Mohi1038/fragmentx"
   LANGUAGES C CXX
 )
 
