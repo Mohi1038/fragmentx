@@ -1,52 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" role="img" aria-labelledby="title desc">
-  <title id="title">FragmentX allocation and ownership flow</title>
-  <desc id="desc">An allocation request is routed to a policy or default arena, its pointer owner is recorded, and free or realloc returns to the same owner. Foreign pointers are forwarded to the system allocator.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 560" role="img" aria-labelledby="title desc">
+  <title id="title">FragmentX runtime allocation route</title>
+  <desc id="desc">An isometric view of the allocation route. A request reaches the policy router, the router selects a policy arena or default arena, metadata records the pointer owner, and the pointer returns to the application. A later free or realloc uses recorded ownership; foreign pointers go to the system allocator.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7faff"/><stop offset="1" stop-color="#eef3ff"/></linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker>
-    <filter id="shadow" x="-10%" y="-15%" width="120%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#26334d" flood-opacity=".10"/></filter>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07101f"/><stop offset="1" stop-color="#101b36"/></linearGradient>
+    <radialGradient id="ambient"><stop stop-color="#0e7490" stop-opacity=".18"/><stop offset="1" stop-color="#0e7490" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="150%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="8"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".22"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#8ba4c9"/></marker>
+    <marker id="arrowMint" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#5eead4"/></marker>
   </defs>
-  <rect width="1200" height="430" rx="26" fill="url(#bg)"/>
-  <text x="50" y="52" fill="#0f172a" font-family="Arial, sans-serif" font-size="24" font-weight="700">Allocation routing preserves pointer ownership</text>
-  <text x="50" y="79" fill="#475569" font-family="Arial, sans-serif" font-size="14">The owner recorded at allocation time determines where a later free or realloc goes.</text>
+  <rect width="1440" height="560" rx="26" fill="url(#background)"/>
+  <ellipse cx="760" cy="300" rx="650" ry="300" fill="url(#ambient)"/>
+  <text x="58" y="54" fill="#5eead4" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="3">FRAGMENTX  /  RUNTIME</text>
+  <text x="58" y="99" fill="#f8fafc" font-family="Arial, sans-serif" font-size="32" font-weight="700">The pointer keeps its allocator</text>
+  <text x="58" y="128" fill="#a8bad4" font-family="Arial, sans-serif" font-size="15">Ownership metadata links the allocation route to later free and realloc calls.</text>
 
+  <!-- horizontal allocation path -->
+  <path d="M237 270H297" fill="none" stroke="#8ba4c9" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M489 270H549" fill="none" stroke="#8ba4c9" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M763 270H823" fill="none" stroke="#8ba4c9" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M1017 270H1077" fill="none" stroke="#8ba4c9" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <circle cx="267" cy="270" r="4" fill="#5eead4"/><circle cx="519" cy="270" r="4" fill="#5eead4"/>
+  <circle cx="793" cy="270" r="4" fill="#5eead4"/><circle cx="1047" cy="270" r="4" fill="#5eead4"/>
+
+  <!-- request block -->
   <g filter="url(#shadow)">
-    <rect x="50" y="145" width="195" height="92" rx="16" fill="#fff" stroke="#cbd5e1"/>
-    <rect x="315" y="120" width="220" height="140" rx="16" fill="#fff" stroke="#cbd5e1"/>
-    <rect x="605" y="120" width="220" height="140" rx="16" fill="#fff" stroke="#cbd5e1"/>
-    <rect x="910" y="120" width="240" height="140" rx="16" fill="#fff" stroke="#cbd5e1"/>
+    <polygon points="57,214 77,198 255,198 235,214" fill="#397399"/>
+    <polygon points="235,214 255,198 255,320 235,336" fill="#16445e"/>
+    <rect x="57" y="214" width="178" height="122" fill="#205872"/>
+    <text x="75" y="252" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="700">Request</text>
+    <text x="75" y="279" fill="#c6e9ee" font-family="Arial, sans-serif" font-size="13">size · alignment</text>
+    <text x="75" y="301" fill="#83cad4" font-family="Arial, sans-serif" font-size="12">call-site key</text>
   </g>
-  <path d="M248 191H306" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
-  <path d="M536 191H596" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
-  <path d="M826 191H901" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
 
-  <text x="147" y="178" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-size="17" font-weight="700">Allocation request</text>
-  <text x="147" y="204" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="13">size · alignment · site</text>
+  <!-- routing block -->
+  <g filter="url(#shadow)">
+    <polygon points="317,214 337,198 515,198 495,214" fill="#526fc2"/>
+    <polygon points="495,214 515,198 515,320 495,336" fill="#26376b"/>
+    <rect x="317" y="214" width="178" height="122" fill="#354c91"/>
+    <text x="335" y="252" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="700">Policy router</text>
+    <text x="335" y="279" fill="#d5def4" font-family="Arial, sans-serif" font-size="13">site + size match?</text>
+    <text x="335" y="301" fill="#aabbe8" font-family="Arial, sans-serif" font-size="12">policy or default</text>
+  </g>
 
-  <text x="425" y="151" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-size="17" font-weight="700">Choose an arena</text>
-  <rect x="338" y="171" width="174" height="31" rx="8" fill="#eef2ff"/>
-  <text x="425" y="192" text-anchor="middle" fill="#3730a3" font-family="Arial, sans-serif" font-size="13">policy route, if matched</text>
-  <text x="425" y="229" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="12">otherwise use the default arena</text>
+  <!-- arena stack -->
+  <g filter="url(#shadow)">
+    <polygon points="567,214 587,198 790,198 770,214" fill="#3d8f83"/>
+    <polygon points="770,214 790,198 790,320 770,336" fill="#164b48"/>
+    <rect x="567" y="214" width="203" height="122" fill="#20665f"/>
+    <text x="585" y="249" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="700">Arena</text>
+    <rect x="585" y="266" width="75" height="25" rx="5" fill="#154c49" stroke="#5eead4" stroke-opacity=".5"/>
+    <text x="622" y="283" text-anchor="middle" fill="#99f6e4" font-family="Arial, sans-serif" font-size="11">POLICY</text>
+    <rect x="669" y="266" width="83" height="25" rx="5" fill="#173d5a" stroke="#7dd3fc" stroke-opacity=".5"/>
+    <text x="710" y="283" text-anchor="middle" fill="#bae6fd" font-family="Arial, sans-serif" font-size="11">DEFAULT</text>
+    <text x="585" y="313" fill="#9cdbd1" font-family="Arial, sans-serif" font-size="11">policy match selects path</text>
+  </g>
 
-  <text x="715" y="151" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-size="17" font-weight="700">Record ownership</text>
-  <rect x="642" y="171" width="146" height="31" rx="8" fill="#f5f3ff"/>
-  <text x="715" y="192" text-anchor="middle" fill="#5b21b6" font-family="monospace" font-size="13">pointer → arena</text>
-  <text x="715" y="229" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="12">metadata identifies the owner</text>
+  <!-- metadata block -->
+  <g filter="url(#shadow)">
+    <polygon points="837,214 857,198 1040,198 1020,214" fill="#7a62c0"/>
+    <polygon points="1020,214 1040,198 1040,320 1020,336" fill="#382d67"/>
+    <rect x="837" y="214" width="183" height="122" fill="#514087"/>
+    <text x="855" y="252" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="700">Ownership map</text>
+    <text x="855" y="281" fill="#e2d9fa" font-family="monospace" font-size="14">pointer → arena</text>
+    <text x="855" y="305" fill="#c1b5e8" font-family="Arial, sans-serif" font-size="12">tracked for deallocation</text>
+  </g>
 
-  <text x="1030" y="151" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-size="17" font-weight="700">Return pointer</text>
-  <rect x="954" y="171" width="152" height="31" rx="8" fill="#ecfdf5"/>
-  <text x="1030" y="192" text-anchor="middle" fill="#047857" font-family="Arial, sans-serif" font-size="13">application uses it</text>
-  <text x="1030" y="229" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="12">or allocation falls back to system</text>
+  <!-- application -->
+  <g filter="url(#shadow)">
+    <polygon points="1097,214 1117,198 1295,198 1275,214" fill="#8b62a7"/>
+    <polygon points="1275,214 1295,198 1295,320 1275,336" fill="#463255"/>
+    <rect x="1097" y="214" width="178" height="122" fill="#604579"/>
+    <text x="1115" y="252" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="700">Application</text>
+    <text x="1115" y="279" fill="#e9d8f5" font-family="Arial, sans-serif" font-size="13">uses the pointer</text>
+    <text x="1115" y="301" fill="#c8a9dc" font-family="Arial, sans-serif" font-size="12">then frees / resizes</text>
+  </g>
 
-  <path d="M1030 260V286H715V290" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
-  <rect x="558" y="296" width="314" height="44" rx="12" fill="#fff" stroke="#ddd6fe"/>
-  <text x="715" y="324" text-anchor="middle" fill="#4c1d95" font-family="Arial, sans-serif" font-size="14" font-weight="700">free / realloc looks up the original owner</text>
-
-  <path d="M715 340V350H295V366M715 350H905V366" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
-  <rect x="50" y="370" width="490" height="48" rx="12" fill="#fff" stroke="#cbd5e1"/>
-  <text x="295" y="400" text-anchor="middle" fill="#334155" font-family="Arial, sans-serif" font-size="14">FragmentX-owned pointer → original owning arena</text>
-  <rect x="660" y="370" width="490" height="48" rx="12" fill="#fff" stroke="#cbd5e1"/>
-  <text x="905" y="400" text-anchor="middle" fill="#334155" font-family="Arial, sans-serif" font-size="14">Foreign pointer → system allocator</text>
-  <text x="600" y="448" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="12">Coverage still depends on the target's allocation APIs and loader permissions.</text>
+  <!-- deallocation path and dispatch -->
+  <path d="M1186 336V370H920" fill="none" stroke="#5eead4" stroke-width="2.2" stroke-dasharray="7 6" marker-end="url(#arrowMint)"/>
+  <rect x="526" y="348" width="388" height="44" rx="10" fill="#101d35" stroke="#347f82"/>
+  <text x="720" y="376" text-anchor="middle" fill="#99f6e4" font-family="Arial, sans-serif" font-size="14" font-weight="700">free / realloc resolves original owner</text>
+  <path d="M720 394V422H335M720 422H1095" fill="none" stroke="#8ba4c9" stroke-width="2"/>
+  <path d="M335 422V449" fill="none" stroke="#8ba4c9" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M1095 422V449" fill="none" stroke="#8ba4c9" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="90" y="454" width="490" height="48" rx="10" fill="#101c33" stroke="#345b7d"/>
+  <text x="335" y="484" text-anchor="middle" fill="#c6e9ee" font-family="Arial, sans-serif" font-size="14">FragmentX-owned → original owning arena</text>
+  <rect x="850" y="454" width="490" height="48" rx="10" fill="#101c33" stroke="#5d487f"/>
+  <text x="1095" y="484" text-anchor="middle" fill="#e2d9fa" font-family="Arial, sans-serif" font-size="14">Foreign pointer → platform allocator</text>
+  <text x="720" y="535" text-anchor="middle" fill="#8fa3c2" font-family="Arial, sans-serif" font-size="12">Interception is API- and loader-dependent; a loaded shim does not prove full application coverage.</text>
 </svg>
